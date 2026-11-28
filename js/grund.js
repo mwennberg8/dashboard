@@ -478,6 +478,11 @@ function bilStyrHTML(){
   /* v694: styrningens läge ovanför knapparna. */
   var bs=bilStyrLage();
   var styr=(bs&&bs.lage&&bs.lage!=='ingen')?('<div class="drow"><span>Styrning</span><b>'+esc(bs.skal||bs.lage)+'</b></div>'):'';
+  /* v938: INSTÄLLD STRÖM OCH VAD DEN LADDAR MED NU. Inställd = laddboxens
+     set_current (det energistyrningen eller du senast satte), annars din egen
+     gräns. Nu = den högsta uppmätta strömmen på de tre faserna och effekten. */
+  if(DATA[DEV.laddbox])styr+='<div class="drow"><span>Inställd ström</span><b>'+bilStromInstalld()+'</b></div>'
+    +'<div class="drow"><span>Laddar nu</span><b>'+bilStromNu()+'</b></div>';
   var armK=(_bilArm.k==='klimat'&&Date.now()-_bilArm.t<4000);
   var kn=function(cls,ic,txt,fn,aria){return '<button type="button" class="ctl'+cls+'" onclick="'+fn+'"'+(aria?' aria-label="'+esc(aria)+'"':'')+'>'
     +'<span class="ctl-ic">'+icon(ic)+'</span><span class="ctl-l">'+esc(txt)+'</span></button>';};
@@ -1659,4 +1664,19 @@ function bilAlderText(id){
   return d.toLocaleDateString('sv-SE',{day:'numeric',month:'short'})+' '+kl;}
 /* "offline i Homey · värden från kl 14:32" */
 function bilOfflineText(id){return 'offline i Homey · värden från '+bilAlderText(id);}
+
+/* v938: laddboxens inställda ström ("16 A"), och vad den ger bilen om det är mindre. */
+function bilStromInstalld(){
+  var s=cap(DEV.laddbox,'set_current'),o=cap(DEV.laddbox,'offered_current');
+  if(!(s!=null&&isFinite(s)))s=bilStromVal()||null;
+  if(s==null)return (o!=null&&isFinite(o))?Math.round(o)+' A':'–';
+  var t=Math.round(s)+' A';
+  if(o!=null&&isFinite(o)&&Math.round(o)<Math.round(s)&&cap(DEV.laddbox,'evcharger_charging')===true)t+=' <small>(ger '+Math.round(o)+' A)</small>';
+  return t;}
+/* v938: strömmen bilen drar nu – högsta fasen – och effekten. "laddar inte" när den står still. */
+function bilStromNu(){
+  var a=null;['l1','l2','l3','L1','L2','L3'].forEach(function(f){var v=cap(DEV.laddbox,'measure_current.'+f);if(v!=null&&isFinite(v)&&(a==null||v>a))a=v;});
+  var w=chargerW(),laddar=cap(DEV.laddbox,'evcharger_charging')===true||(w!=null&&w>50);
+  if(!laddar&&!(a!=null&&a>0.5))return 'laddar inte';
+  return (a!=null?num(a,1)+' A':'')+(a!=null&&w!=null?' · ':'')+(w!=null?W(w):'')||'laddar';}
 
