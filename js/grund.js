@@ -439,7 +439,9 @@ function buildCarsPopup(){
     const ind=ch?(icon('lightning')+'laddar'+(_bw!=null&&_bw>50?' · '+W(_bw):'')):(pl?(icon('plug')+'inkopplad'):'');
     return '<div class="drow" data-ik="car-profile" data-ikf="'+(pl?'var(--ok)':'var(--blue)')+'"'+(pl?' data-kl="pa"':'')+'>'
       +'<span class="dk">'+esc(nm)+'</span><span class="dv">'+(b==null?'–':Math.round(b)+' %')+(r?' · '+Math.round(r)+' km':'')+'</span>'
-      +(ind?'<span class="dx" style="color:var(--ok)">'+ind+'</span>':'')+'</div>';};
+      +(ind?'<span class="dx" style="color:var(--ok)">'+ind+'</span>':'')
+      /* v937: offline i Homey – värdena ovan kan vara gamla. */
+      +(bilOffline(id)?'<span class="dx" style="color:var(--hot)">'+icon('warning')+esc(bilOfflineText(id))+'</span>':'')+'</div>';};
   const _known=carCharging(DEV.car2)||carCharging(DEV.car)||carPlugged(DEV.car2)||carPlugged(DEV.car);
   return (DATA[DEV.car2]?bil(DEV.car2):'')+(DATA[DEV.car]?bil(DEV.car):'')
     +(_bon&&!_known?dRow('Gäst','laddar'+(_bw!=null?' · '+W(_bw):'')):'')
@@ -1637,3 +1639,24 @@ function windExtremes(ws,gs){const day=dayKey();let o={};try{o=JSON.parse(localS
     if(gs!=null){if(o.g==null||gs>o.g){o.g=gs;o.gt=nu;}}
     try{localStorage.setItem('windEx_v1',JSON.stringify(o));}catch(e){}}
   return {w:o.w,g:o.g,wt:o.wt,gt:o.gt};}
+
+/* ===== BILEN OFFLINE I HOMEY (v937) =====
+   Homey märker en enhet som otillgänglig (available === false) när appen
+   tappat kontakten, till exempel Volvo On Call när inloggningen gått ut. Då
+   står bilens värden kvar som de var, och dashboarden visade dem som om de
+   vore färska. bilSenastMs = när Homey senast fick ett värde från bilen
+   (nyaste lastUpdated), så att det går att säga hur gamla värdena kan vara. */
+function bilOffline(id){var d=id&&DATA[id];return !!(d&&d.available===false);}
+function bilSenastMs(id){
+  var d=id&&DATA[id],m=0;if(!d||!d.capabilitiesObj)return null;
+  for(var k in d.capabilitiesObj){var c=d.capabilitiesObj[k],t=(c&&c.lastUpdated)?Date.parse(c.lastUpdated):0;if(t>m)m=t;}
+  return m||null;}
+function bilAlderText(id){
+  var t=bilSenastMs(id);if(!t)return 'okänd tid';
+  var d=new Date(t),nu=new Date(),kl=d.toLocaleTimeString('sv-SE',{hour:'2-digit',minute:'2-digit'});
+  if(d.toDateString()===nu.toDateString())return 'kl '+kl;
+  var ig=new Date(nu.getTime()-864e5);if(d.toDateString()===ig.toDateString())return 'igår '+kl;
+  return d.toLocaleDateString('sv-SE',{day:'numeric',month:'short'})+' '+kl;}
+/* "offline i Homey · värden från kl 14:32" */
+function bilOfflineText(id){return 'offline i Homey · värden från '+bilAlderText(id);}
+
