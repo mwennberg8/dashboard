@@ -549,6 +549,9 @@ body .lamna .warn:last-child{padding-bottom:0}
 .car-soc small{font-size:12.5px;font-weight:600;color:var(--dim)}
 .car-sub{font-size:11.5px;color:var(--dim);font-weight:600;margin-top:2px}
 .car-bar{height:6px;border-radius:3px;background:var(--inset);overflow:hidden}
+.car-off{display:flex;gap:7px;align-items:flex-start;margin-top:9px;padding:8px 10px;border-radius:12px;background:rgba(191,97,106,.14);color:var(--hot);font-size:12.5px;font-weight:650;line-height:1.35}
+.car-off svg{flex:0 0 auto;width:16px;height:16px;margin-top:1px}
+.car-gammal .car-soc,.car-gammal .car-sub,.car-gammal .car-bar{opacity:.55}
 .car-bar i{display:block;height:100%;border-radius:3px;transition:width .6s ease}
 .car-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:8px}
 .car-cell{background:var(--inset);border:1px solid var(--line-soft);border-radius:14px;padding:9px 11px}
@@ -1277,7 +1280,7 @@ ICONS['close']='<path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,2
    Dashboard — Göteborg ("Markus's Homey")
    En enda fil. Ingen byggkedja, inga externa beroenden.
    ================================================================== */
-const APP_VERSION = 'v1.110.0';
+const APP_VERSION = 'v1.111.0';
 
 const CONFIG = {
   /* Token och Homey-id ligger INTE i filen. De matas in en gång och sparas i
@@ -4016,6 +4019,20 @@ async function gardinSatt(id,v){
 }
 
 /* ---------- bil ---------- */
+/* v1.111.0: BILEN OFFLINE I HOMEY. När appen tappat kontakten (available ===
+   false) står värdena kvar som de var. Rutan och popupen säger då att bilen är
+   offline och när Homey senast fick ett värde (nyaste lastUpdated). */
+function bilOffline(d){return !!(d&&d.available===false);}
+function bilSenastMs(d){
+  let m=0;if(!d||!d.capabilitiesObj)return null;
+  for(const k in d.capabilitiesObj){const c=d.capabilitiesObj[k],t=(c&&c.lastUpdated)?Date.parse(c.lastUpdated):0;if(t>m)m=t;}
+  return m||null;}
+function bilAlderText(d){
+  const t=bilSenastMs(d);if(!t)return 'okänd tid';
+  const x=new Date(t),nu=new Date(),kl=x.toLocaleTimeString('sv-SE',{hour:'2-digit',minute:'2-digit'});
+  if(x.toDateString()===nu.toDateString())return 'kl '+kl;
+  if(x.toDateString()===new Date(nu.getTime()-864e5).toDateString())return 'igår '+kl;
+  return x.toLocaleDateString('sv-SE',{day:'numeric',month:'short'})+' '+kl;}
 function renderCar(){
   const el=$('car');if(!el)return;
   const d=DATA[DEV.car];
@@ -4033,7 +4050,9 @@ function renderCar(){
     +(laddar?' · <span style="color:var(--ok)">laddar</span>':'')+'</div></div>'
     +'<span class="chip '+(last===true?'on':'crit')+'">'+(last===true?'låst':'olåst')+'</span></div>'
     +'<div class="car-bar"><i style="width:'+Math.max(0,Math.min(100,soc||0))+'%;background:'+col+'"></i></div>'
+    +(bilOffline(d)?'<div class="car-off">'+icon('warning')+'Offline i Homey · värdena är från '+esc(bilAlderText(d))+' och kan vara gamla</div>':'')
     ;   /* Läge, kabel och mätare togs bort ur rutan — de står kvar i popupen. */
+  el.classList.toggle('car-gammal',bilOffline(d));
   initIcons(el);
 }
 function cell(l,v){return '<div class="car-cell"><div class="l">'+esc(l)+'</div><div class="v">'+v+'</div></div>';}
@@ -5649,7 +5668,8 @@ async function bambuLjus(){
 function openBil(){
   const g=()=>{
     const d=DATA[DEV.car];if(!d)return 'Ingen bil.';
-    let h=dRow('Batteri',num(capOf(d,'measure_battery'),0)+' %')
+    let h=(bilOffline(d)?'<div class="car-off">'+icon('warning')+'Offline i Homey'+(d.unavailableMessage?' ('+esc(String(d.unavailableMessage))+')':'')+'. Värdena nedan är från '+esc(bilAlderText(d))+' och kan vara gamla.</div>':'')
+      +dRow('Batteri',num(capOf(d,'measure_battery'),0)+' %')
       +dRow('Räckvidd',num(capOf(d,'range_battery'),0)+' km')
       +dRow('Kabel',ladText(capOf(d,'ev_charging_state')))
       +dRow('Laddning',esc(String(capOf(d,'charging_system_status')||'–')))
