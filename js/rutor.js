@@ -490,15 +490,16 @@ function computeMetric(cfg){
       /* Bara namnet. "· aktiv bil" motiverade urvalet i stället för att säga
          vad rutan visar, och på tre kolumner tog det plats från namnet. */
       const nmOf=(id,d)=>((DATA[id]&&DATA[id].name)||d);
-      const mk=(id,dn)=>({nm:nmOf(id,dn),b:cap(id,'measure_battery'),charging:carCharging(id),
+      const mk=(id,dn)=>({id:id,nm:nmOf(id,dn),b:cap(id,'measure_battery'),charging:carCharging(id),
                           plugged:carPlugged(id),home:carHome(id),known:!!DATA[id]});
       const ex40=mk(DEV.car2,'EX40'), c40=mk(DEV.car,'C40');
       const boxW=chargerW(),boxOn=(cap(DEV.laddbox,'evcharger_charging')===true)||(boxW!=null&&boxW>50);
       /* meta ar redan raden som beskriver laget - "laddar · 10,8 kW",
          "inkopplad", rackvidden. Den gar nu ocksa under vardet; att den bara
          hamnade i popupen var ett forbiseende. */
-      const show=(o,meta)=>({label:o.nm,icon:'car-profile',
-        v:o.b==null?'–':Math.round(o.b)+' <small>%</small>',sub:meta,meta:meta,det:'cars'});
+      /* v937: offline i Homey går före allt annat på raden – värdet kan vara gammalt. */
+      const show=(o,meta)=>{if(bilOffline(o.id))meta=bilOfflineText(o.id);
+        return {label:o.nm,icon:'car-profile',v:o.b==null?'–':Math.round(o.b)+' <small>%</small>',sub:meta,meta:meta,det:'cars'};};
       const chgMeta=()=>'laddar'+(boxW!=null?' · '+W(boxW):'');
       if(c40.known&&c40.charging)return show(c40,chgMeta());
       if(ex40.charging)return show(ex40,chgMeta());
@@ -512,7 +513,7 @@ function computeMetric(cfg){
       return show(ex40,ex40.home?'hemma':'borta');}
     case 'car1':case 'car2':{const id=cfg.key==='car1'?DEV.car:DEV.car2,nm=(DATA[id]&&DATA[id].name)||(cfg.key==='car1'?'C40':'EX40');
       const b=cap(id,'measure_battery'),rng=cap(id,'range_battery');
-      const meta=carCharging(id)?('laddar'+(chargerW()!=null?' · '+W(chargerW()):'')):carPlugged(id)?'inkopplad':(rng!=null?Math.round(rng)+' km':'laddnivå');
+      let meta=carCharging(id)?('laddar'+(chargerW()!=null?' · '+W(chargerW()):'')):carPlugged(id)?'inkopplad':(rng!=null?Math.round(rng)+' km':'laddnivå');
       /* LADDAR DEN star effekten dar, ingenting annat - det ar det man vill se.
          Laddboxen mater bara EN punkt, sa effekten kan bara tillskrivas en bil:
          den som faktiskt laddar. Star bada pa laddning visas effekten anda, for
@@ -528,6 +529,7 @@ function computeMetric(cfg){
       }else{
         sub=(rng!=null)?(Math.round(rng)+' km kvar'):'laddnivå';
       }
+      if(bilOffline(id)){sub=bilOfflineText(id);meta=sub;}   /* v937 */
       return {label:nm,icon:'car-profile',v:b==null?'–':Math.round(b)+' <small>%</small>',
         sub:sub,meta:meta,det:'cars'};}
     case 'charger':{const p=chargerW(),on=cap(DEV.laddbox,'evcharger_charging')===true||carCharging(DEV.car)||carCharging(DEV.car2);

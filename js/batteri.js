@@ -120,6 +120,8 @@ function paNuLista(){
     if(L0&&L0.lage&&L0.lage!=='normal'&&L0.lage!=='oklart'&&L0.lage!=='ladda'&&L0.lage!=='spara'&&L0.lage!=='fullt'&&!L0.varn)
       /* v714: oklart läge ger ingen bricka – popupen säger det */
       lagg('Batteriet '+L0.txt.charAt(0).toLowerCase()+L0.txt.slice(1),'batt');}catch(e){}
+  /* v937: en bil som är offline i Homey – en varningsbricka per bil. */
+  try{[DEV.car2,DEV.car].forEach(function(id){if(bilOffline(id))lagg(((DATA[id]&&DATA[id].name)||'Bilen')+' offline · värden från '+bilAlderText(id),'cars',false,true,'bilOff:'+id);});}catch(e){}
   /* v705: bokad billaddning syns som gul bricka tills den startar. */
   try{var bb=bilBokad();if(bb&&!bilDrar())lagg('Bilen bokad '+bilKlText(bb),'cars',true);}catch(e){}
   /* BILEN (v694): styrningens läge säger varför den laddar.

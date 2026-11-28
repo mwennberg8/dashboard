@@ -2118,6 +2118,7 @@ function render(){
   const sl=$('status-list');if(sl){sl.innerHTML='';
     const carRow=(id)=>{const b=cap(id,'measure_battery'),r=cap(id,'range_battery'),loc=cap(id,'location_human'),nm=(DATA[id]&&DATA[id].name)||'Bil';
       const charging=carCharging(id),plugged=carPlugged(id);
+      if(bilOffline(id)){addRow(sl,'car-profile','acc-hot',nm,bilOfflineText(id),(b==null?'–':Math.round(b)+' %')+' <span class="chip crit">offline</span>');return;}   /* v937 */
       addRow(sl,'car-profile','acc-blue',nm,loc||carStatusSv(id)||'',(b==null?'–':Math.round(b)+' %')+(r?' · '+Math.round(r)+' km':'')+(charging?' <span class="chip on">laddar'+(chargerW()!=null?' '+W(chargerW()):'')+'</span>':plugged?' <span class="chip off">inkopplad</span>':''));};
     if(DATA[DEV.car2])carRow(DEV.car2);
     if(DATA[DEV.car])carRow(DEV.car);
@@ -2139,6 +2140,8 @@ function render(){
   if(wd){const wn=[];
     for(const id in DATA){const d=DATA[id];if(!isSensorBatt(d))continue;const b=capOf(d,'measure_battery');if(b!=null&&b<CONFIG.BATTERY_WARN)wn.push(['crit','battery-charging','<b>'+esc(d.name||'En sensor')+'</b>'+(zoneName(d.zone)?' ('+esc(zoneName(d.zone))+')':'')+' har kritiskt lågt batteri',Math.round(b)+' %']);}
     const awn=cap(DEV.awning,'windowcoverings_state'),gs2=byMs();if(awn==='down'&&(gs2>15||(gs2==null&&vindMs()>15)))wn.push(['crit','wind','Markisen är utfälld i hård vind',num(gs2,0)+' m/s by']);
+    /* v937: bil offline i Homey. */
+    [DEV.car2,DEV.car].forEach(cid=>{if(bilOffline(cid))wn.push(['crit','warning','<b>'+esc((DATA[cid]&&DATA[cid].name)||'Bilen')+'</b> är offline i Homey – värdena kan vara gamla','från '+bilAlderText(cid)]);});
     [DEV.car,DEV.car2].forEach(cid=>{const d=DATA[cid];if(!d)return;const lk=capOf(d,'locked'),dist=capOf(d,'distance');
       if(lk===false){let km=null;if(dist!=null){const mm=(''+dist).match(/([\d.]+)\s*(km|m)\b/);if(mm)km=mm[2]==='km'?parseFloat(mm[1]):parseFloat(mm[1])/1000;}
         if(km!=null&&km>0.3)wn.push(['crit','lock-simple-open','<b>'+esc(d.name||'Bilen')+'</b> är olåst '+esc(capOf(d,'location_human')||'borta'),num(km,1)+' km bort']);}});
