@@ -415,7 +415,15 @@
 //     får plats. Dashboarden (v945) startar inte själv när batteriet laddar max
 //     utan låter energistyr göra det.
 //   * battladd_grans = {w, skal, at} för dashboarden när laddeffekten är sänkt.
-const VERSION = '3.23.0';
+// 3.24.0 — MJUKSTART FÖR LADDA MAX (Markus 2026-11-29 21:31): Auto slogs på medan
+//   bilen laddade; batteriplanen startade Ladda max och flödet satte 5 kW direkt.
+//   L2 gick till 33 A i ~40 s innan batterivakten (en gång i minuten) pausade
+//   batteriet. Nu sätter flödet "Batteri · ladda max" 1 kW (BV_START) och
+//   vakten höjer till det faserna tål efter BV_HOJ_MIN minuter.
+//   * Laddgränsen återställs till 5 kW först när batteriet stått utanför Ladda
+//     max BV_UTE_MIN varv i rad (registren släpar efter ett nytt Ladda max), och
+//     även när den står lägre utan att vakten själv satt den (mjukstarten).
+const VERSION = '3.24.0';
 const VAR_START = 'battladd_start';
 const VAR_SPARA = 'battladd_spara';
 const VAR_STOPP = 'battladd_stopp';
@@ -492,6 +500,8 @@ const BV_MAX = 5000;              // Ladda max-flödets laddeffekt
 const BV_FAS_W = 3 * 230;         // W per ampere och fas – batteriet laddar lika på tre faser
 const BV_MARG_A = 1;              // marginal under säkringsgränsen
 const BV_HOJ_MIN = 3;             // minuter med utrymme innan laddeffekten höjs
+const BV_START = 1000;            // 3.24.0: Ladda max-flödet startar på så här mycket
+const BV_UTE_MIN = 2;             // 3.24.0: varv utanför Ladda max innan 5 kW återställs
 const START_VANT_MS = 30 * 60000; // längsta väntan på en uppskjuten start
 const VAR_BV = 'battladd_grans';  // dashboarden: {w, skal, at} när laddeffekten är sänkt
 const KVITTO_A = 1;              // 3.17.0: bilen drar så här mycket mer än vald ström …
@@ -647,10 +657,15 @@ function battVakt(x, st0) {
   const battA = Math.max(0, Number(x.battW) || 0) / BV_FAS_W;
   const tom = { st, gor: null, skal: '', sanker: false, fasMaxA: x.fasMaxA };
   if (x.lageNu !== 'ladda') {
-    st.rum = [];
-    if (st.satt != null) { st.satt = null; st.skal = ''; return Object.assign(tom, { gor: BV_MAX, skal: 'laddeffekten tillbaka till 5 kW (inte längre Ladda max)' }); }
+    st.rum = []; st.ute = (st.ute || 0) + 1;
+    /* 3.24.0: mjukstarten (eller vår sänkning) ligger kvar – 5 kW igen, men först
+       efter BV_UTE_MIN varv: precis efter ett nytt Ladda max visar registren
+       ofta det gamla läget medan gränsen redan är 1 kW. */
+    const lag = st.satt != null || (Number.isFinite(Number(x.laddset)) && Number(x.laddset) < BV_MAX - 50);
+    if (lag && st.ute >= BV_UTE_MIN) { st.satt = null; st.skal = ''; return Object.assign(tom, { gor: BV_MAX, skal: 'laddeffekten tillbaka till 5 kW (inte längre Ladda max)' }); }
     return tom;
   }
+  st.ute = 0;
   if (!Number.isFinite(x.fasMaxA)) return tom;
   const bilA = x.laddar ? (Number(x.bilA) || 0) : 0;
   const annan = Math.max(0, x.fasMaxA - bilA - battA);   // värsta fasen utan bil och batteri
