@@ -64,7 +64,9 @@
 
 'use strict';
 
-const VERSION = '1.3.0';
+// 1.3.1 (2026-11-29): laddtakten lärs inte medan energistyrningens batterivakt
+//   (3.23.0) har sänkt laddeffekten för bilen eller säkringen (global es_batt).
+const VERSION = '1.3.1';
 const MODBUS = '438aa2c6-7413-4b1e-9e9a-ec66ed54baff';
 const HUSBATT = '331c4824-2fc0-4ebb-90e3-2c6591bba254';
 const FORBRUKNING = 'f01cb4ed-5f43-4e19-84b1-6bcec40e1049';
@@ -270,7 +272,8 @@ async function kor() {
   const km = cv(mb, 'storagecontrolmode'), dm = cv(mb, 'storagedefaultmode');
   const hs = cv(hb, 'battery_charging_state'), hp = Math.abs(Number(cv(hb, 'measure_power')));
   let lard = js(g.get('bp_ladd'));
-  if (String(km) === '4' && String(dm) === '3' && hs === 'charging' && Number.isFinite(hp) && hp > 200) {
+  const strypt = (() => { const b = js(g.get('es_batt')); return !!(b && b.satt != null); })();   // 1.3.1
+  if (String(km) === '4' && String(dm) === '3' && hs === 'charging' && Number.isFinite(hp) && hp > 200 && !strypt) {
     const kw = hp / 1000;
     lard = { kw: lard && nu - lard.at < 48 * 3600000 ? Math.round((0.95 * lard.kw + 0.05 * kw) * 100) / 100 : kw, at: nu };
     g.set('bp_ladd', JSON.stringify(lard));

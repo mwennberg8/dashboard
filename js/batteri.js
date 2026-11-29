@@ -54,8 +54,12 @@ function battKallaTxt(lage){var k='';try{k=battKalla(lage);}catch(e){}return k?'
    normalfallet, ditt tryck står redan som "manuellt"). Annars det senaste
    kommandot i tidslinjen (energi_tidslinje) med sin källa, och bilen först:
    batteriplanen säger själv man:'bil' när bilvakten håller batteriet. */
-function battOrsak(){
+function battOrsak(lage){
   var nu=Date.now();
+  /* v945: Ladda max med sänkt laddeffekt – bilen går först eller säkringen. */
+  if(lage==='ladda'){try{var bg=_regel&&_regel.bgrans;
+    if(bg&&nu-Number(bg.at||0)<12*3600000){var w=Number(bg.w);
+      return (w>0?(w%1000===0?String(w/1000):num(w/1000,1))+' kW':'pausad')+(/bil/.test(String(bg.skal||''))?', bilen går först':' för säkringen');}}catch(e){}}
   try{var P=battPlanData();
     if(battAutoPa()&&P&&P.man==='bil'&&P.at&&nu-P.at<15*60000)return 'bilen laddar';}catch(e){}
   var D=null;try{D=tlData();}catch(e){}
@@ -78,7 +82,7 @@ function battOrsak(){
   return 'energistyrningen';
 }
 /* Texten efter läget i På nu: orsaken om den finns, annars manuellt/auto. */
-function battOrsakTxt(lage){var o='';try{o=battOrsak();}catch(e){}
+function battOrsakTxt(lage){var o='';try{o=battOrsak(lage);}catch(e){}
   if(lage==='fullt'&&/^fullt/.test(o))o='';   /* "Batteriet fullt · fullt …" */
   return o?' · '+o:battKallaTxt(lage);}
 
@@ -277,7 +281,10 @@ function regelHamta(tvinga){
       /* v715: Ladda max-markören (energistyr 3.1.0 / batteriflödena). null = variabeln saknas. */
       max:(r.battladd_max==null||r.battladd_max==='')?null:Number(r.battladd_max),
       /* v921: Auto – batteriplanen styr (batteriplan 1.3.0). */
-      auto:Number(r.battplan_auto)===1,at:Date.now()};
+      auto:Number(r.battplan_auto)===1,
+      /* v945: batterivakten har sänkt laddeffekten: {w, skal, at} (energistyr 3.23.0). */
+      bgrans:(function(){try{var b=JSON.parse(String(r.battladd_grans||'')||'null');return (b&&isFinite(Number(b.w)))?b:null;}catch(e){return null;}})(),
+      at:Date.now()};
     try{if(_regel.max!=null)localStorage.setItem('battMax_v1',JSON.stringify({v:_regel.max,at:Date.now()}));}catch(e){}
     battAutoMinns(_regel.auto);
     regelSpara(_regel);_regelFel='';
