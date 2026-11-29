@@ -1841,8 +1841,8 @@ function openConfig(){
      som förut. */
   h+='<div class="cfg-row"><span class="cfg-row-l">På nu-raden (knappar i rutornas popuper)</span><select class="cfg-sel" onchange="cfgPaNu(this.value)"><option value="on"'+(CFG.paNu!==false?' selected':'')+'>På</option><option value="off"'+(CFG.paNu===false?' selected':'')+'>Av – knappavsnittet</option></select></div>';
   /* v939: C40 från Markus Homey. */
-  h+='<div class="cfg-row"><span class="cfg-row-l">C40 hämtas från</span><select class="cfg-sel" onchange="cfgC40Gbg(this.value)"><option value="on"'+(c40GbgPa()?' selected':'')+'>Markus Homey (Göteborg)</option><option value="off"'+(!c40GbgPa()?' selected':'')+'>Gottskärs Homey</option></select></div>';
-  if(c40GbgPa()){var _gt=String(CFG.c40GbgToken||'');
+  /* v940: C40 finns bara i Markus Homey – inget val, bara nyckeln. */
+  {var _gt=String(CFG.c40GbgToken||'');
     h+='<div class="cfg-row"><span class="cfg-row-l">Nyckel till Markus Homey<small style="display:block;color:var(--dim);font-weight:400">'+(_gt?'sparad – följer med till alla skärmar':(c40GbgToken()?'Göteborgsdashboardens på den här skärmen':'behövs på skärmar utan Göteborgsdashboarden'))+'</small></span>'
       +'<input class="cfg-sel" type="password" autocomplete="off" placeholder="'+(_gt?'••••••':'API-nyckel')+'" onchange="cfgC40Token(this.value)" style="max-width:180px"></div>'
       +'<div class="setup-t" id="c40gbg-status">'+esc(c40GbgStatus())+'</div>';}
@@ -1938,8 +1938,7 @@ function nclockOffLabel(){const m=(CFG&&CFG.nclockOffset)||0;if(m===0)return 'vi
 function cfgNclockOff(d){CFG.nclockOffset=Math.max(-120,Math.min(120,((CFG.nclockOffset||0)+d*15)));saveCfg();const n=$('cfgnum-nclockoff');if(n)n.textContent=nclockOffLabel();render();}
 function cfgInterval(val){CONFIG.REFRESH_SECONDS=parseInt(val,10)||5;if(_refreshTimer)clearInterval(_refreshTimer);_refreshTimer=setInterval(load,CONFIG.REFRESH_SECONDS*1000);}
 function cfgWxRubrik(v){if(szMobile())CFG.wxRubrik=(v!=='off');else CFG.wxRubrikPl=(v!=='off');saveCfg();try{renderWeather();applySecOrder();}catch(e){}}
-function cfgC40Gbg(v){CFG.c40Gbg=(v!=='off');saveCfg();_c40Gbg=null;_c40GbgAt=0;try{openConfig();}catch(e){}try{load();}catch(e){}}
-function cfgC40Token(v){CFG.c40GbgToken=String(v||'').trim();saveCfg();_c40Gbg=null;_c40GbgAt=0;
+function cfgC40Token(v){CFG.c40GbgToken=String(v||'').trim();saveCfg();_c40GbgAt=0;
   c40GbgHamta(true).then(function(){var el=$('c40gbg-status');if(el)el.textContent=c40GbgStatus();try{load();}catch(e){}});}
 function cfgPaNu(v){CFG.paNu=(v!=='off');saveCfg();try{rutorPaNu();}catch(e){}try{renderTiles('flode');renderControls();render();}catch(e){}}
 /* RUTORNA FÖR KNAPPARNAS POPUPER (v691), en gång. Med På nu-raden ligger
