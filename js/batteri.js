@@ -49,6 +49,39 @@ function battKalla(lage){
 }
 function battKallaTxt(lage){var k='';try{k=battKalla(lage);}catch(e){}return k?' · '+k:'';}
 
+/* v944: VARFÖR BATTERIET SPARAR ELLER LADDAR – när det INTE är prisplanen
+   (Markus). Batteriplanen och dina egna tryck ger ingen text (planen är
+   normalfallet, ditt tryck står redan som "manuellt"). Annars det senaste
+   kommandot i tidslinjen (energi_tidslinje) med sin källa, och bilen först:
+   batteriplanen säger själv man:'bil' när bilvakten håller batteriet. */
+function battOrsak(){
+  var nu=Date.now();
+  try{var P=battPlanData();
+    if(battAutoPa()&&P&&P.man==='bil'&&P.at&&nu-P.at<15*60000)return 'bilen laddar';}catch(e){}
+  var D=null;try{D=tlData();}catch(e){}
+  var h=(D&&Array.isArray(D.h))?D.h:[],x=null;
+  for(var i=h.length-1;i>=0;i--){var y=h[i];
+    if(!y||(y[1]!=='batt'&&y[1]!=='bok')||(y[2]!=='auto'&&y[2]!=='manuell'&&y[2]!=='varn'))continue;
+    if(!/^(Du|Dashboarden|Energistyrningen|Bilvakten|Laddvakten|Sparplanen|Batteriplanen):/.test(String(y[3]||'')))continue;
+    x=y;break;}
+  if(!x||nu-x[0]>BATT_ORSAK_MAX_MS)return '';
+  var t=String(x[3]),k=t.slice(0,t.indexOf(':')),r=t.slice(k.length+1).trim();
+  if(k==='Batteriplanen'||k==='Du'||k==='Dashboarden')return '';
+  if(k==='Bilvakten')return 'bilen laddar';
+  if(k==='Sparplanen')return 'sparplanen';
+  if(k==='Laddvakten')return 'laddvakten';
+  /* Energistyrningen: skälet står först i texten. */
+  if(/^fullt/i.test(r))return 'fullt – sparas till dyr tid';
+  if(/^påfyllning/i.test(r))return 'påfylls före dyr tid';
+  if(/sparavakten|inbokad|^spara \(ingen|^stopp/i.test(r))return 'bokning';
+  if(/bil/i.test(r))return 'bilen laddar';
+  return 'energistyrningen';
+}
+/* Texten efter läget i På nu: orsaken om den finns, annars manuellt/auto. */
+function battOrsakTxt(lage){var o='';try{o=battOrsak();}catch(e){}
+  if(lage==='fullt'&&/^fullt/.test(o))o='';   /* "Batteriet fullt · fullt …" */
+  return o?' · '+o:battKallaTxt(lage);}
+
 /* ===== "PÅ NU"-RADEN (v688) =====
    Vad som är igång, ur samma källor som rutorna och knapparna använder.
    Knappar (CONFIG.BUTTONS) som är på blir egna brickor och öppnar Hem-rutans
@@ -96,7 +129,8 @@ function paNuLista(){
     if(L0&&L0.lage==='ladda'){var avk0=null;try{avk0=battAvstangKl();}catch(e){}
       laddTill=avk0?(' till '+avk0):fulltTxt;}
     /* v888: manuellt eller auto efter varje läge. */
-    var kT=function(l){return battKallaTxt(l);};
+    /* v944: orsaken (bilen, fullt, bokning …) i stället för bara auto när det inte är prisplanen. */
+    var kT=function(l){return (l==='normal'||l==='egen')?battKallaTxt(l):battOrsakTxt(l);};
     if(laddPa&&L0&&(L0.lage==='oklart'||L0.lage==null)&&!L0.varn)lagg('Laddar max'+fulltTxt+kT('ladda'),'batt');
     if(L0&&L0.lage&&L0.lage!=='normal'){
       if(L0.varn)lagg((L0.lage==='spara'?'Sparar'+sparTill:'Laddar max'+laddTill)+' – men '+L0.varn,'batt',false,true);
