@@ -790,7 +790,7 @@ var DR_IK=[
   var rt=null;window.addEventListener('resize',function(){clearTimeout(rt);rt=setTimeout(function(){
     try{drFordelaAlla(document.getElementById('dlg-body'));drFordelaAlla(document.getElementById('krpop'));}catch(e){}},150);});
 }catch(e){}})();
-let _popupRebuild=null,_energyAlt=false,_energyOpen=false;
+let _popupRebuild=null;
 const SEED_YEARS=[{"year":2025,"forbr":37710,"sol":8800,"kopt":28910,"sald":9810,"prod":18610,"battOut":0,"manual":true},{"year":2024,"forbr":39381,"sol":7100,"kopt":32281,"sald":7480,"prod":14590,"battOut":0,"manual":true}];
 const SEED_MONTHS=[{"m":"2024-01","f":4888,"p":0,"so":0,"k":4888,"sa":0,"b":0},{"m":"2024-02","f":4053,"p":0,"so":0,"k":4053,"sa":0,"b":0},{"m":"2024-03","f":4329,"p":0,"so":0,"k":4329,"sa":0,"b":0},{"m":"2024-04","f":2671,"p":1070,"so":530,"k":2141,"sa":540,"b":0},{"m":"2024-05","f":2450,"p":2970,"so":1280,"k":1180,"sa":1690,"b":0},{"m":"2024-06","f":2510,"p":2760,"so":1200,"k":1310,"sa":1560,"b":0},{"m":"2024-07","f":2650,"p":2640,"so":1270,"k":1380,"sa":1370,"b":0},{"m":"2024-08","f":2530,"p":2270,"so":1050,"k":1480,"sa":1220,"b":0},{"m":"2024-09","f":2500,"p":1710,"so":860,"k":1630,"sa":840,"b":0},{"m":"2024-10","f":2840,"p":740,"so":500,"k":2330,"sa":240,"b":0},{"m":"2024-11","f":3690,"p":310,"so":290,"k":3400,"sa":20,"b":0},{"m":"2024-12","f":4270,"p":120,"so":120,"k":4160,"sa":0,"b":0},{"m":"2025-01","f":3470,"p":180,"so":160,"k":3310,"sa":10,"b":0},{"m":"2025-02","f":4940,"p":530,"so":460,"k":4480,"sa":70,"b":0},{"m":"2025-03","f":3800,"p":1490,"so":880,"k":2920,"sa":610,"b":0},{"m":"2025-04","f":2960,"p":2270,"so":1040,"k":1910,"sa":1230,"b":0},{"m":"2025-05","f":2720,"p":2980,"so":1250,"k":1470,"sa":1720,"b":0},{"m":"2025-06","f":2450,"p":2960,"so":1190,"k":1260,"sa":1770,"b":0},{"m":"2025-07","f":2290,"p":2840,"so":1170,"k":1120,"sa":1670,"b":0},{"m":"2025-08","f":2190,"p":2460,"so":980,"k":1210,"sa":1490,"b":0},{"m":"2025-09","f":2100,"p":1610,"so":720,"k":1380,"sa":890,"b":0},{"m":"2025-10","f":2740,"p":840,"so":530,"k":2220,"sa":320,"b":0},{"m":"2025-11","f":3620,"p":290,"so":260,"k":3360,"sa":30,"b":0},{"m":"2025-12","f":4430,"p":160,"so":160,"k":4270,"sa":0,"b":0},{"m":"2026-01","f":5450,"p":160,"so":150,"k":5300,"sa":10,"b":0},{"m":"2026-02","f":4870,"p":420,"so":400,"k":4470,"sa":20,"b":0},{"m":"2026-03","f":3490,"p":1220,"so":820,"k":2670,"sa":400,"b":0},{"m":"2026-04","f":2630,"p":2390,"so":1170,"k":1460,"sa":1220,"b":0},{"m":"2026-05","f":2190,"p":2990,"so":1230,"k":630,"sa":1430,"b":320},{"m":"2026-06","f":1950,"p":2740,"so":1120,"k":170,"sa":920,"b":660},{"m":"2026-07","f":880,"p":1120,"so":550,"k":90,"sa":310,"b":240}];
 const INFO={forbr:'All el som använts i huset – summan av egenanvänd solel, köpt el och el från batteriet.',sol:'Solel som användes direkt i huset, utan att gå via nätet.',kopt:'El som köpts från elnätet.',sald:'Överskott av solel som sålts till elnätet.',prod:'Total el som solpanelerna producerat – använd hemma + såld + till batteri. "% egen" = hur stor del du använde själv.',batt:'El från husbatteriet – lagrad solel som använts senare.',solbatt:'Din egenanvända sol: solel som gått direkt till huset plus solel som lagrats i batteriet och använts senare. Ju högre desto mer av din egen sol nyttjar du.',yoy:'Förbrukning hittills i år jämfört med samma månader förra året. Nedåt = du har dragit mindre el.'};
@@ -2686,7 +2686,7 @@ var _beType='dev',_beIcon=null,_beLabel=null,_beDev=null,_beAct=null,_beFlow=nul
 var _beIdx=null;
 
 /* ===== konfiguration (kugghjulet uppe till höger, sedan v675) ===== */
-const APP_VERSION='v946';
+const APP_VERSION='v947';
 const CFG_DEF={paNu:true,wxRubrik:true,wxRubrikPl:false,theme:'auto',scenario:0,glowmul:0.2,glowsharp:0.25,sharpV:2,night:0,nclock:'on',nclockOffset:0,krcOp:0.42,battkwh:24,showspot:true,sync:true,autoreload:true,
   priceGreen:0.20,priceRed:0.80,priceMoms:0,prisPaslag:0,shareLayout:true,
   /* Nollvärdena är de inställningar som visat sig fungera på plattan, inte
@@ -3038,11 +3038,7 @@ lpAttach($('controls'));
   wf.addEventListener('pointerdown',dn);wf.addEventListener('pointermove',mv);wf.addEventListener('pointerup',up);wf.addEventListener('pointerleave',up);wf.addEventListener('pointercancel',up);})();
 (function(){var bk=$('dlg-back');if(bk&&bk.addEventListener){['touchstart','touchmove','pointerdown','mousedown','wheel','click','keydown'].forEach(function(ev){try{bk.addEventListener(ev,dlgIdleReset,{passive:true,capture:true});}catch(e){bk.addEventListener(ev,dlgIdleReset,true);}});}})();
 (function(){['view-jamfor','view-insikter'].forEach(function(vid){var jv=$(vid);if(jv&&jv.addEventListener){['touchstart','touchmove','pointerdown','mousedown','wheel','click','keydown','scroll'].forEach(function(ev){try{jv.addEventListener(ev,cmpIdleReset,{passive:true,capture:true});}catch(e){jv.addEventListener(ev,cmpIdleReset,true);}});}});})();
-(function(){var el=$('dlg-body');if(!el||!el.addEventListener)return;var t=null,sx=0,sy=0;
-  function dn(e){if(!_energyOpen)return;var p=(e.touches&&e.touches[0])||e;sx=p.clientX;sy=p.clientY;if(t)clearTimeout(t);t=setTimeout(function(){t=null;_suppressClick=true;setTimeout(function(){_suppressClick=false;},700);if(navigator.vibrate)try{navigator.vibrate(15);}catch(_){}toggleEnergyVariant();},550);}
-  function mv(e){if(!t)return;var p=(e.touches&&e.touches[0])||e;if(Math.abs(p.clientX-sx)>10||Math.abs(p.clientY-sy)>10){clearTimeout(t);t=null;}}
-  function up(){if(t){clearTimeout(t);t=null;}}
-  el.addEventListener('pointerdown',dn);el.addEventListener('pointermove',mv);el.addEventListener('pointerup',up);el.addEventListener('pointerleave',up);el.addEventListener('pointercancel',up);})();
+/* v947: långt tryck i förbrukningspopupen (växla till treårsjämförelsen) är borttaget. */
 (function(){const wn=$('warns');if(!wn||!wn.addEventListener)return;let t=null,sx=0,sy=0;
   const dn=e=>{const p=(e.touches&&e.touches[0])||e;sx=p.clientX||0;sy=p.clientY||0;clearTimeout(t);
     t=setTimeout(()=>{t=null;_suppressClick=true;setTimeout(()=>{_suppressClick=false;},700);if(navigator.vibrate)try{navigator.vibrate(15);}catch(_){}openReportEdit();},550);};

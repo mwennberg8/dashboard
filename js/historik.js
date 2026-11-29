@@ -471,9 +471,8 @@ function buildEnergyPopup(){
     return dayChart(s2.linjer,{pct:s2.procent,cid:cid,t0:f2.t0,t1:f2.t1});}};
   /* (v686: knappen Historik · sju dygn är borttagen — tidsvalet har 7d, 30d,
      vecka och månad.) */
-  h+='<div class="pop-gap"></div>';
-  h+=buildBoughtYear();
-  h+='<div class="alt-hint">Håll kvar fingret för att växla vy</div>';
+  /* v947: summeringarna och jämförelserna (buildBoughtYear) och växlingen till
+     treårsjämförelsen är borttagna – de finns på Jämför-sidan (Markus). */
   return h;}
 /* ===== VAD FÖRBRUKNINGEN BESTÅR AV (v904) =====
    Husets förbrukning nu (Förbrukning, measure_power.load) fördelad på de

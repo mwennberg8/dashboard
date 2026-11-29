@@ -1585,52 +1585,8 @@ function metricDiff(yr,key,hib,mode){
   var cls=(diff===0?'ze':(good?'up':'dn')),arrow=diff<0?'\u25bc':diff>0?'\u25b2':'\u25cf';
   return {diff:diff,cls:cls,val:(diff===0?arrow+' 0 %':arrow+' '+Math.abs(diff)+' %')};
 }
-function samePeriodDiff(yr,key,hib){
-  var cy=new Date().getFullYear();
-  var curMs=SEED_MONTHS.filter(function(m){return m.m.slice(0,4)===String(cy);}).map(function(m){return m.m.slice(5);});
-  if(!curMs.length)return null;
-  var shared=SEED_MONTHS.filter(function(m){return m.m.slice(0,4)===String(yr)&&curMs.indexOf(m.m.slice(5))>=0;}).map(function(m){return m.m.slice(5);});
-  if(!shared.length)return null;
-  var b=periodAgg(yr,shared),a=periodAgg(cy,shared);if(!a||!b)return null;
-  var bv=metricVal(b,key),av=metricVal(a,key);if(bv==null||av==null||bv===0)return null;
-  var diff=Math.round((av-bv)/bv*100),good=(diff===0?null:(hib?diff>0:diff<0));
-  var cls=(diff===0?'ze':(good?'up':'dn')),arrow=diff<0?'\u25bc':diff>0?'\u25b2':'\u25cf';
-  return {diff:diff,cls:cls,val:(diff===0?arrow+' 0 %':arrow+' '+Math.abs(diff)+' %')};
-}
-/* Alternativ energipopup: enkel år-mot-år-jämförelse med stapel per år och infoknappar */
-function buildEnergyPopupAlt(){
-  _diN=0;
-  var P=(PAL&&PAL[curTheme])||{};
-  var cy=new Date().getFullYear();
-  var yc={};yc[cy]=(P.warm||'#e8933a');yc[cy-1]=(P.green||'#7bc47f');yc[cy-2]=(P.blue||'#5b8def');
-  var yrs=[cy-2,cy-1,cy];
-  var stats={};yrs.forEach(function(y){stats[y]=yearStats(y);});
-  var nK=function(v){return (v==null?'–':String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g,'\u00a0'));};
-  var h='<div class="alt-hd"><span class="alt-hd-ic">'+icon('plug')+'</span><div><div class="alt-hd-t">Jämförelse · tre år</div><div class="alt-hd-s">Förbrukning &amp; produktion mot '+(cy-2)+' och '+(cy-1)+'</div></div></div>';
-  h+='<div class="alt-lg">'+yrs.map(function(y){var s=stats[y];return '<span><i style="background:'+yc[y]+'"></i>'+y+(s?' <em>'+yearLabel(s,y===cy)+'</em>':'')+'</span>';}).join('')+'</div>';
-  function metric(title,key,iconName,col,hib,info){
-    var vals=yrs.map(function(y){return metricVal(stats[y],key);});
-    var max=Math.max.apply(null,vals.map(function(v){return v||0;}))||1;
-    var id='di'+(_diN++);
-    var rows=yrs.map(function(y){var v=metricVal(stats[y],key),w=(v?Math.max(2,Math.round(v/max*100)):0),isC=(y===cy);
-      var badge='';if(isC&&hib!=null){var dd=samePeriodDiff(cy-1,key,hib);if(dd)badge=' <span class="cmp-badge '+dd.cls+' altpct">'+dd.val+'</span>';}
-      return '<div class="cmpb-row"><span class="cmpb-y'+(isC?' cur':'')+'">'+y+'</span><div class="cmpb-track"><i style="width:'+w+'%;background:'+yc[y]+'"></i></div><span class="cmpb-v">'+nK(v)+badge+'</span></div>';}).join('');
-    return '<div class="cmpb"><div class="cmpb-h"><span class="cmpb-ic" style="color:'+col+'">'+icon(iconName)+'</span><span class="cmpb-t">'+esc(title)+'</span>'+(info?'<span class="di-q" onclick="diTog(\''+id+'\')">i</span>':'')+'</div>'+(info?'<div class="drow-info" id="'+id+'">'+esc(info)+'</div>':'')+rows+'</div>';
-  }
-  h+=metric('Förbrukning','forbr','plug','var(--blue)',false,INFO.forbr);
-  h+=metric('Producerat','prod','sun','var(--gold)',true,INFO.prod);
-  h+=metric('Använt från solen','sol','leaf','var(--ok)',true,INFO.sol);
-  h+=metric('Köpt','kopt','lightning','var(--hot)',false,INFO.kopt);
-  h+=metric('Sålt','sald','lightning',(P.green||'#7bc47f'),true,INFO.sald);
-  var anyBatt=yrs.some(function(y){return stats[y]&&stats[y].batt;});
-  if(anyBatt)h+=metric('Använt från batteri','batt','battery-high','var(--cyan)',true,INFO.batt);
-  var span=(stats[cy]&&stats[cy].first!=null)?periodLabel(stats[cy]):'pågående';
-  h+='<div class="cmp-hero-note">Kilowattimmar per år · '+cy+' visar '+span+'. Procenttalen jämför samma månader föregående år (grönt = bättre).</div>';
-  h+='<div class="alt-hint">Håll kvar fingret för att växla tillbaka</div>';
-  return h;
-}
-function energyPopupRender(){return _energyAlt?buildEnergyPopupAlt():buildEnergyPopup();}
-function toggleEnergyVariant(){_energyAlt=!_energyAlt;var bd=$('dlg-body');if(bd)bd.innerHTML=energyPopupRender();try{dlgTop();}catch(e){}}
+/* v947: treårsjämförelsen (buildEnergyPopupAlt) och växlingen med ett långt tryck är borttagna. */
+function energyPopupRender(){return buildEnergyPopup();}
 /* BATTERIETS TECKEN. measure_power från batteriet räknar tvärtom mot hur man
    tänker: negativt när batteriet LADDAS. Kontrollerat mot Insights 2026-08-21:
      12:20–13:33  energy_power ≈ +2650 W   och nivån steg 24 % → 34 %

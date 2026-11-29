@@ -1146,7 +1146,7 @@ function openDetailKarna(which){
      som Ute-zonen i temperaturrutan, plus dygnets högsta och lägsta som nu
      står i raderna där. */
   }else if(which==='energyfull'){const dlgw=$('dlg');if(dlgw&&dlgw.classList){dlgw.classList.add('wide');dlgw.classList.add('nohead');}
-    _energyAlt=false;_energyOpen=true;_popupRebuild=energyPopupRender;
+    _popupRebuild=energyPopupRender;
     /* Tidsvalet på förbrukning nu-grafen (g2-day) ritar om via _grafOmRita. */
     _grafOmRita=function(){var b=$('dlg-body');if(b)b.innerHTML=energyPopupRender();};
     const bde=$('dlg-body');if(bde)bde.innerHTML=energyPopupRender();
@@ -1174,7 +1174,7 @@ function openDetailKarna(which){
   setT('dlg-title',title);setIcon('dlg-ic',icn);const bd=$('dlg-body');if(bd)bd.innerHTML=body;
   const back=$('dlg-back');if(back&&back.classList)back.classList.add('open');dlgTop();}
 function closeDetail(e){if(e){const t=e.target,onX=t&&t.closest&&t.closest('.dlg-x'),onBack=t&&t.classList&&t.classList.contains('dlg-back');if(!onX&&!onBack)return;}
-  const back=$('dlg-back');if(back&&back.classList)back.classList.remove('open');const dl=$('dlg');if(dl&&dl.classList)dl.classList.remove('nohead');_popupRebuild=null;_energyOpen=false;
+  const back=$('dlg-back');if(back&&back.classList)back.classList.remove('open');const dl=$('dlg');if(dl&&dl.classList)dl.classList.remove('nohead');_popupRebuild=null;
   /* v709: popupens omritare följer inte med till nästa popup. */
   _grafOmRita=null;_dlgWhich=null;
   if(_dlgIdle){clearTimeout(_dlgIdle);_dlgIdle=null;}}
