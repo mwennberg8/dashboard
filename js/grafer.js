@@ -717,6 +717,14 @@ function fasGrafHTML(cid){
       {key:'fas3',pts:histV('fas3',cid),col:(P.green||'#a3be8c'),label:'L3',fmt:A}],
     {t0:f.t0,t1:f.t1,cid:cid,ref:{v:g,col:(P.hot||'#bf616a'),label:'Gräns '+g+' A'}});
 }
+/* v948: FASPOPUPEN – staplarna och grafen per fas, med en bakåtknapp till
+   elnätspopupen. Öppnas när man trycker på fasstaplarna i elnätspopupen. */
+function fasPopHTML(){
+  return '<div class="tl-topp"><button type="button" class="tl-tillbaka" onclick="openDetail(\'grid\')">'
+    +icon('caret-left')+'<span>Elnät</span></button></div>'
+    +'<div class="dsec">Belastning per fas'+infoBlock('fas',fasInfo())+'</div>'+fasHTML()
+    +fasGrafHTML('fas')+grafTidsval('fas');
+}
 /* v759: förklaringen under faserna ligger i en info-knapp vid rubriken. */
 function fasInfo(){
   var v=fasVarst();
