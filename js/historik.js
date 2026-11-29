@@ -596,8 +596,10 @@ function byggGrid(){
       +'effekten vid en viss tidpunkt.'))
     +gridPowerSVG(histV('grid','grid'),'grid')
     +grafTidsval('grid')
-    +'<div class="dsec">Belastning per fas'+infoBlock('fas',fasInfo())+'</div>'+fasHTML()
-    +fasGrafHTML('fas')+grafTidsval('fas')   /* v929 */
+    /* v948: staplarna öppnar fasgrafen i en egen popup (openDetail('fas')). */
+    +'<div class="dsec">Belastning per fas'+infoBlock('fas',fasInfo())+'</div>'
+    +'<div class="fas-knapp" role="button" onclick="openDetail(\'fas\')">'+fasHTML()
+    +'<div class="fas-mer">Graf per fas'+icon('caret-right')+'</div></div>'
     +dSec('Elnät')
     +dRow('Just nu',pw==null?'–':(exp?'säljer ':'köper ')+W(Math.abs(pw)))+dRow('Spotpris',num(elprisNow(),2)+' kr/kWh')+dRow('Kostnad idag',num(cap(DEV.pulse,'accumulatedCost'),2)+' kr')+dRow('Köpt totalt',num(cap(DEV.pulse,'meter_power.imported'),0)+' kWh')+dRow('Sålt totalt',num(cap(DEV.pulse,'meter_power.exported'),0)+' kWh');
 }
