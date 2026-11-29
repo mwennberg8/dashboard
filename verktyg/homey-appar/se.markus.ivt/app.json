@@ -1,0 +1,337 @@
+{
+  "id": "se.markus.ivt",
+  "version": "1.0.1",
+  "compatibility": ">=12.0.0",
+  "sdk": 3,
+  "platforms": [
+    "local"
+  ],
+  "name": {
+    "en": "IVT (local)",
+    "sv": "IVT (lokal)"
+  },
+  "description": {
+    "en": "IVT heat pump via the K 40 RF gateway's local API – no cloud",
+    "sv": "IVT-värmepumpen via gatewayen K 40 RF:s lokala API – utan moln"
+  },
+  "category": [
+    "climate"
+  ],
+  "permissions": [],
+  "brandColor": "#b3262d",
+  "images": {
+    "small": "/assets/images/small.png",
+    "large": "/assets/images/large.png",
+    "xlarge": "/assets/images/xlarge.png"
+  },
+  "author": {
+    "name": "Markus"
+  },
+  "api": {
+    "status": {
+      "method": "GET",
+      "path": "/status"
+    }
+  },
+  "discovery": {
+    "k40": {
+      "type": "mdns-sd",
+      "mdns-sd": {
+        "name": "hvac-open-api",
+        "protocol": "tcp"
+      },
+      "id": "{{txt.id}}"
+    }
+  },
+  "capabilities": {
+    "ivt_lage": {
+      "type": "string",
+      "title": {
+        "en": "Mode",
+        "sv": "Läge"
+      },
+      "getable": true,
+      "setable": false,
+      "uiComponent": "sensor"
+    },
+    "ivt_modulering": {
+      "type": "number",
+      "title": {
+        "en": "Modulation",
+        "sv": "Modulering"
+      },
+      "units": {
+        "en": "%"
+      },
+      "getable": true,
+      "setable": false,
+      "uiComponent": "sensor",
+      "insights": true,
+      "decimals": 0
+    },
+    "ivt_starter": {
+      "type": "number",
+      "title": {
+        "en": "Compressor starts",
+        "sv": "Kompressorstarter"
+      },
+      "getable": true,
+      "setable": false,
+      "uiComponent": "sensor",
+      "insights": true,
+      "decimals": 0
+    },
+    "ivt_producerad": {
+      "type": "number",
+      "title": {
+        "en": "Heat produced",
+        "sv": "Producerad värme"
+      },
+      "units": {
+        "en": "kWh"
+      },
+      "getable": true,
+      "setable": false,
+      "uiComponent": "sensor",
+      "insights": true,
+      "decimals": 0
+    },
+    "ivt_cop": {
+      "type": "number",
+      "title": {
+        "en": "COP since start",
+        "sv": "Värmefaktor sedan start"
+      },
+      "getable": true,
+      "setable": false,
+      "uiComponent": "sensor",
+      "insights": true,
+      "decimals": 2
+    },
+    "ivt_uppdaterad": {
+      "type": "string",
+      "title": {
+        "en": "Updated",
+        "sv": "Uppdaterad"
+      },
+      "getable": true,
+      "setable": false,
+      "uiComponent": "sensor"
+    }
+  },
+  "flow": {
+    "actions": [
+      {
+        "id": "uppdatera_nu",
+        "title": {
+          "en": "Update now",
+          "sv": "Uppdatera nu"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=varmepump"
+          }
+        ]
+      }
+    ]
+  },
+  "drivers": [
+    {
+      "id": "varmepump",
+      "name": {
+        "en": "Heat pump",
+        "sv": "Värmepump"
+      },
+      "class": "heatpump",
+      "capabilities": [
+        "measure_power",
+        "measure_power.kompressor",
+        "measure_power.elpatron",
+        "ivt_lage",
+        "measure_temperature.varmvatten",
+        "measure_temperature.varmvatten_topp",
+        "measure_temperature.framledning",
+        "measure_temperature.framledning_bor",
+        "measure_temperature.retur",
+        "measure_temperature.kb_in",
+        "measure_temperature.kb_ut",
+        "measure_temperature.ute",
+        "measure_temperature.rum",
+        "ivt_modulering",
+        "meter_power",
+        "meter_power.kompressor",
+        "meter_power.elpatron",
+        "meter_power.varme",
+        "meter_power.varmvatten",
+        "ivt_producerad",
+        "ivt_cop",
+        "ivt_starter",
+        "ivt_uppdaterad"
+      ],
+      "capabilitiesOptions": {
+        "measure_power": {
+          "title": {
+            "en": "Power",
+            "sv": "Effekt"
+          }
+        },
+        "measure_power.kompressor": {
+          "title": {
+            "en": "Compressor power",
+            "sv": "Kompressor, effekt"
+          }
+        },
+        "measure_power.elpatron": {
+          "title": {
+            "en": "Electric heater power",
+            "sv": "Elpatron, effekt"
+          }
+        },
+        "measure_temperature.varmvatten": {
+          "title": {
+            "en": "Hot water",
+            "sv": "Varmvatten"
+          }
+        },
+        "measure_temperature.varmvatten_topp": {
+          "title": {
+            "en": "Hot water, top",
+            "sv": "Varmvatten, topp"
+          }
+        },
+        "measure_temperature.framledning": {
+          "title": {
+            "en": "Supply",
+            "sv": "Framledning"
+          }
+        },
+        "measure_temperature.framledning_bor": {
+          "title": {
+            "en": "Supply setpoint",
+            "sv": "Framledning, börvärde"
+          }
+        },
+        "measure_temperature.retur": {
+          "title": {
+            "en": "Return",
+            "sv": "Retur"
+          }
+        },
+        "measure_temperature.kb_in": {
+          "title": {
+            "en": "Brine in",
+            "sv": "Köldbärare in"
+          }
+        },
+        "measure_temperature.kb_ut": {
+          "title": {
+            "en": "Brine out",
+            "sv": "Köldbärare ut"
+          }
+        },
+        "measure_temperature.ute": {
+          "title": {
+            "en": "Outdoor",
+            "sv": "Ute"
+          }
+        },
+        "measure_temperature.rum": {
+          "title": {
+            "en": "Room",
+            "sv": "Rum"
+          }
+        },
+        "meter_power": {
+          "title": {
+            "en": "Energy",
+            "sv": "Energi"
+          }
+        },
+        "meter_power.kompressor": {
+          "title": {
+            "en": "Compressor energy",
+            "sv": "Kompressor, energi"
+          }
+        },
+        "meter_power.elpatron": {
+          "title": {
+            "en": "Electric heater energy",
+            "sv": "Elpatron, energi"
+          }
+        },
+        "meter_power.varme": {
+          "title": {
+            "en": "Energy, heating",
+            "sv": "Energi, värme"
+          }
+        },
+        "meter_power.varmvatten": {
+          "title": {
+            "en": "Energy, hot water",
+            "sv": "Energi, varmvatten"
+          }
+        }
+      },
+      "platforms": [
+        "local"
+      ],
+      "connectivity": [
+        "lan"
+      ],
+      "images": {
+        "small": "/drivers/varmepump/assets/images/small.png",
+        "large": "/drivers/varmepump/assets/images/large.png",
+        "xlarge": "/drivers/varmepump/assets/images/xlarge.png"
+      },
+      "icon": "/drivers/varmepump/assets/icon.svg",
+      "pair": [
+        {
+          "id": "anslut"
+        },
+        {
+          "id": "list_devices",
+          "template": "list_devices",
+          "navigation": {
+            "next": "add_devices"
+          }
+        },
+        {
+          "id": "add_devices",
+          "template": "add_devices"
+        }
+      ],
+      "repair": [
+        {
+          "id": "anslut"
+        }
+      ],
+      "settings": [
+        {
+          "id": "host",
+          "type": "text",
+          "label": {
+            "en": "Gateway address",
+            "sv": "Gatewayens adress"
+          },
+          "value": ""
+        },
+        {
+          "id": "intervall",
+          "type": "number",
+          "label": {
+            "en": "Update interval",
+            "sv": "Uppdateringsintervall"
+          },
+          "units": {
+            "en": "s"
+          },
+          "value": 60,
+          "min": 15,
+          "max": 3600
+        }
+      ]
+    }
+  ]
+}

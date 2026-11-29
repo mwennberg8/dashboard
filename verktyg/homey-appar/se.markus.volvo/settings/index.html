@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script type="text/javascript" src="/homey.js" data-origin="settings"></script>
+  <style>
+    body { font-family: -apple-system, system-ui, sans-serif; font-size: 14px; line-height: 1.45; }
+    h2 { font-size: 16px; margin: 18px 0 8px; }
+    .konto { border: 1px solid #ddd; border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; }
+    .ok { color: #2e7d32; font-weight: 600; } .bad { color: #c0392b; font-weight: 600; }
+    table { border-collapse: collapse; width: 100%; font-size: 12.5px; }
+    td { border-bottom: 1px solid #eee; padding: 4px 6px; vertical-align: top; }
+    td:first-child { white-space: nowrap; color: #666; }
+    button { margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <h1>Volvo (egen)</h1>
+  <p>Inloggningen hålls av appen, en per Volvo-konto, och delas av bilarna på kontot. Loggen visar hur länge Volvo säger att inloggningen gäller och varför den eventuellt gick ut.</p>
+  <h2>Konton</h2>
+  <div id="konton">Läser…</div>
+  <h2>Logg</h2>
+  <button id="om" class="homey-button-secondary-shadow">Läs om</button>
+  <table id="logg"></table>
+  <script>
+    function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+    function las(Homey) {
+      Homey.api('GET', '/status', null, function (err, st) {
+        var el = document.getElementById('konton');
+        if (err) { el.textContent = err.message || String(err); return; }
+        if (!st || !st.length) { el.textContent = 'Inget konto inloggat ännu. Lägg till en bil.'; return; }
+        el.innerHTML = st.map(function (k) {
+          return '<div class="konto"><b>' + esc(k.namn || k.id) + '</b> – ' + (k.ogiltig ? '<span class="bad">utloggad – reparera en bil</span>' : '<span class="ok">inloggad</span>')
+            + '<br>Senast förnyad ' + esc(k.senastFornyad) + ' · access-token ' + esc(k.accessKvar) + ' min kvar · refresh-token '
+            + (k.refreshKvar == null ? 'utan utgångstid' : esc(k.refreshKvar) + ' min kvar')
+            + '<br>Bilar: ' + esc((k.bilar || []).join(', ') || '–') + (k.fel ? '<br><span class="bad">' + esc(k.fel) + '</span>' : '') + '</div>';
+        }).join('');
+      });
+      Homey.get('logg', function (err, l) {
+        var t = document.getElementById('logg');
+        t.innerHTML = (l || []).map(function (r) {
+          return '<tr><td>' + esc(new Date(r.t).toLocaleString('sv-SE')) + '</td><td>' + esc(r.m) + '</td></tr>';
+        }).join('');
+      });
+    }
+    function onHomeyReady(Homey) {
+      las(Homey);
+      document.getElementById('om').addEventListener('click', function () { las(Homey); });
+      Homey.ready();
+    }
+  </script>
+</body>
+</html>

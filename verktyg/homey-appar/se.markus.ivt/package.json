@@ -1,0 +1,7 @@
+{
+  "name": "se.markus.ivt",
+  "version": "1.0.1",
+  "description": "IVT-värmepumpen i Homey via gatewayen K 40 RF:s lokala API",
+  "main": "app.js",
+  "private": true
+}

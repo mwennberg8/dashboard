@@ -1,0 +1,7 @@
+{
+  "name": "se.markus.volvo",
+  "version": "1.0.0",
+  "description": "Volvo-bilar i Homey via Volvos officiella API, med en delad och tålig inloggning",
+  "main": "app.js",
+  "private": true
+}

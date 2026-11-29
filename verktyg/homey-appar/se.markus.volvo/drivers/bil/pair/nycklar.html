@@ -1,0 +1,48 @@
+<style>
+  .vk { font-size: 14px; line-height: 1.45; }
+  .vk p { margin: 0 0 10px; }
+  .vk label { display: block; font-weight: 600; margin: 12px 0 4px; }
+  .vk input[type=text], .vk input[type=password] { width: 100%; box-sizing: border-box; padding: 9px 10px; border: 1px solid #ccc; border-radius: 8px; font-size: 14px; }
+  .vk code { background: #f2f2f2; padding: 2px 5px; border-radius: 4px; word-break: break-all; }
+  .vk .rad { display: flex; gap: 8px; align-items: center; margin-top: 12px; }
+  .vk .fel { color: #c0392b; margin-top: 10px; min-height: 1.2em; }
+  .vk button { margin-top: 16px; width: 100%; }
+  .vk small { color: #777; }
+</style>
+<div class="vk">
+  <p>Appen använder din egen API-applikation hos Volvo. Skapa den på <b>developer.volvocars.com</b> → Your account → API applications (klient-id börjar med <code>vid-dc-</code>), och lägg till omdirigeringsadressen:</p>
+  <p><code id="redirect">https://callback.athom.com/oauth2/callback</code></p>
+  <label for="cid">Klient-id</label>
+  <input type="text" id="cid" autocomplete="off" placeholder="vid-dc-…">
+  <label for="sec">Klienthemlighet <small id="harsec"></small></label>
+  <input type="password" id="sec" autocomplete="off">
+  <label for="key">VCC API-nyckel (primary key)</label>
+  <input type="text" id="key" autocomplete="off">
+  <div class="rad"><input type="checkbox" id="off" checked><label for="off" style="margin:0;font-weight:400">Begär offline-åtkomst (inloggningen hänger inte på webbsessionen)</label></div>
+  <div class="rad"><input type="checkbox" id="styr" checked><label for="styr" style="margin:0;font-weight:400">Lås, klimat och position (avmarkera om inloggningen säger "invalid_scope")</label></div>
+  <p style="margin-top:12px"><small>Kryssa i <b>Kom ihåg mig</b> när du loggar in hos Volvo i nästa steg.</small></p>
+  <div class="fel" id="fel"></div>
+  <button class="homey-button-primary-full" id="vidare">Logga in hos Volvo</button>
+</div>
+<script type="application/javascript">
+  Homey.setTitle('Volvo-nycklar');
+  Homey.emit('hamta_nycklar').then(function (n) {
+    document.getElementById('cid').value = n.clientId || '';
+    document.getElementById('key').value = n.apiKey || '';
+    document.getElementById('off').checked = n.offline !== false;
+    document.getElementById('styr').checked = n.styr !== false;
+    if (n.redirect) document.getElementById('redirect').textContent = n.redirect;
+    if (n.harSecret) document.getElementById('harsec').textContent = '(sparad – lämna tomt för att behålla)';
+  });
+  document.getElementById('vidare').addEventListener('click', function () {
+    var f = document.getElementById('fel'); f.textContent = '';
+    Homey.emit('spara_nycklar', {
+      clientId: document.getElementById('cid').value,
+      secret: document.getElementById('sec').value,
+      apiKey: document.getElementById('key').value,
+      offline: document.getElementById('off').checked,
+      styr: document.getElementById('styr').checked
+    }).then(function () { Homey.showView('login_oauth2'); })
+      .catch(function (e) { f.textContent = (e && e.message) || String(e); });
+  });
+</script>

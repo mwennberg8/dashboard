@@ -1,0 +1,391 @@
+{
+  "id": "se.markus.volvo",
+  "version": "1.0.0",
+  "compatibility": ">=12.0.0",
+  "sdk": 3,
+  "platforms": [
+    "local"
+  ],
+  "name": {
+    "en": "Volvo (own)",
+    "sv": "Volvo (egen)"
+  },
+  "description": {
+    "en": "Volvo cars via Volvo's official API, with a shared and resilient sign-in",
+    "sv": "Volvo-bilar via Volvos officiella API, med en delad och tålig inloggning"
+  },
+  "category": [
+    "energy"
+  ],
+  "permissions": [
+    "homey:manager:geolocation"
+  ],
+  "brandColor": "#1c3f6e",
+  "images": {
+    "small": "/assets/images/small.png",
+    "large": "/assets/images/large.png",
+    "xlarge": "/assets/images/xlarge.png"
+  },
+  "author": {
+    "name": "Markus"
+  },
+  "api": {
+    "status": {
+      "method": "GET",
+      "path": "/status"
+    }
+  },
+  "capabilities": {
+    "bil_rackvidd": {
+      "type": "number",
+      "title": {
+        "en": "Range",
+        "sv": "Räckvidd"
+      },
+      "getable": true,
+      "setable": false,
+      "uiComponent": "sensor",
+      "insights": true,
+      "decimals": 0,
+      "units": {
+        "en": "km"
+      }
+    },
+    "bil_laddstatus": {
+      "type": "string",
+      "title": {
+        "en": "Charging",
+        "sv": "Laddning"
+      },
+      "getable": true,
+      "setable": false,
+      "uiComponent": "sensor"
+    },
+    "bil_ansluten": {
+      "type": "boolean",
+      "title": {
+        "en": "Charger connected",
+        "sv": "Laddkabel ansluten"
+      },
+      "getable": true,
+      "setable": false,
+      "uiComponent": "sensor",
+      "insights": true,
+      "insightsTitleTrue": {
+        "en": "Yes",
+        "sv": "Ja"
+      },
+      "insightsTitleFalse": {
+        "en": "No",
+        "sv": "Nej"
+      }
+    },
+    "bil_laddeffekt": {
+      "type": "number",
+      "title": {
+        "en": "Charging power",
+        "sv": "Laddeffekt"
+      },
+      "getable": true,
+      "setable": false,
+      "uiComponent": "sensor",
+      "insights": true,
+      "decimals": 0,
+      "units": {
+        "en": "W"
+      }
+    },
+    "bil_tid_kvar": {
+      "type": "number",
+      "title": {
+        "en": "Time to target",
+        "sv": "Tid till laddmål"
+      },
+      "getable": true,
+      "setable": false,
+      "uiComponent": "sensor",
+      "insights": false,
+      "decimals": 0,
+      "units": {
+        "en": "min"
+      }
+    },
+    "bil_laddmal": {
+      "type": "number",
+      "title": {
+        "en": "Charge target",
+        "sv": "Laddmål"
+      },
+      "getable": true,
+      "setable": false,
+      "uiComponent": "sensor",
+      "insights": false,
+      "decimals": 0,
+      "units": {
+        "en": "%"
+      }
+    },
+    "bil_laddstrom": {
+      "type": "number",
+      "title": {
+        "en": "Charging current limit",
+        "sv": "Laddström (gräns)"
+      },
+      "getable": true,
+      "setable": false,
+      "uiComponent": "sensor",
+      "insights": false,
+      "decimals": 0,
+      "units": {
+        "en": "A"
+      }
+    },
+    "bil_klimat": {
+      "type": "boolean",
+      "title": {
+        "en": "Climate",
+        "sv": "Klimat"
+      },
+      "getable": true,
+      "setable": true,
+      "uiComponent": "toggle",
+      "insights": true
+    },
+    "bil_motor": {
+      "type": "boolean",
+      "title": {
+        "en": "Engine running",
+        "sv": "Motorn går"
+      },
+      "getable": true,
+      "setable": false,
+      "uiComponent": "sensor",
+      "insights": true,
+      "insightsTitleTrue": {
+        "en": "Yes",
+        "sv": "Ja"
+      },
+      "insightsTitleFalse": {
+        "en": "No",
+        "sv": "Nej"
+      }
+    },
+    "bil_matare": {
+      "type": "number",
+      "title": {
+        "en": "Odometer",
+        "sv": "Mätarställning"
+      },
+      "getable": true,
+      "setable": false,
+      "uiComponent": "sensor",
+      "insights": true,
+      "decimals": 0,
+      "units": {
+        "en": "km"
+      }
+    },
+    "bil_avstand": {
+      "type": "number",
+      "title": {
+        "en": "Distance from home",
+        "sv": "Avstånd hemifrån"
+      },
+      "getable": true,
+      "setable": false,
+      "uiComponent": "sensor",
+      "insights": true,
+      "decimals": 1,
+      "units": {
+        "en": "km"
+      }
+    },
+    "bil_hemma": {
+      "type": "boolean",
+      "title": {
+        "en": "Home",
+        "sv": "Hemma"
+      },
+      "getable": true,
+      "setable": false,
+      "uiComponent": "sensor",
+      "insights": true,
+      "insightsTitleTrue": {
+        "en": "Yes",
+        "sv": "Ja"
+      },
+      "insightsTitleFalse": {
+        "en": "No",
+        "sv": "Nej"
+      }
+    },
+    "bil_position": {
+      "type": "string",
+      "title": {
+        "en": "Position",
+        "sv": "Position"
+      },
+      "getable": true,
+      "setable": false,
+      "uiComponent": "sensor"
+    },
+    "bil_uppdaterad": {
+      "type": "string",
+      "title": {
+        "en": "Updated",
+        "sv": "Uppdaterad"
+      },
+      "getable": true,
+      "setable": false,
+      "uiComponent": "sensor"
+    }
+  },
+  "flow": {
+    "triggers": [
+      {
+        "id": "inloggning_kravs",
+        "title": {
+          "en": "Sign-in required",
+          "sv": "Inloggning krävs"
+        },
+        "hint": {
+          "en": "Volvo rejected the sign-in. Repair the car.",
+          "sv": "Volvo avvisade inloggningen. Reparera bilen."
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=bil"
+          }
+        ]
+      }
+    ],
+    "actions": [
+      {
+        "id": "klimat_start",
+        "title": {
+          "en": "Start climate",
+          "sv": "Starta klimatet"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=bil"
+          }
+        ]
+      },
+      {
+        "id": "klimat_stopp",
+        "title": {
+          "en": "Stop climate",
+          "sv": "Stoppa klimatet"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=bil"
+          }
+        ]
+      },
+      {
+        "id": "uppdatera_nu",
+        "title": {
+          "en": "Update now",
+          "sv": "Uppdatera nu"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=bil"
+          }
+        ]
+      }
+    ]
+  },
+  "drivers": [
+    {
+      "id": "bil",
+      "name": {
+        "en": "Car",
+        "sv": "Bil"
+      },
+      "class": "car",
+      "capabilities": [
+        "measure_battery",
+        "bil_rackvidd",
+        "bil_laddstatus",
+        "bil_ansluten",
+        "bil_laddeffekt",
+        "bil_tid_kvar",
+        "bil_laddmal",
+        "bil_laddstrom",
+        "locked",
+        "bil_klimat",
+        "bil_motor",
+        "bil_matare",
+        "bil_avstand",
+        "bil_hemma",
+        "bil_position",
+        "bil_uppdaterad"
+      ],
+      "capabilitiesOptions": {
+        "locked": {
+          "title": {
+            "en": "Locked",
+            "sv": "Låst"
+          }
+        }
+      },
+      "energy": {
+        "batteries": [
+          "INTERNAL"
+        ]
+      },
+      "platforms": [
+        "local"
+      ],
+      "connectivity": [
+        "cloud"
+      ],
+      "images": {
+        "small": "/drivers/bil/assets/images/small.png",
+        "large": "/drivers/bil/assets/images/large.png",
+        "xlarge": "/drivers/bil/assets/images/xlarge.png"
+      },
+      "icon": "/drivers/bil/assets/icon.svg",
+      "pair": [
+        {
+          "id": "nycklar"
+        },
+        {
+          "id": "login_oauth2",
+          "template": "login_oauth2"
+        },
+        {
+          "id": "list_devices",
+          "template": "list_devices",
+          "navigation": {
+            "next": "add_devices"
+          }
+        },
+        {
+          "id": "add_devices",
+          "template": "add_devices"
+        }
+      ],
+      "repair": [
+        {
+          "id": "nycklar"
+        },
+        {
+          "id": "login_oauth2",
+          "template": "login_oauth2"
+        }
+      ]
+    }
+  ]
+}

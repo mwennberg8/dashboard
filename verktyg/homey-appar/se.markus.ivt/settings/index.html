@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script type="text/javascript" src="/homey.js" data-origin="settings"></script>
+  <style>
+    body { font-family: -apple-system, system-ui, sans-serif; font-size: 14px; line-height: 1.45; }
+    h2 { font-size: 16px; margin: 18px 0 8px; }
+    .p { border: 1px solid #ddd; border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; }
+    table { border-collapse: collapse; width: 100%; font-size: 12.5px; }
+    td { border-bottom: 1px solid #eee; padding: 4px 6px; vertical-align: top; }
+    td:first-child { white-space: nowrap; color: #666; }
+  </style>
+</head>
+<body>
+  <h1>IVT (lokal)</h1>
+  <p>Värmepumpen läses direkt från gatewayen K 40 RF på ditt nät. Loggen visar kopplingen, vilka värden pumpen har och det som inte gick att läsa.</p>
+  <h2>Pumpar</h2>
+  <div id="pumpar">Läser…</div>
+  <h2>Logg</h2>
+  <button id="om" class="homey-button-secondary-shadow">Läs om</button>
+  <table id="logg"></table>
+  <script>
+    function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+    function las(Homey) {
+      Homey.api('GET', '/status', null, function (err, st) {
+        var el = document.getElementById('pumpar');
+        if (err) { el.textContent = err.message || String(err); return; }
+        if (!st || !st.length) { el.textContent = 'Ingen pump tillagd ännu.'; return; }
+        el.innerHTML = st.map(function (p) {
+          return '<div class="p"><b>' + esc(p.namn) + '</b> · ' + esc(p.host) + ' · ' + (p.tillganglig ? 'ansluten' : '<b style="color:#c0392b">inte ansluten</b>')
+            + ' · uppdaterad ' + esc(p.uppdaterad || '–') + '<br><small>' + esc(Object.keys(p.vagar || {}).map(function (k) { return k + ' ← ' + p.vagar[k]; }).join(' · ')) + '</small></div>';
+        }).join('');
+      });
+      Homey.get('logg', function (err, l) {
+        document.getElementById('logg').innerHTML = (l || []).map(function (r) {
+          return '<tr><td>' + esc(new Date(r.t).toLocaleString('sv-SE')) + '</td><td>' + esc(r.m) + '</td></tr>';
+        }).join('');
+      });
+    }
+    function onHomeyReady(Homey) {
+      las(Homey);
+      document.getElementById('om').addEventListener('click', function () { las(Homey); });
+      Homey.ready();
+    }
+  </script>
+</body>
+</html>
