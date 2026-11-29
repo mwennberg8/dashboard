@@ -599,6 +599,18 @@ function bilStyrOm(){try{var b=$('dlg-body');if(!b)return;
   if(_dlgWhich==='billadd')b.innerHTML=bilLaddPopHTML();else if(_dlgWhich==='cars')b.innerHTML=buildCarsPopup();}catch(e){}}
 async function bilLaddToggle(){
   var nu=(cap(DEV.laddbox,'evcharger_charging')===true);
+  /* v945: LADDAR HUSBATTERIET MAX startar energistyrningen (3.23.0) bilen i
+     stället: först sänks batteriets laddeffekt, sedan – en minut senare, när
+     fasen gått ner – startas bilen på den ström som får plats. */
+  var battMax=false;try{var Lb=regelLage();battMax=(Lb&&Lb.lage==='ladda')||battMaxMark()===1;}catch(e){}
+  if(!nu&&battMax&&!isDemo()){
+    try{var LV=await logicList();await logicWrite(LV,'billadd_manuell',Date.now()+18*3600000);
+      toast('Laddningen startar inom ett par minuter – husbatteriet sänker sin laddning först');}
+    catch(e){toast('Kunde inte starta: '+((e&&e.message)||'okänt'));}
+    try{regelHamta(true);}catch(e){}
+    setTimeout(function(){try{load();}catch(e){}},1500);
+    return;
+  }
   /* Skriv lokalt först så växlaren svarar direkt; nästa hämtning har sista
      ordet, precis som för ladda max-knappen. */
   try{var d=DATA[DEV.laddbox];
