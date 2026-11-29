@@ -902,7 +902,7 @@ function tlHTML(){
     var typ=TL_TYP[x[2]]||TL_TYP.info,kat=TL_KAT[x[1]]||TL_KAT.sys;
     var ic=typ[1]||kat[1];
     var txt=String(x[3]||''),kalla='';
-    var mk=txt.match(/^(Du|Energistyrningen|Bilvakten|Laddvakten|Sparplanen|Dashboarden|Säkringsvakten|Styrningen):\s*/);
+    var mk=txt.match(/^(Du|Energistyrningen|Bilvakten|Laddvakten|Sparplanen|Dashboarden|Säkringsvakten|Styrningen|Batteriplanen):\s*/);
     if(mk){kalla=mk[1];txt=txt.slice(mk[0].length);}
     var efter='',ei=txt.indexOf(' · efter: ');if(ei>0){efter=txt.slice(ei+10);txt=txt.slice(0,ei);}
     h+='<div class="tl-rad tl-'+esc(x[2])+'"><span class="tl-kl">'+battKlAv(x[0])+'</span>'

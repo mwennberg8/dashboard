@@ -1565,6 +1565,8 @@ var BATT_KALLA_LS='battKalla_v1',BATT_KALLA_SLUT_LS='battKallaSlut_v1';
    inte visar provläge efter en omladdning innan Homey hunnit svara. */
 var BATT_AUTO_LS='battAuto_v1',BATT_AUTO_LS_MAX=7*864e5;
 var BATT_KALLA_MAX_MS=36*3600000,BATT_KALLA_SLAPP_MS=30*60000;
+/* v944: orsaken i På nu – kommandon äldre än så räknas inte (spara förnyas minst var 6:e timme). */
+var BATT_ORSAK_MAX_MS=8*3600000;
 var _grafValUt={};
 /* ===== LÅNG HISTORIK (7d, 30d, vecka, månad) =====
    Dashboarden sparar själv ett dygn (HISTORY_HOURS), och appens serier täcker
@@ -2682,7 +2684,7 @@ var _beType='dev',_beIcon=null,_beLabel=null,_beDev=null,_beAct=null,_beFlow=nul
 var _beIdx=null;
 
 /* ===== konfiguration (kugghjulet uppe till höger, sedan v675) ===== */
-const APP_VERSION='v943';
+const APP_VERSION='v944';
 const CFG_DEF={paNu:true,wxRubrik:true,wxRubrikPl:false,theme:'auto',scenario:0,glowmul:0.2,glowsharp:0.25,sharpV:2,night:0,nclock:'on',nclockOffset:0,krcOp:0.42,battkwh:24,showspot:true,sync:true,autoreload:true,
   priceGreen:0.20,priceRed:0.80,priceMoms:0,prisPaslag:0,shareLayout:true,
   /* Nollvärdena är de inställningar som visat sig fungera på plattan, inte
