@@ -1665,7 +1665,17 @@ function windExtremes(ws,gs){const day=dayKey();let o={};try{o=JSON.parse(localS
    står bilens värden kvar som de var, och dashboarden visade dem som om de
    vore färska. bilSenastMs = när Homey senast fick ett värde från bilen
    (nyaste lastUpdated), så att det går att säga hur gamla värdena kan vara. */
-function bilOffline(id){var d=id&&DATA[id];return !!(d&&d.available===false);}
+/* v946: OFFLINE FÖRST EFTER EN STUND (Markus). C40 blinkade offline en kort
+   stund: efter en omladdning är den sparade hämtningen från Markus Homey äldre
+   än C40_GBG_GAMMAL tills nästa hämtning hunnit klart, och Volvo-appen kan
+   säga otillgänglig i några sekunder när den förnyar inloggningen. En bil
+   räknas som offline först när den varit det i BIL_OFF_VANT_MS i följd. */
+function bilOffline(id){
+  var d=id&&DATA[id],off=!!(d&&d.available===false);
+  if(!off){if(id)delete _bilOffSedan[id];return false;}
+  if(isDemo())return true;
+  var t=_bilOffSedan[id];if(!t){_bilOffSedan[id]=Date.now();return false;}
+  return Date.now()-t>=BIL_OFF_VANT_MS;}
 function bilSenastMs(id){
   var d=id&&DATA[id],m=0;if(!d||!d.capabilitiesObj)return null;
   for(var k in d.capabilitiesObj){var c=d.capabilitiesObj[k],t=(c&&c.lastUpdated)?Date.parse(c.lastUpdated):0;if(t>m)m=t;}
