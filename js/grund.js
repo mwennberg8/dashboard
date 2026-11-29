@@ -1686,7 +1686,11 @@ function bilStromNu(){
    den som skrivits in i inställningarna (CFG.c40GbgToken, följer med till
    skärmarna via Homey). Avståndet räknas om från Gottskär (WX_HOME), annars
    hade bilen varit "borta" så fort den stod hemma i Gottskär. */
-function c40GbgPa(){return !!(CFG&&CFG.c40Gbg!==false);}
+/* v940: C40 är borttagen ur Gottskärs Homey – Markus Homey är den enda källan. */
+function c40GbgPa(){return true;}
+function c40GbgLasSparad(){
+  if(_c40Gbg)return;
+  try{var o=JSON.parse(localStorage.getItem(C40_GBG_LS)||'null');if(o&&o.d&&o.d.capabilitiesObj){_c40Gbg=o.d;_c40GbgAt=Number(o.at)||0;}}catch(e){}}
 function c40GbgToken(){
   var t=String((CFG&&CFG.c40GbgToken)||'').trim();if(t)return t;
   try{var o=JSON.parse(localStorage.getItem('gbgcred_v1')||'{}');
@@ -1701,15 +1705,19 @@ async function c40GbgHamta(tvinga){
     if(!r.ok)throw new Error('svarade '+r.status);
     var d=await r.json();if(!d||!d.capabilitiesObj)throw new Error('ingen C40');
     _c40Gbg=d;_c40GbgAt=Date.now();_c40GbgFel='';
+    try{localStorage.setItem(C40_GBG_LS,JSON.stringify({d:d,at:_c40GbgAt}));}catch(e){}
   }catch(e){_c40GbgFel=(e&&e.name==='AbortError')?'svarar inte':((e&&e.message)||'okänt fel');}
   finally{t.clear();_c40GbgHamtar=false;}}
 function c40GbgAvstandKm(la1,lo1,la2,lo2){var r=Math.PI/180,a=Math.sin((la2-la1)*r/2),b=Math.sin((lo2-lo1)*r/2);
   return 12742*Math.asin(Math.sqrt(a*a+Math.cos(la1*r)*Math.cos(la2*r)*b*b));}
-/* Lägger Göteborgs C40 i hämtningen under Gottskärs id. Är den äldre än
-   C40_GBG_GAMMAL (hämtningen har slutat fungera) används Gottskärs egen. */
+/* Lägger Göteborgs C40 i hämtningen under DEV.car. v940: den senast hämtade
+   sparas på skärmen (C40_GBG_LS). Har hämtningen inte lyckats på
+   C40_GBG_GAMMAL visas den ändå, men som offline – värdena kan vara gamla. */
 function c40GbgIn(map){
-  if(!map||!DEV.car||!c40GbgPa()||!_c40Gbg||Date.now()-_c40GbgAt>C40_GBG_GAMMAL)return false;
+  c40GbgLasSparad();
+  if(!map||!DEV.car||!_c40Gbg)return false;
   var d=JSON.parse(JSON.stringify(_c40Gbg)),eg=map[DEV.car];
+  if(Date.now()-_c40GbgAt>C40_GBG_GAMMAL){d.available=false;d.unavailableMessage='Hämtas inte från Markus Homey'+(_c40GbgFel?' ('+_c40GbgFel+')':'');}
   d.id=DEV.car;d.zone=(eg&&eg.zone)||d.zone;d.name=(eg&&eg.name)||d.name||'C40';d.kalla='Markus Homey';
   var c=d.capabilitiesObj||{},la=Number(c.location_latitude&&c.location_latitude.value),lo=Number(c.location_longitude&&c.location_longitude.value);
   if(isFinite(la)&&isFinite(lo)&&(la||lo)){var km=c40GbgAvstandKm(WX_HOME.lat,WX_HOME.lon,la,lo);
@@ -1717,8 +1725,7 @@ function c40GbgIn(map){
     if(c.distance)c.distance.value=txt;else c.distance={value:txt};}
   map[DEV.car]=d;return true;}
 function c40GbgStatus(){
-  if(!c40GbgPa())return 'Av – C40 läses från Gottskärs Homey.';
   if(!c40GbgToken())return 'Saknar nyckel till Markus Homey – skriv in den nedan.';
   if(_c40Gbg&&Date.now()-_c40GbgAt<=C40_GBG_GAMMAL)return 'Hämtad '+new Date(_c40GbgAt).toLocaleTimeString('sv-SE',{hour:'2-digit',minute:'2-digit'})+(_c40Gbg.available===false?' · bilen är offline i Markus Homey':'')+(_c40GbgFel?' · senaste försöket: '+_c40GbgFel:'');
-  return 'Hämtas inte'+(_c40GbgFel?' ('+_c40GbgFel+')':'')+' – Gottskärs egen C40 visas så länge.';}
+  return 'Hämtas inte'+(_c40GbgFel?' ('+_c40GbgFel+')':'')+(_c40GbgAt?' – senaste värdena från '+new Date(_c40GbgAt).toLocaleString('sv-SE',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+' visas som offline.':'.');}
 
