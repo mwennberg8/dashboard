@@ -248,6 +248,8 @@ var GBG_HOMEY_ID='65857c585f407045e73ddfdc';
    bil, samma Volvo-app) som håller kontakten bättre. Den hämtas via molnet med
    Göteborgs nyckel och ersätter Gottskärs C40 i dashboarden (se c40GbgIn). */
 var C40_GBG_ID='3ee5f318-ce98-46f7-abd1-53b8f74e3e34',C40_GBG_GAMMAL=10*60000,C40_GBG_MS=55000,C40_GBG_LS='c40gbg_v1',C40_HEM_LS='c40hem_v1';
+/* v946: en bil visas som offline först när den varit det så här länge i följd (bilOffline). */
+var BIL_OFF_VANT_MS=3*60000,_bilOffSedan={};
 var _c40Gbg=null,_c40GbgAt=0,_c40GbgFel='',_c40GbgHamtar=false;
 const $=id=>document.getElementById(id);
 let _timeActive=false,_timeMap=null,_timeInfo=null;
@@ -2684,7 +2686,7 @@ var _beType='dev',_beIcon=null,_beLabel=null,_beDev=null,_beAct=null,_beFlow=nul
 var _beIdx=null;
 
 /* ===== konfiguration (kugghjulet uppe till höger, sedan v675) ===== */
-const APP_VERSION='v945';
+const APP_VERSION='v946';
 const CFG_DEF={paNu:true,wxRubrik:true,wxRubrikPl:false,theme:'auto',scenario:0,glowmul:0.2,glowsharp:0.25,sharpV:2,night:0,nclock:'on',nclockOffset:0,krcOp:0.42,battkwh:24,showspot:true,sync:true,autoreload:true,
   priceGreen:0.20,priceRed:0.80,priceMoms:0,prisPaslag:0,shareLayout:true,
   /* Nollvärdena är de inställningar som visat sig fungera på plattan, inte
