@@ -492,8 +492,9 @@ function forbrNamn(d){
 function forbrDelar(){
   var tot=houseNowW();if(tot==null||!isFinite(tot))return null;
   /* v943: AC Uterum (MELCloud) räknas inte – dess effekt är ungefär 2,9 gånger för
-     hög (timvis energi × 2,855, se analysen 2026-11-24) och ger fel fördelning. */
-  var ej={};[DEV.consume,DEV.pulse,DEV.solar,DEV.battery,BATT_MB,BATT_HB,DEV.tibber,(typeof AC_UTERUM!=='undefined'?AC_UTERUM:null)].forEach(function(x){if(x)ej[x]=1;});
+     hög (timvis energi × 2,855, se analysen 2026-11-24) och ger fel fördelning.
+     v950: inte heller AC Breveden (DEV.attefall, också MELCloud) – värdet går inte att lita på. */
+  var ej={};[DEV.consume,DEV.pulse,DEV.solar,DEV.battery,BATT_MB,BATT_HB,DEV.tibber,(typeof AC_UTERUM!=='undefined'?AC_UTERUM:null),DEV.attefall].forEach(function(x){if(x)ej[x]=1;});
   var delar=[];
   Object.keys(DATA||{}).forEach(function(id){var d=DATA[id];
     if(!d||ej[id]||FORBR_EJ_KLASS[d['class']]||!d.capabilitiesObj||!d.capabilitiesObj.measure_power)return;
