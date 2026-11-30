@@ -1658,7 +1658,8 @@ const HIST7_VILL={
   solar:  [function(){return DEV.solar;},   ['energy_power','measure_power','watt']],
   house:  [function(){return DEV.consume;}, ['husskarv']],   /* v722: se husSkarva */
   battpow:[function(){return BATT_MB;}, ['netto']],          /* v701: Modbus, laddning − urladdning */
-  battpct:[function(){return BATT_HB;}, ['measure_battery']]   /* v720: Husbatteri, se battHbMotsager */
+  battpct:[function(){return BATT_HB;}, ['measure_battery']],   /* v720: Husbatteri, se battHbMotsager */
+  grid:   [function(){return DEV.pulse;}, ['measure_power']]    /* v949: elnätsimport i spotprisgrafen, igår */
 };
 
 let _dlgIdle=null;
@@ -2088,7 +2089,7 @@ var BATT_LAST_H=[1.5,1.5,1.6,1.5,1.5,1.7,1.7,2.1,2.8,3.1,3.6,4.6,5.3,5.3,4.7,4.4
    av — solen har en egen ruta, och två extrakurvor samtidigt gör prisbilden
    svårläst om man inte bett om det. Ligger utanför DOM:en som alla andra val,
    så de överlever att rutan byggs om. */
-var _pgVisaBatt=true, _pgVisaSol=false, _pgVisaPlan=false;   /* v900: batteriplanen dold tills man trycker */
+var _pgVisaBatt=true, _pgVisaSol=false, _pgVisaPlan=false, _pgVisaNat=false;   /* v949: _pgVisaNat – elnätsimport */   /* v900: batteriplanen dold tills man trycker */
 var _priceDay=0;
 var _prisIgar=null,_prisIgarLaddar=false;   /* v902: gårdagens priser ur Insights (prisIgarHamta) */
 /* v915: VAD SOM ÄR LÅGT OCH HÖGT. Tionde och nittionde percentilen av elpriset
@@ -2686,7 +2687,7 @@ var _beType='dev',_beIcon=null,_beLabel=null,_beDev=null,_beAct=null,_beFlow=nul
 var _beIdx=null;
 
 /* ===== konfiguration (kugghjulet uppe till höger, sedan v675) ===== */
-const APP_VERSION='v948';
+const APP_VERSION='v949';
 const CFG_DEF={paNu:true,wxRubrik:true,wxRubrikPl:false,theme:'auto',scenario:0,glowmul:0.2,glowsharp:0.25,sharpV:2,night:0,nclock:'on',nclockOffset:0,krcOp:0.42,battkwh:24,showspot:true,sync:true,autoreload:true,
   priceGreen:0.20,priceRed:0.80,priceMoms:0,prisPaslag:0,shareLayout:true,
   /* Nollvärdena är de inställningar som visat sig fungera på plattan, inte

@@ -1337,7 +1337,8 @@ function solKurva(offset){
     for(var i=0;i<kalla.length;i++){var q=kalla[i];
       if(!q||q.v==null||!isFinite(q.v)||q.v<0||q.v>25000)continue;
       if(q.t<d0||q.t>=t1)continue;
-      var hq=klockTimmar(q.t);if(fakt.length&&hq<fakt[fakt.length-1].h)continue;
+      /* v949: −off*24 – igår gav klockTimmar −24–0 och linjen hamnade utanför grafen. */
+      var hq=klockTimmar(q.t)-off*24;if(fakt.length&&hq<fakt[fakt.length-1].h)continue;
       fakt.push({h:hq, v:q.v});}
     fakt.sort(function(a,b){return a.h-b.h;});
   }
@@ -1346,6 +1347,35 @@ function solKurva(offset){
   fakt.forEach(function(q){if(q.v>mx)mx=q.v;});
   if(!(mx>0))return null;
   return {fakt:fakt,prog:prog,max:mx};
+}
+/* ===== ELNÄTSIMPORT I SPOTPRISGRAFEN (v949) =====
+   Det huset köper från nätet (Pulse, measure_power över noll), uppmätt –
+   idag ur dygnshistoriken, igår ur sjudygnsserien. Ingen prognos, inget för
+   imorgon. Visas solen också delar de två samma W-skala, så att köp och
+   sol går att jämföra; annars normeras importen mot dygnets högsta. */
+function natKurva(offset){
+  var off=offset||0;if(off>0)return null;
+  var d0=dayStart()+off*86400000,t1=d0+86400000;
+  var kalla=(off===0)?(HIST['grid']||[]):((HIST7&&HIST7['grid'])||[]);
+  var fakt=[];
+  for(var i=0;i<kalla.length;i++){var q=kalla[i];
+    if(!q||q.v==null||!isFinite(q.v)||q.v>60000||q.t<d0||q.t>=t1)continue;
+    var hq=klockTimmar(q.t)-off*24;   /* klockTimmar räknar från dagens midnatt: igår är −24–0 */
+    if(fakt.length&&hq<fakt[fakt.length-1].h)continue;
+    fakt.push({h:hq,v:Math.max(0,q.v)});}
+  var mx=0;fakt.forEach(function(q){if(q.v>mx)mx=q.v;});
+  if(fakt.length<2||!(mx>0))return null;
+  return {fakt:fakt,max:mx};
+}
+function natWVid(nk,h){
+  if(!nk)return null;var b=null,bd=Infinity;
+  for(var i=0;i<nk.fakt.length;i++){var d=Math.abs(nk.fakt[i].h-h);if(d<bd){bd=d;b=nk.fakt[i];}}
+  return (b&&bd<=0.25)?b.v:null;
+}
+function pgNatText(){
+  var nk=_pgGeo&&_pgGeo.nat;if(!nk)return '';
+  var v=natWVid(nk,_pgVald);
+  return v==null?'':'köper '+fmtW(v);
 }
 /* Solvärde vid en timme: faktiskt om det finns där, annars prognosen. */
 function solWVid(sk,h){
@@ -1388,6 +1418,7 @@ function pgHuvud(){
   var bt=pgBattText();
   return '<div class="pg-nu"><span class="pg-nu-v" id="pg-nu-v" style="color:'+pgFarg(a.kurva)+'">'
     +num(a.visa,2)+' kr</span><span class="pg-nu-e">/kWh</span>'
+    +'<span class="pg-nu-n" id="pg-nu-n">'+esc(pgNatText())+'</span>'
     +'<span class="pg-nu-s2" id="pg-nu-s2">'+esc(pgSolText())+'</span>'
     +'<span class="pg-nu-b" id="pg-nu-b">'+esc(bt)+'</span></div>'
     +'<div class="pg-nu-s" id="pg-nu-s">'+esc(a.under)+'</div>';
@@ -1404,6 +1435,7 @@ function pgUppdatera(){
   if(ts)ts.textContent=a.under;
   var tb=$('pg-nu-b');if(tb)tb.textContent=pgBattText();
   var ts2=$('pg-nu-s2');if(ts2)ts2.textContent=pgSolText();
+  var tn=$('pg-nu-n');if(tn)tn.textContent=pgNatText();   /* v949 */
 }
 function pgTimmeFran(e){
   var el=$('pg-lager');if(!el||!el.getBoundingClientRect)return null;
@@ -1565,8 +1597,16 @@ function dayPriceGraphSVG(offset){offset=offset||0;
      en mulen dag. Faktiskt heldraget, prognos streckat — samma språk som
      batteriet och som sol-nu-rutan. */
   var sk=_pgVisaSol?solKurva(offset):null;
+  /* v949: ELNÄTSIMPORT. Samma W-skala som solen när båda visas. */
+  var nk=(_pgVisaNat&&offset<=0)?natKurva(offset):null;
+  var wMax=Math.max(sk?sk.max:0,nk?nk.max:0)||1;
+  if(nk){
+    var YN=function(v){return padT+(1-Math.max(0,Math.min(1,v/wMax)))*(H-padT-padB);};
+    var nd='';nk.fakt.forEach(function(q,i){nd+=(i?'L':'M')+X(q.h).toFixed(1)+' '+YN(q.v).toFixed(1)+' ';});
+    s+='<path d="'+nd+'" fill="none" stroke="'+(P.blue||'#81a1c1')+'" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" opacity=".9"/>';
+  }
   if(sk){
-    var YS=function(v){return padT+(1-Math.max(0,Math.min(1,v/sk.max)))*(H-padT-padB);};
+    var YS=function(v){return padT+(1-Math.max(0,Math.min(1,v/wMax)))*(H-padT-padB);};
     if(sk.prog.length>1){
       var sp='';sk.prog.forEach(function(q,i){sp+=(i?'L':'M')+X(q.h).toFixed(1)+' '+YS(q.v).toFixed(1)+' ';});
       s+='<path d="'+sp+'" fill="none" stroke="'+(P.sun||'#f2b705')+'" stroke-width="1.8" stroke-dasharray="4 3" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" opacity=".7"/>';
@@ -1588,7 +1628,7 @@ function dayPriceGraphSVG(offset){offset=offset||0;
     s+='<path d="'+bk.prog.map(function(q,i){return (i?'L':'M')+X(q.h).toFixed(1)+' '+YP(q.v).toFixed(1);}).join(' ')
       +'" fill="none" stroke="'+(P.cyan||'#57b6c2')+'" stroke-width="1.8" stroke-dasharray="4 3" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" opacity=".75"/>';
   }
-  _pgGeo={W:W,H:H,padL:padL,padR:padR,padT:padT,padB:padB,pts:pts,offset:offset,ylo:ylo,yhi:yhi,fLo:fLo,fHi:fHi,hem:hVal,batt:bk,sol:sk};
+  _pgGeo={W:W,H:H,padL:padL,padR:padR,padT:padT,padB:padB,pts:pts,offset:offset,ylo:ylo,yhi:yhi,fLo:fLo,fHi:fHi,hem:hVal,batt:bk,sol:sk,nat:nk};
   _pgVald=hVal;
   var vy=pgPrisVid(hVal);
   s+='<line class="pg-now" id="pg-line" x1="'+X(hVal).toFixed(1)+'" y1="'+padT+'" x2="'+X(hVal).toFixed(1)+'" y2="'+(H-padB)+'" vector-effect="non-scaling-stroke"/>';
@@ -1609,11 +1649,15 @@ function dayPriceGraphSVG(offset){offset=offset||0;
     +'<i style="background:'+(P.cyan||'#57b6c2')+'"></i>Batteri %</span>';
   lag+='<span class="'+(_pgVisaSol?'':'av')+'" onclick="pgLagerTog(\'sol\')">'
     +'<i style="background:'+(P.sun||'#f2b705')+'"></i>Solproduktion</span>';
+  /* v949: elnätsimport – uppmätt, så bara igår och idag. */
+  if(offset<=0)lag+='<span class="'+(_pgVisaNat?'':'av')+'" onclick="pgLagerTog(\'nat\')">'
+    +'<i style="background:'+(P.blue||'#81a1c1')+'"></i>Elnät import</span>';
   /* v901: batteriplanens av/på är en egen knapp under grafen (buildCostPopup). */
   s+=lag+'</div>';
   return s;}
 function pgLagerTog(vilket){
   if(vilket==='batt')_pgVisaBatt=!_pgVisaBatt; else if(vilket==='plan'){_pgVisaPlan=!_pgVisaPlan;if(_pgVisaPlan){try{regelHamta(false);}catch(e){}}}
+  else if(vilket==='nat'){_pgVisaNat=!_pgVisaNat;if(_pgVisaNat){try{pgIgarHamta();}catch(e){}}}   /* v949 */
   else _pgVisaSol=!_pgVisaSol;
   var b=$('dlg-body');if(b&&_popupRebuild)b.innerHTML=_popupRebuild();
   try{datorPrisRita(true);}catch(e){}   /* v934: elpriskortet följer valet */
