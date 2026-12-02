@@ -1125,6 +1125,11 @@ body.dator .dlg.dlg-spalt .dlg-body>.dsec,body.dator .dlg.dlg-spalt .dlg-body>.s
 body.dator .dlg.dlg-spalt .dlg-body>.rum-master{column-span:all;margin-bottom:12px}
 /* Musen: tydlig hovring. */
 body.dator .room:hover,body.dator .ctl:hover{border-color:var(--blue)}
+/* v1.112.0: SKISSEN (som Gottskärs v852). Innan sidan hunnit hämta från Homey
+   visas den senaste bilden av den, suddig, ovanpå den riktiga sidan som är
+   osynlig under tiden. Tas bort när första svaret kommit (skissDolj). */
+body.har-skiss .wrap:not(#skiss){visibility:hidden}
+#skiss{position:absolute;left:0;right:0;top:0;filter:blur(5px) saturate(.75);opacity:.7;pointer-events:none}
 </style>
 </head>
 <body>
@@ -1159,6 +1164,19 @@ body.dator .room:hover,body.dator .ctl:hover{border-color:var(--blue)}
 
   <div class="foot"><span id="foot-src">–</span><span id="foot-via"></span></div>
 </div>
+<script>/* skiss (v1.112.0): senaste bilden av sidan, suddig tills första svaret
+   från Homey. Läggs EFTER den riktiga sidan så att getElementById alltid hittar
+   den riktiga först. Egen nyckel – Gottskär (skiss_v1) delar localStorage. */
+(function(){try{
+  if(/[?&]demo=1/.test(location.search))return;
+  var s=JSON.parse(localStorage.getItem('gbgskiss_v1')||'null');
+  if(!s||!s.h||s.h.length<200)return;
+  var w=document.querySelector('.wrap');if(!w)return;
+  if(s.tema)document.documentElement.setAttribute('data-theme',s.tema);
+  if(s.kl)s.kl.split(' ').forEach(function(k){if(k&&k!=='har-skiss')document.body.classList.add(k);});
+  var d=document.createElement('div');d.className='wrap';d.id='skiss';d.setAttribute('aria-hidden','true');d.innerHTML=s.h;
+  w.parentNode.insertBefore(d,w.nextSibling);document.body.classList.add('har-skiss');
+}catch(e){}})();</script>
 
 <!-- v1.74.0: menyraden längst ned, som Gottskärs flikrad. .en-top behålls så
      husvakten hittar raden och lägger växlingsknappen före statusen. -->
@@ -1280,7 +1298,7 @@ ICONS['close']='<path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,2
    Dashboard — Göteborg ("Markus's Homey")
    En enda fil. Ingen byggkedja, inga externa beroenden.
    ================================================================== */
-const APP_VERSION = 'v1.111.0';
+const APP_VERSION = 'v1.112.0';
 
 const CONFIG = {
   /* Token och Homey-id ligger INTE i filen. De matas in en gång och sparas i
@@ -1769,6 +1787,24 @@ async function load(){
   _loadPagar=Date.now();
   try{return await loadKarna();}finally{_loadPagar=0;}
 }
+/* v1.112.0: SKISSEN. Sparas efter ett live-svar (högst var 5:e minut, och
+   direkt efter en ny version) när startsidan syns utan popup; visas suddig vid
+   nästa start tills Homey svarat. */
+const SKISS_KEY='gbgskiss_v1',SKISS_MS=5*60000,SKISS_MAX=1000000;
+function skissSpara(){try{
+  if(DEMO||!_online)return;
+  const bk=$('dlg-back');if(bk&&bk.classList.contains('open'))return;
+  const w=document.querySelector('.wrap:not(#skiss)');if(!w)return;
+  let f=null;try{f=JSON.parse(localStorage.getItem(SKISS_KEY)||'null');}catch(e){}
+  if(f&&f.at&&Date.now()-f.at<SKISS_MS&&f.v===APP_VERSION)return;
+  const kl=String(document.body.className||'').split(/\s+/).filter(function(k){return k&&k!=='har-skiss';}).join(' ');
+  const h=w.innerHTML;if(h.length>SKISS_MAX)return;
+  localStorage.setItem(SKISS_KEY,JSON.stringify({at:Date.now(),v:APP_VERSION,tema:document.documentElement.getAttribute('data-theme')||'',kl:kl,h:h}));
+}catch(e){}}
+function skissDolj(){try{
+  const d=document.getElementById('skiss');if(d&&d.parentNode)d.parentNode.removeChild(d);
+  document.body.classList.remove('har-skiss');
+}catch(e){}}
 async function loadKarna(){
   credTillCONFIG();
   if(!credFinns()){setupVisa();return;}
@@ -1794,6 +1830,9 @@ async function loadKarna(){
     setStatus(lastUpdate?'stale':'dead',lastUpdate?'ingen kontakt':'ansluter…');
   }
   render();
+  /* v1.112.0: live – den suddiga skissen bort, och en ny sparas när 3D-bilden
+     hunnit ritas. */
+  if(map){skissDolj();setTimeout(skissSpara,3000);}
 }
 async function hamtaFlows(){
   const a=await homeyGet('/api/manager/flow/flow/');
@@ -7017,7 +7056,11 @@ function start(){
   klockan();
   /* Demoläget kopplar bort både Homey och SMHI. Ingen inloggning krävs, så
      sidan går att öppna på vilken enhet som helst för att prova utseendet. */
+  /* v1.112.0: skissen hör bara till en riktig start mot Homey – och står den
+     kvar efter 20 s (Homey svarar inte) visas sidan som den är. */
+  setTimeout(skissDolj,20000);
   if(DEMO){
+    skissDolj();
     demoStart();
     setInterval(()=>{klockan();applyTheme();},1000);
     knLangtryck($('controls'));
@@ -7027,7 +7070,7 @@ function start(){
   /* Fel Homey sparad (Gottskärs): visa anslutningsrutan med förklaring i
      stället för att hämta och styra det andra husets enheter. */
   credRensaFel();
-  if(!credFinns()){setupVisa();return;}
+  if(!credFinns()){skissDolj();setupVisa();return;}
   load();
   fetchSmhi();
   appHamta();
