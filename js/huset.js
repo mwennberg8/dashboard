@@ -505,7 +505,9 @@ function husKallaLjus(k){
     if(!d.capabilitiesObj||!d.capabilitiesObj.onoff)return;
     var lampa=!!(RUM_LAMPA[id]||/fönster/i.test(rNamn(d))||rKlass(d)==='light');
     if(!lampa||cap(id,'onoff')!==true)return;
-    var dm=cap(id,'dim');dm=(dm==null||!isFinite(dm))?1:Math.max(0,Math.min(1,dm));
+    var dm=cap(id,'dim');
+    /* v951: utan dimning full styrka – utom de lampor HUS_LJUS_UTAN_DIM säger är svagare. */
+    dm=(dm==null||!isFinite(dm))?((typeof HUS_LJUS_UTAN_DIM!=='undefined'&&HUS_LJUS_UTAN_DIM[id]!=null)?HUS_LJUS_UTAN_DIM[id]:1):Math.max(0,Math.min(1,dm));
     max=Math.max(max==null?0:max,dm);});
   return max;
 }
