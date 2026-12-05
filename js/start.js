@@ -2687,7 +2687,7 @@ var _beType='dev',_beIcon=null,_beLabel=null,_beDev=null,_beAct=null,_beFlow=nul
 var _beIdx=null;
 
 /* ===== konfiguration (kugghjulet uppe till höger, sedan v675) ===== */
-const APP_VERSION='v955';
+const APP_VERSION='v956';
 const CFG_DEF={paNu:true,wxRubrik:true,wxRubrikPl:false,theme:'auto',scenario:0,glowmul:0.2,glowsharp:0.25,sharpV:2,night:0,nclock:'on',nclockOffset:0,krcOp:0.42,battkwh:24,showspot:true,sync:true,autoreload:true,
   priceGreen:0.20,priceRed:0.80,priceMoms:0,prisPaslag:0,shareLayout:true,
   /* Nollvärdena är de inställningar som visat sig fungera på plattan, inte
@@ -3420,7 +3420,10 @@ var HUS_TEMP=[
   {namn:'Poolrum',x:800,y:640,enh:['poolrum'],zon:'3efd5258-2221-49c2-aa98-e22e8ac8425d',extra:{namn:'pool',enh:['pooltemp']}},
   {namn:'Uterum',x:322,y:800,enh:['uterum'],zon:'5a349f9e-a371-44ec-bb9a-fbb8c555f9a3'},
   {namn:'Snickarboa',x:108,y:432,enh:['snickarboa'],zon:'3f7e329d-97d7-4be5-83e3-94cc439b2f78'},
-  {namn:'Breveden',x:760,y:205,enh:['attefall'],zon:'04a44634-aa34-41ed-87c0-d1ab5ce4bedd'}
+  {namn:'Breveden',x:760,y:205,enh:['attefall'],zon:'04a44634-aa34-41ed-87c0-d1ab5ce4bedd'},
+  /* v956: husbatteriets temperatur (SolarEdge Modbus), under batteriet. kap = annan
+     capability än measure_temperature. Demon har ingen Modbus-enhet: 12,5° som i batterigrafen. */
+  {namn:'Batteri',x:922,y:578,enh:[BATT_MODBUS],kap:'measure_temperature.battery',demo:12.5}
 ];
 /* Väggplattan: orörd en minut → upp till toppen igen (husViloKoll). Varje
    beröring, tangent eller skrollning med fingret räknas som aktivitet. */

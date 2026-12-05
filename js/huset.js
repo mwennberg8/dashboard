@@ -766,11 +766,12 @@ function husTempVarde(p){
   var medel=function(xs){xs=xs.filter(function(v){return v!=null&&isFinite(v);});
     return xs.length?xs.reduce(function(s,v){return s+(+v);},0)/xs.length:null;};
   var v=null;
-  if(p.enh)v=medel(p.enh.map(function(k){var id=(DEV&&DEV[k])||k;try{return cap(id,'measure_temperature');}catch(e){return null;}}));
+  if(p.enh)v=medel(p.enh.map(function(k){var id=(DEV&&DEV[k])||k;try{return cap(id,p.kap||'measure_temperature');}catch(e){return null;}}));
   if(v==null&&p.zon){
     var KLASS={sensor:1,thermostat:1,heatpump:1,airconditioning:1,heater:1};
     try{v=medel(rDevsIZon(p.zon).filter(function(d){return KLASS[d.class];}).map(function(d){return capOf(d,'measure_temperature');}));}catch(e){}
   }
+  if(v==null&&p.demo!=null)try{if(isDemo())v=p.demo;}catch(e){}   /* v956: batteriet i demon */
   return v;
 }
 function husTempText(v){return v==null?'–':num(v,1)+'°';}
