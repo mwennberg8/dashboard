@@ -2687,7 +2687,7 @@ var _beType='dev',_beIcon=null,_beLabel=null,_beDev=null,_beAct=null,_beFlow=nul
 var _beIdx=null;
 
 /* ===== konfiguration (kugghjulet uppe till höger, sedan v675) ===== */
-const APP_VERSION='v956';
+const APP_VERSION='v957';
 const CFG_DEF={paNu:true,wxRubrik:true,wxRubrikPl:false,theme:'auto',scenario:0,glowmul:0.2,glowsharp:0.25,sharpV:2,night:0,nclock:'on',nclockOffset:0,krcOp:0.42,battkwh:24,showspot:true,sync:true,autoreload:true,
   priceGreen:0.20,priceRed:0.80,priceMoms:0,prisPaslag:0,shareLayout:true,
   /* Nollvärdena är de inställningar som visat sig fungera på plattan, inte
@@ -3409,7 +3409,10 @@ var HUS_GLASTAK=[
    visas inte – sätts en givare i t.ex. kontoret dyker etiketten upp av sig
    själv. extra = en andra rad (poolvattnet). Etiketterna tar inga tryck –
    trycken går igenom till rummen under. */
-var HUS_TEMP_KNAPP={x:946,y:22,s:72};
+/* v957: knappen nere till höger, strax ovanför elrutan (husTempPlats räknar ut
+   höjden efter elrutans verkliga överkant – den växer med texten på telefonen).
+   y gäller bara om elrutan inte finns. */
+var HUS_TEMP_KNAPP={x:946,y:880,s:72,luft:16};
 var HUS_TEMP=[
   {namn:'Kök',x:338,y:492,zon:'2ab5a003-0120-4c01-80f2-a237dcf4ba14'},   /* v955: rakt ovanför vardagsrummet, i rad med hall och källare */
   {namn:'Källare',x:628,y:492,enh:['kallare']},   /* v955: i linje med hallen */
@@ -3421,9 +3424,9 @@ var HUS_TEMP=[
   {namn:'Uterum',x:322,y:800,enh:['uterum'],zon:'5a349f9e-a371-44ec-bb9a-fbb8c555f9a3'},
   {namn:'Snickarboa',x:108,y:432,enh:['snickarboa'],zon:'3f7e329d-97d7-4be5-83e3-94cc439b2f78'},
   {namn:'Breveden',x:760,y:205,enh:['attefall'],zon:'04a44634-aa34-41ed-87c0-d1ab5ce4bedd'},
-  /* v956: husbatteriets temperatur (SolarEdge Modbus), under batteriet. kap = annan
+  /* v956: husbatteriets temperatur (SolarEdge Modbus), till höger om batteriet (v957). kap = annan
      capability än measure_temperature. Demon har ingen Modbus-enhet: 12,5° som i batterigrafen. */
-  {namn:'Batteri',x:922,y:578,enh:[BATT_MODBUS],kap:'measure_temperature.battery',demo:12.5}
+  {namn:'Batteri',x:972,y:548,enh:[BATT_MODBUS],kap:'measure_temperature.battery',demo:12.5}
 ];
 /* Väggplattan: orörd en minut → upp till toppen igen (husViloKoll). Varje
    beröring, tangent eller skrollning med fingret räknas som aktivitet. */

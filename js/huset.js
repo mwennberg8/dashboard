@@ -797,6 +797,18 @@ function husTempBygg(el){
   karta.appendChild(lag);karta.appendChild(b);
   el._temp={knapp:b,lag:lag,et:et};
 }
+/* v957: knappen står strax ovanför elrutan, vilken av elrutans varianter som
+   än används. Elrutans höjd följer texten, så överkanten mäts i stället för
+   att räknas från HUS_FALT. */
+function husTempPlats(el){
+  var t=el._temp,k=HUS_TEMP_KNAPP,karta=$('hus-karta'),ruta=el._falt&&el._falt.el;
+  if(!t||!karta)return;
+  var H=karta.clientHeight,top=k.y/1120*100;
+  if(ruta&&H&&ruta.offsetHeight){
+    var ov=ruta.offsetTop/H*1120;
+    top=Math.max(0,ov-k.luft-k.s)/1120*100;}
+  var v=top.toFixed(2)+'%';if(t.knapp.style.top!==v)t.knapp.style.top=v;
+}
 function husTempVaxla(){
   CFG.husTemp=!husTempPa();
   try{saveCfg();}catch(e){}
@@ -809,6 +821,7 @@ function husTempRita(el){
   t.knapp.classList.toggle('pa',pa);t.knapp.setAttribute('aria-pressed',pa?'true':'false');
   t.knapp.setAttribute('aria-label',pa?'Dölj temperaturerna':'Visa temperaturerna');
   t.lag.classList.toggle('pa',pa);
+  try{husTempPlats(el);}catch(e){}
   if(!pa)return;
   HUS_TEMP.forEach(function(p,i){
     var e=t.et[i],v=husTempVarde(p),x=p.extra?husTempVarde(p.extra):null;
