@@ -2687,7 +2687,7 @@ var _beType='dev',_beIcon=null,_beLabel=null,_beDev=null,_beAct=null,_beFlow=nul
 var _beIdx=null;
 
 /* ===== konfiguration (kugghjulet uppe till höger, sedan v675) ===== */
-const APP_VERSION='v952';
+const APP_VERSION='v953';
 const CFG_DEF={paNu:true,wxRubrik:true,wxRubrikPl:false,theme:'auto',scenario:0,glowmul:0.2,glowsharp:0.25,sharpV:2,night:0,nclock:'on',nclockOffset:0,krcOp:0.42,battkwh:24,showspot:true,sync:true,autoreload:true,
   priceGreen:0.20,priceRed:0.80,priceMoms:0,prisPaslag:0,shareLayout:true,
   /* Nollvärdena är de inställningar som visat sig fungera på plattan, inte
@@ -3401,6 +3401,26 @@ var HUS_GLASTAK=[
      uterummets, men bara utanför taken (mask) och bara när dess lampor lyser. */
   /* styrka: en lampa i ett rum av glas lyser ut mer än dimningen säger. */
   {rum:'Kök',lampor:['Kök/Tak','Kök/Burspråk','Kök/Bardisk'],tak:[],sken:[420,424,96,64],mask:true,styrka:1.8}   /* v930: följer taket 4 in */
+];
+/* v953: TEMPERATURERNA I HUSBILDEN. Termometerknappen uppe till höger tänder
+   och släcker lagret (CFG.husTemp, sparas). Varje plats: x, y = etikettens
+   mitt i bildens mått. enh = givarna (DEV-nycklar), medel om flera; saknas
+   värde används medel av givarna i zonen (zon). Platser utan något värde
+   visas inte – sätts en givare i t.ex. kontoret dyker etiketten upp av sig
+   själv. extra = en andra rad (poolvattnet). Etiketterna tar inga tryck –
+   trycken går igenom till rummen under. */
+var HUS_TEMP_KNAPP={x:946,y:22,s:72};
+var HUS_TEMP=[
+  {namn:'Kök',x:300,y:505,zon:'2ab5a003-0120-4c01-80f2-a237dcf4ba14'},
+  {namn:'Källare',x:440,y:505,enh:['kallare']},
+  {namn:'Hall',x:600,y:478,zon:'478cfd92-6475-4214-80d9-27125e39863a'},
+  {namn:'Lekrum',x:640,y:560,zon:'b044ba53-b4f4-4a2c-b139-6ef1ab37ac64'},
+  {namn:'Vardagsrum',x:338,y:655,enh:['vard'],zon:'9eb2975d-49ea-4033-8db0-105a3e982117'},
+  {namn:'Kontor',x:600,y:690,zon:'1815c884-af06-4d53-a2c1-6f4c77e9eb4e'},
+  {namn:'Poolrum',x:800,y:640,enh:['poolrum'],zon:'3efd5258-2221-49c2-aa98-e22e8ac8425d',extra:{namn:'pool',enh:['pooltemp']}},
+  {namn:'Uterum',x:322,y:800,enh:['uterum'],zon:'5a349f9e-a371-44ec-bb9a-fbb8c555f9a3'},
+  {namn:'Snickarboa',x:108,y:432,enh:['snickarboa'],zon:'3f7e329d-97d7-4be5-83e3-94cc439b2f78'},
+  {namn:'Breveden',x:760,y:205,enh:['attefall'],zon:'04a44634-aa34-41ed-87c0-d1ab5ce4bedd'}
 ];
 /* Väggplattan: orörd en minut → upp till toppen igen (husViloKoll). Varje
    beröring, tangent eller skrollning med fingret räknas som aktivitet. */
