@@ -2687,7 +2687,7 @@ var _beType='dev',_beIcon=null,_beLabel=null,_beDev=null,_beAct=null,_beFlow=nul
 var _beIdx=null;
 
 /* ===== konfiguration (kugghjulet uppe till höger, sedan v675) ===== */
-const APP_VERSION='v953';
+const APP_VERSION='v954';
 const CFG_DEF={paNu:true,wxRubrik:true,wxRubrikPl:false,theme:'auto',scenario:0,glowmul:0.2,glowsharp:0.25,sharpV:2,night:0,nclock:'on',nclockOffset:0,krcOp:0.42,battkwh:24,showspot:true,sync:true,autoreload:true,
   priceGreen:0.20,priceRed:0.80,priceMoms:0,prisPaslag:0,shareLayout:true,
   /* Nollvärdena är de inställningar som visat sig fungera på plattan, inte
@@ -3412,8 +3412,8 @@ var HUS_GLASTAK=[
 var HUS_TEMP_KNAPP={x:946,y:22,s:72};
 var HUS_TEMP=[
   {namn:'Kök',x:300,y:505,zon:'2ab5a003-0120-4c01-80f2-a237dcf4ba14'},
-  {namn:'Källare',x:440,y:505,enh:['kallare']},
-  {namn:'Hall',x:600,y:478,zon:'478cfd92-6475-4214-80d9-27125e39863a'},
+  {namn:'Källare',x:628,y:478,enh:['kallare']},   /* v954: där hallen stod (lite åt höger, plats för hallen) */
+  {namn:'Hall',x:488,y:492,zon:'478cfd92-6475-4214-80d9-27125e39863a'},   /* v954: i huset vid entrétrappan */
   {namn:'Lekrum',x:640,y:560,zon:'b044ba53-b4f4-4a2c-b139-6ef1ab37ac64'},
   {namn:'Vardagsrum',x:338,y:655,enh:['vard'],zon:'9eb2975d-49ea-4033-8db0-105a3e982117'},
   {namn:'Kontor',x:600,y:690,zon:'1815c884-af06-4d53-a2c1-6f4c77e9eb4e'},
