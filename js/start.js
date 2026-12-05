@@ -1659,7 +1659,7 @@ const HIST7_VILL={
   house:  [function(){return DEV.consume;}, ['husskarv']],   /* v722: se husSkarva */
   battpow:[function(){return BATT_MB;}, ['netto']],          /* v701: Modbus, laddning − urladdning */
   battpct:[function(){return BATT_HB;}, ['measure_battery']],   /* v720: Husbatteri, se battHbMotsager */
-  grid:   [function(){return DEV.pulse;}, ['measure_power']]    /* v949: elnätsimport i spotprisgrafen, igår */
+  grid:   [function(){return DEV.pulse;}, ['energy_power','measure_power']]    /* v949: elnätsimport i spotprisgrafen, igår. v952: energy_power först – Pulse measure_power-logg är bara null (uppmätt 2026-12-05) */
 };
 
 let _dlgIdle=null;
@@ -2687,7 +2687,7 @@ var _beType='dev',_beIcon=null,_beLabel=null,_beDev=null,_beAct=null,_beFlow=nul
 var _beIdx=null;
 
 /* ===== konfiguration (kugghjulet uppe till höger, sedan v675) ===== */
-const APP_VERSION='v951';
+const APP_VERSION='v952';
 const CFG_DEF={paNu:true,wxRubrik:true,wxRubrikPl:false,theme:'auto',scenario:0,glowmul:0.2,glowsharp:0.25,sharpV:2,night:0,nclock:'on',nclockOffset:0,krcOp:0.42,battkwh:24,showspot:true,sync:true,autoreload:true,
   priceGreen:0.20,priceRed:0.80,priceMoms:0,prisPaslag:0,shareLayout:true,
   /* Nollvärdena är de inställningar som visat sig fungera på plattan, inte

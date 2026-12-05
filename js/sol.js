@@ -1365,12 +1365,12 @@ function natKurva(offset){
     fakt.push({h:hq,v:Math.max(0,q.v)});}
   var mx=0;fakt.forEach(function(q){if(q.v>mx)mx=q.v;});
   if(fakt.length<2||!(mx>0))return null;
-  return {fakt:fakt,max:mx};
+  return {fakt:fakt,max:mx,tol:(off<0?0.5:0.25)};   /* v952: igår är timvärden */
 }
 function natWVid(nk,h){
   if(!nk)return null;var b=null,bd=Infinity;
   for(var i=0;i<nk.fakt.length;i++){var d=Math.abs(nk.fakt[i].h-h);if(d<bd){bd=d;b=nk.fakt[i];}}
-  return (b&&bd<=0.25)?b.v:null;
+  return (b&&bd<=(nk.tol||0.25))?b.v:null;
 }
 function pgNatText(){
   var nk=_pgGeo&&_pgGeo.nat;if(!nk)return '';
