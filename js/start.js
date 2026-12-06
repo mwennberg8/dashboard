@@ -244,6 +244,8 @@ ZK.kok={zon:'2ab5a003-0120-4c01-80f2-a237dcf4ba14',sensor:function(){return DEV.
 ZK.breveden={zon:'04a44634-aa34-41ed-87c0-d1ab5ce4bedd',sensor:function(){return DEV.attefall;},lab:'Breveden',ic:'stuga',
   ser:{t:'t_breveden'},gr:{tLagLarm:3,tLagVarn:8,tHogVarn:28,tHogLarm:32,hHog:null,hLag:null}};
 var ZK_CO2_VARN=1000,ZK_CO2_LARM=1400,ZK_BATT=15;
+/* v959: rummets färgton i popupen (rubrikens ikon och skimret överst). */
+var ZK_ACC={poolrum:'cyan',vardagsrum:'gold',kok:'ok',uterum:'blue',snickarboa:'brown',breveden:'violet'};
 
 let DATA={},ZONES={},SOURCE='demo',seeded=false,zonesDone=false,BASE='',_gid=0,lastUpdate=0,curTheme='',lastInsight=0,_refreshTimer=null,_suppressClick=false,_online=false;
 /* v847: Göteborgs Homey-id (flyttat från installningar.js – ämnesfilerna har bara funktioner). */
@@ -2692,7 +2694,7 @@ var _beType='dev',_beIcon=null,_beLabel=null,_beDev=null,_beAct=null,_beFlow=nul
 var _beIdx=null;
 
 /* ===== konfiguration (kugghjulet uppe till höger, sedan v675) ===== */
-const APP_VERSION='v958';
+const APP_VERSION='v959';
 const CFG_DEF={paNu:true,wxRubrik:true,wxRubrikPl:false,theme:'auto',scenario:0,glowmul:0.2,glowsharp:0.25,sharpV:2,night:0,nclock:'on',nclockOffset:0,krcOp:0.42,battkwh:24,showspot:true,sync:true,autoreload:true,
   priceGreen:0.20,priceRed:0.80,priceMoms:0,prisPaslag:0,shareLayout:true,
   /* Nollvärdena är de inställningar som visat sig fungera på plattan, inte

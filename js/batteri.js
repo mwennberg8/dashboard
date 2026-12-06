@@ -947,6 +947,7 @@ function openDetailKarna(which){
      fjärrkontrollen i samma ruta – rummets omritare låg kvar och ritade rummet
      över fjärrkontrollen vid nästa hämtning, så den såg ut att stängas själv. */
   _popupRebuild=null;
+  zkPopAv();   /* v959: rumspopupens utseende följer inte med till nästa popup */
   let _dlgWide=false;
   _dlgWhich=which;
   const tcfg=_tapCfg;_tapCfg=null;
@@ -1177,7 +1178,7 @@ function openDetailKarna(which){
   setT('dlg-title',title);setIcon('dlg-ic',icn);const bd=$('dlg-body');if(bd)bd.innerHTML=body;
   const back=$('dlg-back');if(back&&back.classList)back.classList.add('open');dlgTop();}
 function closeDetail(e){if(e){const t=e.target,onX=t&&t.closest&&t.closest('.dlg-x'),onBack=t&&t.classList&&t.classList.contains('dlg-back');if(!onX&&!onBack)return;}
-  const back=$('dlg-back');if(back&&back.classList)back.classList.remove('open');const dl=$('dlg');if(dl&&dl.classList)dl.classList.remove('nohead');_popupRebuild=null;
+  const back=$('dlg-back');if(back&&back.classList)back.classList.remove('open');const dl=$('dlg');if(dl&&dl.classList)dl.classList.remove('nohead');_popupRebuild=null;zkPopAv();
   /* v709: popupens omritare följer inte med till nästa popup. */
   _grafOmRita=null;_dlgWhich=null;
   if(_dlgIdle){clearTimeout(_dlgIdle);_dlgIdle=null;}}

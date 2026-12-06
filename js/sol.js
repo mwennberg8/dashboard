@@ -740,7 +740,7 @@ function zkKort(d){
     bar=pa?1:0;
   }
   var vald=(_zkVald===d.id&&dim!=null);
-  return '<div class="room'+(pa?' on':'')+(vald?' zk-vald':'')+(_zkMeny===d.id?' zk-meny-pa':'')+(ac?' zk-ac':'')+'" data-zk="'+d.id+'" onclick="zkKortTryck(\''+d.id+'\')">'
+  return '<div class="room'+(pa?' on':'')+(vald?' zk-vald':'')+(_zkMeny===d.id?' zk-meny-pa':'')+(ac?' zk-ac':'')+(/^(flame|swimming-pool|dishwasher)$/.test(zkKortIkon(d))?' zk-varm':'')+'" data-zk="'+d.id+'" onclick="zkKortTryck(\''+d.id+'\')">'
     /* Namnet på egen rad: lampnamnen är längre än rumsnamnen, och bredvid
        ikonen och vippan fick de bara plats med fyra bokstäver på telefonen. */
     +'<div class="room-h"><span class="room-ic">'+icon(zkKortIkon(d))+'</span>'
@@ -786,36 +786,40 @@ function zkGraf(k,cid){
     else{o.fmt=function(v){return Math.round(v)+(S.u==='%'?' %':' '+S.u);};
       o.minSpan=(S.u==='%')?10:200;extra.push(o);}});
   var f=grafFonster(cid);
-  return dayChart(lines,{cid:cid,t0:f.t0,t1:f.t1,tat:true,minSpan:2,extra:extra});}
+  return dayChart(lines,{cid:cid,t0:f.t0,t1:f.t1,tat:true,minSpan:2,extra:extra,fyll:lines.length?lines[0].key:null});}
 function zkPopHTML(k){
   var Z=ZK[k];if(!Z)return '';
+  zkPopPa(k);
   var v=zkVarden(k),w=zkVarningar(k),cid='zk_'+k,P=PAL[curTheme]||PAL.dark;
   var val=(_zkSer[k]&&Z.ser[_zkSer[k]])?_zkSer[k]:(Z.ser0||'t'),S=zkSerDef(Z,val);
-  var h='';
+  /* v959: DET VIKTIGASTE STORT ÖVERST – rummets huvudvärde, ett ord om det och
+     brickor med läget. Varningarna som färgade band direkt under. */
+  var h=zkHjalte(k,v);
   if(w.length)h+='<div class="zk-varnlista">'+w.map(function(x){
     return '<div class="zk-varnrad '+x.niva+'">'+icon('warning')+'<span>'+esc(x.txt)+'</span></div>';}).join('')+'</div>';
   /* v882: ALLA KURVOR I SAMMA GRAF, som förbrukningsgrafen: temperaturerna på
      en gemensam skala, fukt och CO₂ på var sin egen (streckade). Knapparna är
      förklaringen under grafen – tryck för att lyfta fram en kurva. Värdena
-     står bland rutorna under Nu. */
+     står bland rutorna under Nu. v959: grafen och periodväljaren (med pilen
+     till de längre perioderna och helskärmen) i ett eget kort. */
   h+=grafRubrik(cid,zkGrafRubrik(Z),infoBlock('zkgraf',
       'Temperaturerna delar skala. Fukt och CO₂ har var sin egen skala. '
       +'Tryck på en kurva under grafen för att lyfta fram den. Dra i grafen för att läsa av vid en viss tidpunkt.'))
-    +zkGraf(k,cid)+grafTidsval(cid);
+    +'<div class="zk-grafkort">'+zkGraf(k,cid)+grafTidsval(cid)+'</div>';
   h+=zkAcKnappar(k);   /* v906: AC:n som bred knapp under periodväljaren */
   _grafByggare[cid]={titel:Z.lab,full:function(c){return zkGraf(k,c||cid);}};
-  h+=dSec('Nu');
+  var pv=null;
   if(Z.ser.p){
-    /* v740: poolvattnet först – samma rader som Pool-popupen. */
-    var pv=cap(DEV.pooltemp,'measure_temperature'),rt=poolRate(),ph=cap(DEV.poolheat,'onoff'),pvarm=(ph==='on'||ph===true);
-    h+=dRow('Poolvattnet',pv==null?'–':num(pv,1)+' °C');
+    /* v740: poolvattnet först – samma rader som Pool-popupen. v959: vattnets
+       temperatur, trenden och poolvärmen står överst, här bara resten. */
+    pv=cap(DEV.pooltemp,'measure_temperature');var rt=poolRate();
+    h+=dSec('Poolen');
     h+=poolDygnRader();
-    h+=dRow('Poolvärme',pvarm?'<span style="color:var(--warm);font-weight:850">på – värmer</span>':'av');
-    h+=poolBorHTML();   /* v958: poolens börvärde i bergvärmepumpen */
-    if(rt!=null)h+=dRow('Trend',(rt>=0?'+':'')+num(rt,1)+' °/h');
     if(rt!=null&&rt>=0.05&&pv!=null){var nd=Math.floor(pv)+1,hr=(nd-pv)/rt;
       if(hr>0&&hr<24)h+=dRow('Når '+nd+'°','ca '+hhmm(new Date(Date.now()+hr*3600000)));}
+    h+=poolBorHTML();   /* v958: poolens börvärde i bergvärmepumpen */
     h+=dSec('Rummet');}
+  else h+=dSec('Just nu');
   if(Z.ser.m){
     /* v750: medlet först, sedan rummen var för sig. */
     var mv=Z.nu.m(),kv=Z.nu.k();
@@ -829,9 +833,10 @@ function zkPopHTML(k){
   if(v.c!=null)h+=dRow('CO₂',Math.round(v.c)+' ppm · '+sensorOmdome('measure_co2',v.c));
   if(v.b!=null)h+=dRow('Sensorns batteri',Math.round(v.b)+' %');
   if(Z.ser.s){
-    /* Badtemperaturen i havet, med när den mättes – den uppdateras sällan. */
-    var hav=(typeof FEED!=='undefined')?FEED.sea:null,havT=(typeof _feedTs!=='undefined'&&_feedTs.sea)?_feedTs.sea:0;
-    h+=dRow('Badtemp · '+esc(CONFIG.BATH_NAME||'havet'),hav==null?'–':num(hav,1)+' °C');
+    /* Badtemperaturen i havet, med när den mättes – den uppdateras sällan.
+       v959: utan mätning står raden inte alls (förut "–"). */
+    var hav=(typeof FEED!=='undefined')?FEED.sea:null;
+    if(hav!=null)h+=dRow('Badtemp · '+esc(CONFIG.BATH_NAME||'havet'),num(hav,1)+' °C');
     if(hav!=null&&pv!=null)h+=dRow('Poolen mot havet',(pv-hav>=0?'+':'−')+num(Math.abs(pv-hav),1)+' °');}
   /* v774: ENHETERNA SOM KORT, som rummen på startsidan – samma ruta, vippa,
      undertext och stapel. Lamporna först, sedan övrigt (fläkt, värme, uttag)
@@ -839,17 +844,83 @@ function zkPopHTML(k){
      dess ljusreglage under korten; på allt annat slår trycket av och på. */
   /* v876: ETT RUTNÄT, inga avsnitt per sort. Lamporna först, sedan resten.
      Dolda kort (håll inne → Dölj) står sist och kan tas fram igen. */
-  var alla=rDevsIZon(Z.zon).filter(function(d){return rHar(d,'onoff');}).sort(function(a,b){
-    var la=zkArLampa(a)?0:1,lb=zkArLampa(b)?0:1;return la-lb||rSort(a,b);});
   /* v877: en dold enhet finns inte här alls – den styrs någon annanstans. Den
      tas fram igen under Inställningar → Husbilden. */
-  var ens=alla.filter(function(d){return !zkDold(d.id)&&!(typeof AC_ENH!=='undefined'&&AC_ENH[d.id]);});   /* v906: AC:n har egen knapp */
+  var ens=zkEnheter(k);
   var pa=ens.filter(function(d){return capOf(d,'onoff')===true;}).length;
-  if(ens.length){h+=dSec('Enheter ('+pa+' av '+ens.length+' på)');h+=zkKortRutnat(ens);}
+  var tandaLampor=ens.filter(function(d){return zkArLampa(d)&&capOf(d,'onoff')===true;}).length;
+  if(ens.length){
+    /* v959: antalet och "Släck alla" (bara lamporna) på rubrikraden. */
+    h+='<div class="dsec zk-sec"><span>Enheter</span><span class="zk-cnt">'+pa+' av '+ens.length+' på</span>'
+      +(tandaLampor?'<button class="zk-slack" onclick="zkSlackAlla(\''+k+'\')">Släck alla</button>':'')+'</div>';
+    h+=zkKortRutnat(ens);}
   setTimeout(zkHallInit,0);
   /* Poolknapparna ur knappavsnittet, som i Pool-popupen. */
   if(Z.ser.p&&CFG&&CFG.paNu){try{h+=popKnappar('pool');}catch(e){}}
   return h;}
+/* Rummets enheter i popupen: lamporna först, utan dolda och utan AC:n (v906:
+   den har egen knapp). */
+function zkEnheter(k){
+  var Z=ZK[k];if(!Z)return [];
+  return rDevsIZon(Z.zon).filter(function(d){return rHar(d,'onoff');}).sort(function(a,b){
+    var la=zkArLampa(a)?0:1,lb=zkArLampa(b)?0:1;return la-lb||rSort(a,b);})
+    .filter(function(d){return !zkDold(d.id)&&!(typeof AC_ENH!=='undefined'&&AC_ENH[d.id]);});}
+/* v959: släck rummets tända lampor (inte värme, uttag och annat). */
+async function zkSlackAlla(k){
+  var l=zkEnheter(k).filter(function(d){return zkArLampa(d)&&capOf(d,'onoff')===true;});
+  if(!l.length)return;
+  try{await Promise.all(l.map(function(d){return rSatt(d.id,'onoff',false);}));
+    rumToast(l.length===1?'Släckte '+rNamn(l[0]):'Släckte '+l.length+' lampor');
+    rumRita();rumPopupUppdatera();setTimeout(load,900);}
+  catch(e){rumToast('Kunde inte nå Homey');}}
+/* v959: rumspopupens utseende – klassen och rummets färgton på själva rutan.
+   Tas bort av dlgTop/closeDetail när något annat visas. */
+function zkPopPa(k){try{var d=$('dlg');if(!d||!d.classList)return;
+  d.classList.add('zkpop');if(d.style&&d.style.setProperty)d.style.setProperty('--acc','var(--'+((typeof ZK_ACC!=='undefined'&&ZK_ACC[k])||'blue')+')');}catch(e){}}
+function zkPopAv(){try{var d=$('dlg');if(d&&d.classList&&d.classList.contains('zkpop')){d.classList.remove('zkpop');if(d.style&&d.style.removeProperty)d.style.removeProperty('--acc');}}catch(e){}}
+/* Ett ord om temperaturen, efter rummets egna gränser. */
+function zkTempOrd(Z,t){var g=Z.gr;if(t==null||!isFinite(t))return '';
+  if(t>=g.tHogLarm)return 'Mycket varmt';if(t>=g.tHogVarn)return 'Varmt';
+  if(t<=g.tLagLarm){var x=g.tLagLarmTxt||'frostrisk';return x.charAt(0).toUpperCase()+x.slice(1);}
+  if(t<=g.tLagVarn)return 'Kallt';return 'Lagom';}
+function zkChip(txt,farg,pa){return '<span class="zk-chip'+(pa?' pa':'')+'" style="--c:var(--'+farg+')"><i></i>'+txt+'</span>';}
+/* v959: HUVUDVÄRDET överst i rumspopupen. Poolrummet visar vattnet, övriga
+   rummets temperatur. Brickorna: tända lampor, AC:n, poolvärmen, fukten och
+   det som inte redan står bredvid siffran. */
+function zkHjalte(k,v){
+  var Z=ZK[k],big,lab,sub=[],chips=[];
+  var ens=zkEnheter(k),lt=ens.filter(function(d){return zkArLampa(d)&&capOf(d,'onoff')===true;}).length;
+  if(Z.ser.p){
+    big=cap(DEV.pooltemp,'measure_temperature');lab='Poolvattnet';
+    var bv=poolBorObj()?poolBorVarde():null,rt=poolRate();
+    if(bv!=null)sub.push('Börvärde '+poolBorText(bv)+' °');
+    if(rt!=null&&Math.abs(rt)>=0.05)sub.push('<span class="zk-trend '+(rt>=0?'upp':'ner')+'">'+(rt>=0?'▲ +':'▼ −')+num(Math.abs(rt),1)+' °/h</span>');
+    var ph=cap(DEV.poolheat,'onoff'),pvarm=(ph==='on'||ph===true);
+    chips.push(zkChip(pvarm?'Poolvärme på':'Poolvärme av','warm',pvarm));
+    if(v.t!=null)chips.push(zkChip('Rummet '+num(v.t,1)+'°'+(v.h!=null?' · '+Math.round(v.h)+' %':''),'ok'));
+    var hav=(typeof FEED!=='undefined')?FEED.sea:null;
+    if(hav!=null)chips.push(zkChip('Havet '+num(hav,1)+'°','cyan'));
+  }else{
+    big=v.t;lab=zkTempOrd(Z,v.t);
+    var luft=(v.c!=null)?sensorOmdome('measure_co2',v.c):'';
+    if(luft&&lab==='Lagom'){lab=luft.charAt(0).toUpperCase()+luft.slice(1);
+      sub.push('CO₂ '+Math.round(v.c)+' ppm'+(v.h!=null?' · fukt '+Math.round(v.h)+' %':''));}
+    else{
+      if(lab==='Lagom')lab='Lagom varmt';
+      var dd=histTodayDelta(Z.ser.t);
+      if(dd&&dd.n>=3&&dd.min!=null)sub.push('Lägst '+num(dd.min,1)+' · högst '+num(dd.max,1)+' idag');
+      else if(v.h!=null)sub.push('Luftfuktighet '+Math.round(v.h)+' %');}
+    if(Z.ser.m){var mv=Z.nu.m();if(mv!=null)chips.push(zkChip('Medel inne '+num(mv,1)+'°','ok'));}
+  }
+  if(lt)chips.unshift(zkChip(lt===1?'1 lampa tänd':lt+' lampor tända','gold',true));
+  if(typeof AC_ENH!=='undefined')Object.keys(AC_ENH).forEach(function(id){var A=AC_ENH[id],d=DATA&&DATA[id];
+    if(!d||A.zk!==k||zkDold(id))return;
+    var on=capOf(d,'onoff')===true,md=capOf(d,A.lage),t=capOf(d,'target_temperature');
+    if(on&&md!=='off')chips.push(zkChip('AC '+esc((acModeSv(md,true)||'på').toLowerCase())+(t!=null&&isFinite(t)?' '+num(t,0)+'°':''),'blue',false));});
+  var tal=(big==null||!isFinite(big))?'–':num(big,1);
+  return '<div class="zk-hero"><div class="zk-big"><div class="zk-t">'+tal+(tal==='–'?'':'<sup>°</sup>')+'</div>'
+    +'<div class="zk-lab"><b>'+esc(lab||'')+'</b>'+(sub.length?'<span>'+sub.join(' · ')+'</span>':'')+'</div></div>'
+    +(chips.length?'<div class="zk-chips">'+chips.join('')+'</div>':'')+'</div>';}
 /* v958: POOLENS BÖRVÄRDE i bergvärmepumpen (IVT-appen skriver det via Boschs
    moln; pumpen tar emot det inom ungefär en minut). Samma reglage som AC:ns
    temperatur: − / fält / + och OK. Inget skickas förrän man trycker OK. */

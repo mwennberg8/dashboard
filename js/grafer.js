@@ -1799,7 +1799,7 @@ function dayChart(series,fonster){
     var seg=o.seg,pts=seg.map(function(p){return [X(p.t),Y(p.v)];});
     if(pts.length<2)return;
     var line=smoothPath(pts),k=o.s.key,bw=GRAF_LW,on=(!active||sel[k]);
-    var fillIt=(active?!!sel[k]:(k==='solar'));
+    var fillIt=(active?!!sel[k]:(k==='solar'||(fonster&&fonster.fyll===k)));   /* v959: fonster.fyll = serien som får yta (rumsgrafen) */
     if(fillIt){
       var g=areaGrad(o.s.col,0.26);defs+=g.def;
       areas+='<path data-k="'+k+'" data-bw="0" d="'+line+' L'+pts[pts.length-1][0].toFixed(1)+' '+yBase.toFixed(1)+' L'+pts[0][0].toFixed(1)+' '+yBase.toFixed(1)+' Z" fill="url(#'+g.id+')" style="opacity:'+(on?1:0.09)+'"/>';

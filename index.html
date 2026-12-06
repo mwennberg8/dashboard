@@ -4322,6 +4322,75 @@ body.vaggplatta .hus-flod{animation:none!important}
    så att skalan står mitt i en låg ruta. */
 #view-flode .enpanel #sp-plats{padding-top:0!important;margin-top:0!important}
 #view-flode>.enpanel{padding-top:11px;padding-bottom:11px;justify-content:center}
+/* ===== v959: RUMSPOPUPEN, ny form =====
+   Allt under #dlg.zkpop (sätts av zkPopPa, tas bort av zkPopAv), så att övriga
+   popuper ser ut som förut. --acc är rummets färgton (ZK_ACC i js/start.js).
+   Huvudvärdet stort överst, rubriker i vanlig fet text, rutor med färgad ikon,
+   grafen i ett kort och tända enheter som lyser. */
+#dlg.zkpop{--zk-kort:color-mix(in srgb,var(--panel-a) 50%,var(--inset));--zk-skugga:none;
+  background:radial-gradient(110% 340px at 0% 0%,color-mix(in srgb,var(--acc) 20%,transparent),transparent 70%),linear-gradient(180deg,var(--panel-a),var(--panel-b))}
+:root[data-theme="light"] #dlg.zkpop{--zk-kort:#fff;--zk-skugga:0 1px 2px rgba(46,52,64,.07)}
+#dlg.zkpop .dlg-h{justify-content:flex-start;font-size:18px;font-weight:780;margin:0 44px 4px 0;gap:11px}
+#dlg.zkpop .dlg-ic{width:36px;height:36px;padding:8px;box-sizing:border-box;border-radius:12px;
+  background:color-mix(in srgb,var(--acc) 22%,transparent);color:var(--acc)}
+.zk-hero{margin:4px 0 6px}
+.zk-big{display:flex;align-items:flex-end;gap:14px}
+.zk-big .zk-t{flex:none}
+.zk-t{font-size:56px;font-weight:780;letter-spacing:-.045em;line-height:.92;font-variant-numeric:tabular-nums}
+.zk-t sup{font-size:.4em;font-weight:650;letter-spacing:0;color:var(--dim);vertical-align:top;position:relative;top:.15em;margin-left:2px}
+.zk-lab{display:flex;flex-direction:column;padding-bottom:5px;min-width:0;font-size:13px;color:var(--dim);line-height:1.38;font-weight:560}
+.zk-lab b{color:var(--ink);font-size:14.5px;font-weight:760}
+.zk-trend{font-weight:760}.zk-trend.upp{color:var(--warm)}.zk-trend.ner{color:var(--blue)}
+.zk-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+.zk-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:999px;font-size:12.5px;font-weight:680;
+  background:color-mix(in srgb,var(--ink) 7%,transparent);color:var(--dim);white-space:nowrap}
+.zk-chip i{width:7px;height:7px;border-radius:50%;background:var(--c,var(--faint));flex:none}
+.zk-chip.pa{background:color-mix(in srgb,var(--c) 20%,transparent);color:var(--ink)}
+.zk-chip.pa i{box-shadow:0 0 6px var(--c)}
+#dlg.zkpop .zk-varnlista{margin:12px 0 0}
+#dlg.zkpop .zk-varnrad{border-radius:13px}
+/* Rubrikerna: vanlig fet text i stället för små grå versaler med streck under. */
+#dlg.zkpop .dlg-body .dsec{text-transform:none;letter-spacing:0;font-size:14px;font-weight:760;color:var(--ink);
+  border-bottom:0;padding:18px 2px 8px}
+#dlg.zkpop .dsec.zk-sec{display:flex;align-items:baseline;gap:10px}
+.zk-cnt{font-size:12px;font-weight:650;color:var(--faint)}
+.zk-slack{margin-left:auto;appearance:none;border:0;background:none;padding:2px 0;color:var(--blue);font:inherit;font-size:12.5px;font-weight:750;cursor:pointer}
+/* Grafen och periodväljaren i ett kort. Pilen (fler perioder) och helskärmen kvar. */
+.zk-grafkort{background:var(--zk-kort);border:1px solid var(--line);border-radius:16px;padding:10px 10px 8px;box-shadow:var(--zk-skugga)}
+#dlg.zkpop .zk-grafkort .graf-verktyg{margin:8px 0 0}
+#dlg.zkpop .zk-grafkort .viz-empty{background:none;border:0;min-height:90px;margin:0;display:flex;align-items:center;justify-content:center}
+#dlg.zkpop .zk-grafkort .graf-tim{background:color-mix(in srgb,var(--ink) 7%,transparent);border-radius:10px;padding:3px;gap:2px}
+#dlg.zkpop .zk-grafkort .graf-tim-b,#dlg.zkpop .zk-grafkort .graf-tim-b+.graf-tim-b{margin-left:0;border:0;background:none;color:var(--faint);border-radius:8px;min-height:30px;font-weight:720}
+#dlg.zkpop .zk-grafkort .graf-tim-b.on{background:var(--panel-a);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.2)}
+#dlg.zkpop .zk-grafkort .graf-lage{border-radius:10px}
+#dlg.zkpop .zk-grafkort .graf-pil,#dlg.zkpop .zk-grafkort .graf-full{border-radius:10px;width:34px;height:34px}
+#dlg.zkpop .zk-acknapp{background:var(--zk-kort);border-radius:16px;box-shadow:var(--zk-skugga)}
+/* Rutorna: färgad ikon på tonad botten, etikett med vanliga bokstäver, större siffra. */
+#dlg.zkpop .dr-grid{gap:8px}
+#dlg.zkpop .dr-grid>.kr-c{background:var(--zk-kort);border-radius:15px;min-height:62px;padding:8px 10px;gap:9px;box-shadow:var(--zk-skugga)}
+#dlg.zkpop .dr-grid .kr-ic{width:30px;height:30px;padding:7px;box-sizing:border-box;border-radius:11px;
+  background:color-mix(in srgb,currentColor 16%,transparent)}
+#dlg.zkpop .dr-grid .kr-l{text-transform:none;letter-spacing:0;font-size:11px;font-weight:620}
+#dlg.zkpop .dr-grid .kr-v{font-size:17px;font-weight:760;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+/* Börvärdet: en kompakt rad i ett kort. */
+#dlg.zkpop .brv-temp{background:var(--zk-kort);border:1px solid var(--line);border-radius:16px;padding:8px;gap:8px;box-shadow:var(--zk-skugga)}
+#dlg.zkpop .brv-step{width:44px;height:44px;border-radius:50%}
+#dlg.zkpop .brv-falt{border-color:transparent;background:none}
+#dlg.zkpop .brv-ok{border-radius:999px;height:44px}
+#dlg.zkpop .brv-utkast{font-weight:600;color:var(--faint)}
+/* Enheterna: tänt lyser gult (värme orange), släckt är lugnt. */
+#dlg.zkpop .zk-kort .room{background:var(--zk-kort);border-radius:15px;box-shadow:var(--zk-skugga);gap:6px}
+#dlg.zkpop .zk-kort .room-bar{display:none}
+#dlg.zkpop .zk-kort .room-ic{width:30px;height:30px;padding:7px;box-sizing:border-box;border-radius:50%;
+  background:color-mix(in srgb,var(--ink) 7%,transparent);color:var(--faint)}
+#dlg.zkpop .zk-kort .room.on{background:linear-gradient(160deg,color-mix(in srgb,var(--gold) 24%,var(--zk-kort)),var(--zk-kort));border-color:color-mix(in srgb,var(--gold) 45%,transparent)}
+#dlg.zkpop .zk-kort .room.on .room-ic{background:var(--gold);color:#2e3440;box-shadow:0 0 14px color-mix(in srgb,var(--gold) 55%,transparent)}
+#dlg.zkpop .zk-kort .room.on .room-m,#dlg.zkpop .zk-kort .room.on .room-m b{color:var(--gold)}
+#dlg.zkpop .zk-kort .room.zk-varm.on{background:linear-gradient(160deg,color-mix(in srgb,var(--warm) 24%,var(--zk-kort)),var(--zk-kort));border-color:color-mix(in srgb,var(--warm) 45%,transparent)}
+#dlg.zkpop .zk-kort .room.zk-varm.on .room-ic{background:var(--warm);color:#fff;box-shadow:0 0 14px color-mix(in srgb,var(--warm) 55%,transparent)}
+#dlg.zkpop .zk-kort .room.zk-varm.on .room-m,#dlg.zkpop .zk-kort .room.zk-varm.on .room-m b{color:var(--warm)}
+#dlg.zkpop .zk-kort .room.zk-vald{border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue)}
+#dlg.zkpop .zk-kort .room.zk-meny-pa{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}
 </style>
 </head>
 <body class="hus-sida">

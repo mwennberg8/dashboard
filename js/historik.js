@@ -527,7 +527,9 @@ function forbrDelarHTML(){
     +'<div class="fd-tot">'+fmtW(F.tot)+' <small>totalt nu</small></div>'+stapel+'<div class="fd-rader">'+rader+'</div></div>';
 }
 function dlgIdleReset(){if(_dlgIdle){clearTimeout(_dlgIdle);_dlgIdle=null;}if(!IDLE_CLOSE_MS)return;var b=$('dlg-back');if(b&&b.classList&&b.classList.contains('open')&&typeof setTimeout==='function'){_dlgIdle=setTimeout(function(){try{closeDetail();}catch(e){}},IDLE_CLOSE_MS);}}
-function dlgTop(){var b=$('dlg-body');if(b)b.scrollTop=0;dlgIdleReset();}
+function dlgTop(){var b=$('dlg-body');if(b)b.scrollTop=0;dlgIdleReset();
+  /* v959: rumspopupens utseende bara när det är en rumspopup som visas. */
+  if(!(_popupRebuild&&_popupRebuild._zk))zkPopAv();}
 /* Färgen får anges som palettnamn ELLER som literal hex. Paletten har bara sex
    färger som går att skilja åt, och zonerna är åtta. Utan literalen tog två av
    dem samma färg som befintliga rader: 'ok' finns inte i paletten och föll
