@@ -1,4 +1,4 @@
-// batteriplan-1.3.0.js
+// batteriplan-1.3.3.js
 // DYGNSPLANEN FÖR HUSBATTERIET (Markus 2026-11-13). Körs var 1:e minut som
 // HomeyScript från advanced flowet "Energi · batteriplan (kod)".
 //
@@ -68,7 +68,16 @@
 //   (3.23.0) har sänkt laddeffekten för bilen eller säkringen (global es_batt).
 // 1.3.2 (2026-11-29): inte heller under Ladda max-flödets mjukstart (laddgränsen
 //   under 5 kW, energistyr 3.24.0).
-const VERSION = '1.3.2';
+// 1.3.3 (2026-12-06): LADDA TILL 100 % (Markus). Förut bytte planen ladda mot
+//   spara vid 98 %, och batteriet stod på 98 % varje natt sedan 25 nov. Nu två
+//   gränser: en NY laddning startar bara under FULL_SOC (98 %), men en laddning
+//   som redan pågår (planens senaste kommando var ladda) fortsätter till
+//   TOPP_SOC (100 %) – ingen pendling runt gränsen. Når batteriet aldrig 100 %
+//   (kyla, BMS) räknas det som fullt när det stått på minst STILLA_SOC och
+//   laddat under STILLA_W i STILLA_MS – men inte medan batterivakten eller
+//   mjukstarten håller nere effekten. Laddtakten lärs inte över LAR_MAX_SOC:
+//   sista biten mot 100 % går långsamt och skulle dra ner den inlärda takten.
+const VERSION = '1.3.3';
 const MODBUS = '438aa2c6-7413-4b1e-9e9a-ec66ed54baff';
 const HUSBATT = '331c4824-2fc0-4ebb-90e3-2c6591bba254';
 const FORBRUKNING = 'f01cb4ed-5f43-4e19-84b1-6bcec40e1049';
@@ -82,7 +91,12 @@ const IGEN_MS = 4 * 60000;           // läget syns inte i registren → nytt f�
 const IGEN_MAX = 3;
 const FORNYA_MS = 5 * 3600000;       // förnya spara/ladda (växelriktaren släpper efter 6 h)
 const BIL_W = 1000;                  // bilen laddar (som bilvakten)
-const FULL_SOC = 98;                 // så här fullt laddas inte
+const FULL_SOC = 98;                 // så här fullt startas ingen ny laddning
+const TOPP_SOC = 100;                // 1.3.3: en pågående laddning fortsätter hit
+const STILLA_SOC = 99;               // 1.3.3: …eller tills den stannat här:
+const STILLA_W = 300;                //   laddar under så här mycket
+const STILLA_MS = 10 * 60000;        //   så här länge
+const LAR_MAX_SOC = 95;              // 1.3.3: laddtakten lärs inte över detta
 const VAR_UT = 'battplan';
 const PASLAG = 0.70;                 // kr/kWh utöver tibber_pris (som sparaigen)
 const ETA = 0.89;                    // verkningsgrad per håll
@@ -213,7 +227,8 @@ function styrBeslut(x, e0) {
   if (x.manLadda) return { gor: null, e: NOLL, skal: 'ditt Ladda max går före', styr: false, man: 'ladda' };
   let o = x.onskat;
   if (!o) return { gor: null, e, skal: 'ingen plan', styr: false };
-  if (o === 'ladda' && Number(x.soc) >= FULL_SOC) o = 'spara';
+  /* 1.3.3: ny laddning bara under FULL_SOC; en pågående går till TOPP_SOC eller tills den stannat. */
+  if (o === 'ladda' && Number(x.soc) >= FULL_SOC && !(e.lage === 'ladda' && Number(x.soc) < TOPP_SOC && !x.stilla)) o = 'spara';
   if (o === 'ur' && Number(x.bilW) >= BIL_W && e.lage !== 'ur') return { gor: null, e, skal: 'bilen laddar – bilvakten håller batteriet', styr: true, man: 'bil' };
   const stammer = (l) => (o === 'ur' ? (l === 'normal' || l === 'fjarr') : l === o);
   const gor = o === 'ur' ? 'normal' : o;
@@ -275,7 +290,8 @@ async function kor() {
   const hs = cv(hb, 'battery_charging_state'), hp = Math.abs(Number(cv(hb, 'measure_power')));
   let lard = js(g.get('bp_ladd'));
   const strypt = (() => { const b = js(g.get('es_batt')); return !!(b && b.satt != null); })() || Number(cv(mb, 'measure_power.chargesetting')) < 4900;   // 1.3.1, 1.3.2
-  if (String(km) === '4' && String(dm) === '3' && hs === 'charging' && Number.isFinite(hp) && hp > 200 && !strypt) {
+  const socLar = Number(cv(hb, 'measure_battery'));   // 1.3.3
+  if (String(km) === '4' && String(dm) === '3' && hs === 'charging' && Number.isFinite(hp) && hp > 200 && !strypt && !(socLar > LAR_MAX_SOC)) {
     const kw = hp / 1000;
     lard = { kw: lard && nu - lard.at < 48 * 3600000 ? Math.round((0.95 * lard.kw + 0.05 * kw) * 100) / 100 : kw, at: nu };
     g.set('bp_ladd', JSON.stringify(lard));
@@ -306,7 +322,13 @@ async function kor() {
   const lageNu = battLage(km, dm, cv(mb, 'measure_power.dischargesetting'));
   const manLadda = (maxPa && !!kalla && kalla.k === 'manuell' && kalla.vad === 'ladda' && Number(kalla.at) > (Number(eget0.at) || 0) && nu - Number(kalla.at) < 24 * 3600000)
     || (lageNu === 'ladda' && !maxPa);
-  const styrX = { nu, auto: autoPa, automatik, bokat, manLadda, lageNu, soc, bilW };
+  /* 1.3.3: har laddningen stannat nära fullt? (Inte när effekten hålls nere med flit.) */
+  const laddW = Math.max(Number(cv(mb, 'measure_power.batt_charge')) || 0, hs === 'charging' && Number.isFinite(hp) ? hp : 0);
+  let stillaSedan = Number(g.get('bp_stilla')) || 0;
+  if (lageNu === 'ladda' && !strypt && Number(soc) >= STILLA_SOC && laddW < STILLA_W) { if (!stillaSedan) stillaSedan = nu; } else stillaSedan = 0;
+  g.set('bp_stilla', String(stillaSedan));
+  const stilla = stillaSedan > 0 && nu - stillaSedan >= STILLA_MS;
+  const styrX = { nu, auto: autoPa, automatik, bokat, manLadda, lageNu, soc, bilW, stilla };
   const styrNyckel = [autoPa, automatik, bokat, manLadda].join('|');
   const behover = !(forra.nyckel === nyckel && nu - (forra.at || 0) < OMRAKNA_MS) || forra.styrNyckel !== styrNyckel;
   if (behover) {

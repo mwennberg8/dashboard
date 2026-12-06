@@ -423,7 +423,17 @@
 //   * Laddgränsen återställs till 5 kW först när batteriet stått utanför Ladda
 //     max BV_UTE_MIN varv i rad (registren släpar efter ett nytt Ladda max), och
 //     även när den står lägre utan att vakten själv satt den (mjukstarten).
-const VERSION = '3.24.0';
+// 3.25.0 — LADDA MAX TILL 100 % (Markus 2026-12-06): Ladda max avslutades första
+//   gången laddnivån lästes som 99 %. 6 dec visade batteriet 99 % en minut och
+//   föll sedan tillbaka till 98 %, där det stod i spara resten av bokningen.
+//   * Nu avslutas Ladda max vid FULLT_SOC = 100 %, eller när laddningen själv
+//     stannat: minst STILLA_SOC (99 %) och under STILLA_W i STILLA_MS (kyla,
+//     BMS). Den regeln gäller inte medan batterivakten har sänkt laddeffekten
+//     eller mjukstarten pågår – då är låg effekt avsiktlig.
+//   * Styr batteriplanen just nu (battplan.styr, färsk) låter fullt-stoppet den
+//     sköta slutet, så att de två inte skickar spara och normal drift samtidigt.
+//     Planen (1.3.3) laddar själv till 100 % och går sedan till spara.
+const VERSION = '3.25.0';
 const VAR_START = 'battladd_start';
 const VAR_SPARA = 'battladd_spara';
 const VAR_STOPP = 'battladd_stopp';
@@ -435,7 +445,10 @@ const VAR_BOKTYP = 'billadd_typ';       // 3.10.0: 'pris' = bokad med Lägsta pr
 const PRIS_VAKT_MS = 15 * 60000;        // 3.10.0: så länge efter prisstoppet räknas laddning som "stoppet tog inte"
 const PRIS_IGEN = 2;                    // …och så många gånger skickas stoppet igen
 const VAR_MAX = 'battladd_max';         // 3.1.0: 1 = Ladda max på (sätts av batteriflödena)
-const FULLT_SOC = 99;                   // 3.1.0: så här fullt avslutar Ladda max
+const FULLT_SOC = 100;                  // 3.1.0 (99), 3.25.0: så här fullt avslutar Ladda max
+const STILLA_SOC = 99;                  // 3.25.0: …eller när laddningen stannat här:
+const STILLA_W = 300;                   //   laddar under så här mycket
+const STILLA_MS = 10 * 60000;           //   så här länge
 const SPARA_TV_MS = 4102444800000;       // 3.19.0: 2100-01-01 = spara tills vidare
 const SPARA_MAX_MS = 36 * 3600000;      // 3.2.0: längsta sparande efter fullt (mitt val)
 const MANUELL_MS = 18 * 3600000;        // samma som dashboardens "Ladda nu"
@@ -965,9 +978,12 @@ function bilBeslutKarna(x, st0) {
    gången ett värde ses är ändringstiden okänd (0). Vid lika tid (t.ex. ingen
    ändring sedd ännu) gäller den LÄGRE av de två – hellre en minut för sent än
    att stoppa Ladda max på ett gammalt högt värde.
-   Returnerar {st, soc, kalla, normal}. */
+   3.25.0: x.laddW (batteriets laddeffekt, W) och x.strypt (batterivakten eller
+   mjukstarten håller nere effekten). st.stilla = sedan när laddningen stått
+   still på minst STILLA_SOC; efter STILLA_MS räknas batteriet som fullt.
+   Returnerar {st, soc, kalla, normal, stilla}. */
 function fulltBeslut(x, st0) {
-  const st = { mb: (st0 && st0.mb) || null, hb: (st0 && st0.hb) || null };
+  const st = { mb: (st0 && st0.mb) || null, hb: (st0 && st0.hb) || null, stilla: (st0 && Number(st0.stilla)) || 0 };
   const noter = (k, v) => {
     if (v == null || !Number.isFinite(Number(v))) return -1;
     const n = Number(v);
@@ -977,11 +993,14 @@ function fulltBeslut(x, st0) {
   };
   const ta = noter('mb', x.socMb), tb = noter('hb', x.socHb);
   let soc = null, kalla = null;
-  if (ta < 0 && tb < 0) return { st, soc, kalla, normal: false };
+  if (ta < 0 && tb < 0) { st.stilla = 0; return { st, soc, kalla, normal: false, stilla: false }; }
   if (ta > tb) { soc = Number(x.socMb); kalla = 'Modbus'; }
   else if (tb > ta) { soc = Number(x.socHb); kalla = 'Husbatteri'; }
   else { soc = Math.min(Number(x.socMb), Number(x.socHb)); kalla = 'båda'; }
-  return { st, soc, kalla, normal: !!x.maxPa && soc >= FULLT_SOC };
+  if (x.maxPa && !x.strypt && soc >= STILLA_SOC && Number.isFinite(Number(x.laddW)) && Number(x.laddW) < STILLA_W) { if (!st.stilla) st.stilla = x.nu; }
+  else st.stilla = 0;
+  const stilla = st.stilla > 0 && x.nu - st.stilla >= STILLA_MS;
+  return { st, soc, kalla, normal: !!x.maxPa && (soc >= FULLT_SOC || stilla), stilla };
 }
 
 /* 3.2.0: vart går ett fullt batteri? 'spara' om stoppet ligger framåt (och inte
@@ -1017,9 +1036,20 @@ async function fulltStopp(arr, nu, auto) {
   const socMb = v(mb, 'measure_battery') != null ? v(mb, 'measure_battery') : v(mb, 'battery');
   let st0 = null;
   try { st0 = g ? JSON.parse(g.get('es_soc') || 'null') : null; } catch (e) {}
-  const r = fulltBeslut({ nu, socMb, socHb: v(hb, 'measure_battery'), maxPa: Number(vMax.value) === 1 }, st0);
+  /* 3.25.0: laddeffekten (den högre av Modbus och Husbatteri – båda ska visa stopp)
+     och om effekten hålls nere med flit (batterivakten, mjukstarten under 5 kW). */
+  const hbW = v(hb, 'battery_charging_state') === 'charging' ? Math.abs(Number(v(hb, 'measure_power'))) || 0 : 0;
+  const laddW = Math.max(Number(v(mb, 'measure_power.batt_charge')) || 0, hbW);
+  let strypt = Number(v(mb, 'measure_power.chargesetting')) < 4900;
+  try { const b = g ? JSON.parse(g.get('es_batt') || 'null') : null; if (b && b.satt != null) strypt = true; } catch (e) {}
+  const r = fulltBeslut({ nu, socMb, socHb: v(hb, 'measure_battery'), maxPa: Number(vMax.value) === 1, laddW, strypt }, st0);
   if (g) g.set('es_soc', JSON.stringify(r.st));
   if (!r.normal) return;
+  /* 3.25.0: styr batteriplanen just nu sköter den slutet själv (laddar till 100 % → spara). */
+  try {
+    const bp = JSON.parse((arr.find((y) => y && y.name === 'battplan') || {}).value || 'null');
+    if (auto !== false && bp && bp.styr === true && bp.auto === true && nu - Number(bp.at) < 20 * 60000) return;
+  } catch (e) {}
   /* Variabeln först: hellre ett missat stopp än ett som upprepas varje minut. */
   try { await Homey.logic.updateVariable({ id: vMax.id, variable: { value: 0 } }); } catch (e) {
     console.log(`energistyr ${VERSION}  fullt: kunde inte nollställa ${VAR_MAX} (${e.message}) – gör inget`); return;
@@ -1029,7 +1059,7 @@ async function fulltStopp(arr, nu, auto) {
   /* 3.6.0: Automatik av → alltid normal drift (inget förnyar spara då). */
   if (auto !== false && fulltMal(vStopp ? vStopp.value : 0, nu) === 'spara') {
     const kl = klSv(Number(vStopp.value));
-    await starta(FLOW_SPARA, `fullt (${Math.round(r.soc)} % enligt ${r.kalla}): spara till ${kl}`);
+    await starta(FLOW_SPARA, `fullt (${Math.round(r.soc)} % enligt ${r.kalla}${r.stilla ? ', laddningen stannade' : ''}): spara till ${kl}`);
     if (g) g.set('es_sparaBekr', String(nu + BEKR_MS));   // 3.5.0
     const textS = Number(vStopp.value) >= SPARA_TV_MS ? 'Husbatteriet är fullt. Det sparas tills vidare – tills du avbryter i dashboarden.'
       : `Husbatteriet är fullt. Det sparas till ${kl}, när den dyra perioden börjar – då går det tillbaka till normal drift.`;
