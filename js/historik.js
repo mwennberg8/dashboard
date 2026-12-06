@@ -529,7 +529,8 @@ function forbrDelarHTML(){
 function dlgIdleReset(){if(_dlgIdle){clearTimeout(_dlgIdle);_dlgIdle=null;}if(!IDLE_CLOSE_MS)return;var b=$('dlg-back');if(b&&b.classList&&b.classList.contains('open')&&typeof setTimeout==='function'){_dlgIdle=setTimeout(function(){try{closeDetail();}catch(e){}},IDLE_CLOSE_MS);}}
 function dlgTop(){var b=$('dlg-body');if(b)b.scrollTop=0;dlgIdleReset();
   /* v959: rumspopupens utseende bara när det är en rumspopup som visas. */
-  if(!(_popupRebuild&&_popupRebuild._zk))zkPopAv();}
+  /* v963: markören (.zk-hero/.zk-stil) i kroppen avgör, inte vilken byggare som körs. */
+  if(!(b&&b.querySelector&&b.querySelector('.zk-hero,.zk-stil')))zkPopAv();}
 /* Färgen får anges som palettnamn ELLER som literal hex. Paletten har bara sex
    färger som går att skilja åt, och zonerna är åtta. Utan literalen tog två av
    dem samma färg som befintliga rader: 'ok' finns inte i paletten och föll
@@ -592,19 +593,24 @@ function spannTxt(ms){var h=Math.round(ms/3600000);
   if(h>=48)return '~'+Math.round(ms/86400000)+' dygn';
   return h>=1?('~'+h+' h'):'stunden';}
 function byggGrid(){
-  var pw=cap(DEV.pulse,'measure_power'),exp=pw!=null&&pw<0;
-  return grafRubrik('grid','Elnät',infoBlock('gridgraf',
+  var pw=cap(DEV.pulse,'measure_power'),exp=pw!=null&&pw<0,hw=houseNowW();
+  /* v963: köp eller sälj stort överst; spotpris och dagens kostnad i raden
+     under. Rutorna Just nu, Spotpris och Kostnad idag är därför borta. */
+  var te=popTalEnhet(pw==null?'–':W(Math.abs(pw)));
+  return popStil('blue')+popHero({tal:te[0],enhet:te[1],lab:pw==null?'Elnätet':(exp?'Säljer till nätet':'Köper från nätet'),
+      sub:hw==null?'':'Huset drar '+W(hw),
+      falt:[['Spotpris',num(elprisNow(),2)+' kr','warm'],['Kostnad idag',num(cap(DEV.pulse,'accumulatedCost'),2)+' kr','hot']]})
+    +grafRubrik('grid','Elnät',infoBlock('gridgraf',
       'Blå kurva och yta är effekt du köper från nätet, grön är effekt du '
       +'säljer. Nollinjen skiljer köp från sälj. Dra i grafen för att läsa av '
       +'effekten vid en viss tidpunkt.'))
-    +gridPowerSVG(histV('grid','grid'),'grid')
-    +grafTidsval('grid')
+    +popKort(gridPowerSVG(histV('grid','grid'),'grid')+grafTidsval('grid'))
     /* v948: staplarna öppnar fasgrafen i en egen popup (openDetail('fas')). */
     +'<div class="dsec">Belastning per fas'+infoBlock('fas',fasInfo())+'</div>'
     +'<div class="fas-knapp" role="button" onclick="openDetail(\'fas\')">'+fasHTML()
     +'<div class="fas-mer">Graf per fas'+icon('caret-right')+'</div></div>'
-    +dSec('Elnät')
-    +dRow('Just nu',pw==null?'–':(exp?'säljer ':'köper ')+W(Math.abs(pw)))+dRow('Spotpris',num(elprisNow(),2)+' kr/kWh')+dRow('Kostnad idag',num(cap(DEV.pulse,'accumulatedCost'),2)+' kr')+dRow('Köpt totalt',num(cap(DEV.pulse,'meter_power.imported'),0)+' kWh')+dRow('Sålt totalt',num(cap(DEV.pulse,'meter_power.exported'),0)+' kWh');
+    +dSec('Mätaren')
+    +dRow('Köpt totalt',num(cap(DEV.pulse,'meter_power.imported'),0)+' kWh')+dRow('Sålt totalt',num(cap(DEV.pulse,'meter_power.exported'),0)+' kWh');
 }
 /* ===== SAMMA MÖNSTER FÖR VÄDER-, POOL- OCH BADGRAFERNA =====
    Elrutorna (elnät, batteri, förbrukning nu) satte mönstret: grafRubrik med

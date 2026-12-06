@@ -4363,11 +4363,11 @@ body.vaggplatta .hus-flod{animation:none!important}
 .zk-grafkort{background:var(--zk-kort);border:1px solid var(--line);border-radius:16px;padding:10px 10px 8px;box-shadow:var(--zk-skugga)}
 #dlg.zkpop .zk-grafkort .graf-verktyg{margin:8px 0 0}
 #dlg.zkpop .zk-grafkort .viz-empty{background:none;border:0;min-height:90px;margin:0;display:flex;align-items:center;justify-content:center}
-#dlg.zkpop .zk-grafkort .graf-tim{background:color-mix(in srgb,var(--ink) 7%,transparent);border-radius:10px;padding:3px;gap:2px}
-#dlg.zkpop .zk-grafkort .graf-tim-b,#dlg.zkpop .zk-grafkort .graf-tim-b+.graf-tim-b{margin-left:0;border:0;background:none;color:var(--faint);border-radius:8px;min-height:30px;font-weight:720}
-#dlg.zkpop .zk-grafkort .graf-tim-b.on{background:var(--panel-a);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.2)}
-#dlg.zkpop .zk-grafkort .graf-lage{border-radius:10px}
-#dlg.zkpop .zk-grafkort .graf-pil,#dlg.zkpop .zk-grafkort .graf-full{border-radius:10px;width:34px;height:34px}
+#dlg.zkpop .graf-kort .graf-tim,#dlg.zkpop .graf-tva .graf-tim{background:color-mix(in srgb,var(--ink) 7%,transparent);border-radius:10px;padding:3px;gap:2px}
+#dlg.zkpop .graf-tim-b,#dlg.zkpop .graf-tim-b+.graf-tim-b{margin-left:0;border:0;background:none;color:var(--faint);border-radius:8px;min-height:30px;font-weight:720}
+#dlg.zkpop .graf-tim-b.on{background:var(--panel-a);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.2)}
+#dlg.zkpop .graf-lage{border-radius:10px}
+#dlg.zkpop .graf-pil,#dlg.zkpop .graf-full{border-radius:10px;width:34px;height:34px}
 #dlg.zkpop .zk-acknapp{background:var(--zk-kort);border-radius:16px;box-shadow:var(--zk-skugga)}
 /* Rutorna: färgad ikon på tonad botten, etikett med vanliga bokstäver, större siffra. */
 #dlg.zkpop .dr-grid{gap:8px}
@@ -4395,6 +4395,28 @@ body.vaggplatta .hus-flod{animation:none!important}
 #dlg.zkpop .zk-kort .room.zk-varm.on .room-m,#dlg.zkpop .zk-kort .room.zk-varm.on .room-m b{color:var(--warm)}
 #dlg.zkpop .zk-kort .room.zk-vald{border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue)}
 #dlg.zkpop .zk-kort .room.zk-meny-pa{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}
+/* v963: SAMMA STIL I ENERGI- OCH BILPOPUPERNA (popStil i js/sol.js). */
+.zk-mat{height:8px;border-radius:5px;background:color-mix(in srgb,var(--ink) 10%,transparent);margin-top:12px;overflow:hidden}
+.zk-mat i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,color-mix(in srgb,var(--acc) 55%,transparent),var(--acc))}
+#dlg.zkpop .graf-tim:empty{display:none}
+#dlg.zkpop .graf-verktyg:not(.graf-kort):not(.graf-tva){justify-content:flex-end}
+#dlg.zkpop .zk-grafkort>.graf-verktyg:first-child{margin-top:0}
+#dlg.zkpop .zk-grafkort .pgraph,#dlg.zkpop .zk-grafkort .dbars{margin-top:0;margin-bottom:0}
+#dlg.zkpop .zk-grafkort .dbars{padding-top:4px}
+#dlg.zkpop .seg-row{background:color-mix(in srgb,var(--ink) 7%,transparent);border-radius:12px;padding:3px;gap:2px}
+#dlg.zkpop .seg-row .seg-btn{border:0;background:none;color:var(--faint);border-radius:9px;box-shadow:none}
+#dlg.zkpop .seg-row .seg-btn.on{background:var(--panel-a);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.2)}
+#dlg.zkpop .kr-grid:not(.dr-grid)>.kr-c{background:var(--zk-kort);border-radius:15px;box-shadow:var(--zk-skugga)}
+#dlg.zkpop .kr-grid:not(.dr-grid) .kr-l{text-transform:none;letter-spacing:0;font-size:11px;font-weight:620}
+#dlg.zkpop .ctl{border-radius:16px;box-shadow:var(--zk-skugga)}
+#dlg.zkpop .ctl:not(.on):not(.bokad):not(.arm):not(.vantar):not(.err){background:var(--zk-kort)}
+#dlg.zkpop .bp-knapp{background:var(--zk-kort);border-radius:14px;box-shadow:var(--zk-skugga)}
+#dlg.zkpop .fas-knapp,#dlg.zkpop .fas-knapp:hover,#dlg.zkpop .fas-knapp:active{background:none;margin:2px 0 0;padding:0}
+#dlg.zkpop .ww-h{text-transform:none;letter-spacing:0;font-size:14px;font-weight:760;color:var(--ink)}
+#dlg.zkpop .bp-knapp{margin-top:10px}
+#dlg.zkpop .pchip{background:var(--zk-kort);border-radius:15px;box-shadow:var(--zk-skugga)}
+#dlg.zkpop .pchip-k{text-transform:none;letter-spacing:0;font-size:11px;font-weight:620}
+#dlg.zkpop .el-sek{text-transform:none;letter-spacing:0;font-size:14px;font-weight:760;color:var(--ink)}
 </style>
 </head>
 <body class="hus-sida">

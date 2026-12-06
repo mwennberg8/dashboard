@@ -875,8 +875,26 @@ async function zkSlackAlla(k){
   catch(e){rumToast('Kunde inte nå Homey');}}
 /* v959: rumspopupens utseende – klassen och rummets färgton på själva rutan.
    Tas bort av dlgTop/closeDetail när något annat visas. */
-function zkPopPa(k){try{var d=$('dlg');if(!d||!d.classList)return;
-  d.classList.add('zkpop');if(d.style&&d.style.setProperty)d.style.setProperty('--acc','var(--'+((typeof ZK_ACC!=='undefined'&&ZK_ACC[k])||'blue')+')');}catch(e){}}
+function zkPopPa(k){popStilPa((typeof ZK_ACC!=='undefined'&&ZK_ACC[k])||'blue');}
+function popStilPa(acc){try{var d=$('dlg');if(!d||!d.classList)return;
+  d.classList.add('zkpop');if(d.style&&d.style.setProperty)d.style.setProperty('--acc','var(--'+(acc||'blue')+')');}catch(e){}}
+/* v963: SAMMA STIL I FLER POPUPER (energi och bilar). Anropas överst i
+   popupens byggare och lägger en markör i kroppen, så att dlgTop ser att
+   stilen hör till det som visas och tar bort den när något annat öppnas. */
+function popStil(acc){popStilPa(acc);return '<i class="zk-stil" hidden></i>';}
+/* Huvudvärdet överst: {tal, enhet, lab, sub, mat (0–100, stapel), falt:
+   [[rubrik, värde, färg, på], …]} – samma form som rumspopupernas. */
+function popHero(o){
+  var tal=(o.tal==null||o.tal==='')?'–':String(o.tal);
+  var f=(o.falt||[]).filter(function(x){return x&&x[1]!=null&&x[1]!=='';}).slice(0,3);
+  return '<div class="zk-hero"><div class="zk-big"><div class="zk-t">'+tal+(tal!=='–'&&o.enhet?'<sup>'+o.enhet+'</sup>':'')+'</div>'
+    +'<div class="zk-lab"><b>'+esc(o.lab||'')+'</b>'+(o.sub?'<span>'+o.sub+'</span>':'')+'</div></div>'
+    +(o.mat!=null&&isFinite(o.mat)?'<div class="zk-mat"><i style="width:'+Math.max(0,Math.min(100,o.mat))+'%"></i></div>':'')
+    +(f.length?'<div class="zk-chips">'+f.map(function(x){return zkChip(x[0],x[1],x[2]||'blue',!!x[3]);}).join('')+'</div>':'')+'</div>';}
+/* "2,3 kW" → ['2,3','kW'], för huvudvärdet. */
+function popTalEnhet(t){t=String(t==null?'–':t);var i=t.lastIndexOf(' ');return i>0?[t.slice(0,i),t.slice(i+1)]:[t,''];}
+/* Graf och periodväljare i samma kort som i rumspopuperna. */
+function popKort(h){return '<div class="zk-grafkort">'+h+'</div>';}
 function zkPopAv(){try{var d=$('dlg');if(d&&d.classList&&d.classList.contains('zkpop')){d.classList.remove('zkpop');if(d.style&&d.style.removeProperty)d.style.removeProperty('--acc');}}catch(e){}}
 /* Ett ord om temperaturen, efter rummets egna gränser. */
 function zkTempOrd(Z,t){var g=Z.gr;if(t==null||!isFinite(t))return '';

@@ -534,7 +534,7 @@ function sparaPopHTML(){
        :'<button class="bl-b pri" disabled><b>Till dyr period</b><small>ingen dyr period i sikte</small></button>')
     +'<button class="bl-b bl-pris" onclick="battSparaTV(this)"><b>Tills vidare</b><small>tills du avbryter</small></button>'
     +'</div>';
-  return h+sparaTidslinjeHTML()+'</div>';
+  return popStil('ok')+h+sparaTidslinjeHTML()+'</div>';   /* v963: nya stilen */
 }
 /* Skriver bokningen: stoppet först (verkställaren ska aldrig se ett spara utan
    slut), sedan starten. Börjar det nu skickas spara direkt. */
@@ -732,23 +732,21 @@ function battPlanMedMan(seg){
 function byggBatt(){
   var bw=cap(DEV.battery,'measure_power'),bsx=cap(DEV.battery,'battery_charging_state'),bp=cap(DEV.battery,'measure_battery'),bt=battTimeStr(),bTemp=cap(BATT_MODBUS,'measure_temperature.battery');
   if(bTemp==null&&SOURCE==='demo-data')bTemp=12.5;   /* demon har ingen Modbus-enhet */
-  return grafRubrik('g2-batt','Batteri',infoBlock('battgraf',
+  /* v963: laddnivån stort överst med en stapel, vad batteriet gör bredvid och
+     räcker/temperatur i raden under. Rutorna under Nu är därför borta. */
+  var vad=(bw==null)?'–':((Math.abs(bw)<50||bsx==='idle')?'Vilar':((bsx==='charging'?'Laddar ':bsx==='discharging'?'Matar ut ':'')+W(Math.abs(bw))));
+  return popStil('ok')+popHero({tal:bp==null?null:Math.round(bp),enhet:'%',lab:vad,sub:'Läge: '+esc(battLageKort()),mat:bp,
+      falt:[[bsx==='charging'?'Fulladdat':'Räcker',bt||null,'ok'],['Temperatur',bTemp==null?null:num(bTemp,1)+' °C','warm']]})
+    +grafRubrik('g2-batt','Batteri',infoBlock('battgraf',
       'Skalan är watt. Effekten är positiv och grön när batteriet laddas, negativ '
       +'och gul när det matar ut. Laddnivån har en egen 0–100-skala '
       +'och batteriets temperatur (Modbus, röd) en egen skala. Kallt batteri '
       +'laddar långsammare. Dra i grafen för att läsa av alla vid en viss tidpunkt.'))
-    +battGrafHTML('g2-batt')
-    +grafTidsval('g2-batt')
+    +popKort(battGrafHTML('g2-batt')+grafTidsval('g2-batt'))
     /* v719: Ladda och Spara direkt under tidsvalet. */
-    +battKnapparHTML()   /* v932: fyra knappar, två per rad */
-    +dSec('Nu')
-    /* v932: Läge = växelriktarens läge (sparar, laddar från nätet …); vad
-       batteriet gör just nu står vid effekten. */
-    +dRow('Laddnivå',bp==null?'–':Math.round(bp)+' %')+dRow('Läge',esc(battLageKort()))
-    +dRow('Effekt',bw==null?'–':((Math.abs(bw)<50||bsx==='idle')?'vilar':((bsx==='charging'?'laddar ':bsx==='discharging'?'matar ut ':'')+W(Math.abs(bw)))))
-    +(bt?dRow(bsx==='charging'?'Fulladdat':'Räcker',bt):'')
-    /* v841: batteriets temperatur bor här i stället för i temperaturgrafen. */
-    +dRow('Temperatur',bTemp==null?'–':num(bTemp,1)+' °C');
+    +battKnapparHTML();   /* v932: fyra knappar, två per rad */
+    /* v932: Läge = växelriktarens läge (sparar, laddar från nätet …). v841:
+       batteriets temperatur bor här i stället för i temperaturgrafen. */
     /* v843: temperaturgrafen är borta – kurvan ligger i batterigrafen ovan.
        v933: laddregelns avsnitt är borta – laddregeln används inte längre;
        batteriplanen och bokningarna styr. */
@@ -859,7 +857,8 @@ function pgPlanLager(offset,X,y0,y1){
 /* v922: planen syns alltid när Auto är på, annars när man tryckt fram den. */
 function pgPlanSyns(){return !!_pgVisaPlan||battAutoPa();}
 /* v921: provläge när Auto är av, annars auto. */
-function battPlanMarke(){return battAutoPa()?'<span class="bp-prov bp-auto">auto</span>':'<span class="bp-prov">provläge</span>';}
+/* v963: märket (provläge/auto) är borttaget – Markus: provläget finns inte längre. */
+function battPlanMarke(){return '';}
 /* v921: dina bokningar som rader, överst – de går före planen. */
 function battManRader(){
   var man=[];try{man=battManSegment();}catch(e){}
@@ -925,17 +924,25 @@ function buildCostPopup(){
     if(pdOff===-1)pgIgarHamta();
     var tog='<div class="seg-row" style="margin-bottom:10px"><button class="seg-btn'+(pdOff===-1?' on':'')+'" onclick="priceDaySet(-1)">Igår</button><button class="seg-btn'+(pdOff===0?' on':'')+'" onclick="priceDaySet(0)">Idag</button><button class="seg-btn'+(pdOff===1?' on':'')+'" onclick="priceDaySet(1)">Imorgon</button></div>';
     /* v923: raden lågt/normalt/högt under grafen borttagen. */
-    var body=tog+'<div class="pgraph">'+dayPriceGraphSVG(pdOff)+'</div>'
-      /* v901: en riktig knapp – v900:s textrad bland kurvförklaringarna syntes inte. */
-      /* v922: med Auto på syns planen alltid – knappen behövs bara i provläget. */
-      +(battAutoPa()?'':'<button type="button" class="bp-knapp'+(_pgVisaPlan?' on':'')+'" onclick="pgLagerTog(\'plan\')"><i class="pg-bp-i"></i>'
-        +(_pgVisaPlan?'Dölj batteriplanen':'Visa batteriplanen')+' '+battPlanMarke()+'</button>')
-      +(function(){if(!pgPlanSyns())return '';try{return pdOff===-1?battPlanIgarHTML():battPlanHTML();}catch(e){return '<div class="bp"><div class="bp-txt">Batteriplanen kunde inte visas: '+esc((e&&e.message)||'okänt fel')+'</div></div>';}})()   /* v896–v898 */
-      +'<div class="ww-h" style="margin:4px 0 8px">Timpris'
+    /* v963: priset just nu stort överst; lägst, högst och hittills (snitt för
+       igår/imorgon) i raden under – de följer valt dygn. */
+    var mm=prisMinMaxKl(pdOff),ore=function(v){return (v==null||!isFinite(v))?null:Math.round(v*100)+' öre';};
+    var pr=elprisNow(),niv=priceLevelSv(cap(DEV.tibber,'measure_price_info_level')||cap(DEV.tibber,'price_level'))||'';if(niv==='–')niv='';
+    var hero=popHero({tal:pr==null?null:num(pr,2),enhet:'kr',lab:'per kWh just nu',sub:esc(niv?niv.charAt(0).toUpperCase()+niv.slice(1):''),
+      falt:[['Lägst'+(pdOff?(pdOff<0?' igår':' imorgon'):''),ore(mm.lo),'ok'],['Högst',ore(mm.hi),'hot'],
+        pdOff?['Snitt',ore(mm.snitt),'warm']:['Hittills',num(cap(DEV.pulse,'accumulatedCost'),2)+' kr','warm']]});
+    var body=popStil('warm')+hero+'<div class="dsec">Timpris'
       +infoBlock('pris','Kurvans form kommer från Tibbers timpriser. Nivån är omräknad mot elprislägst och elprishögst, så grafen och raderna nedan visar samma skala. Skalan börjar på 0 kr och är densamma för igår, idag och imorgon, så att dagarna går att jämföra. Färgen visar priset mot vad som brukar vara lågt och högt: grönt vid den billigaste tiondelen av de senaste 14 dygnen, rött vid den dyraste tiondelen. En dag som ligger högt hela dagen blir alltså orange eller röd rakt igenom.'
         +(_prisKal?'':' Just nu saknas facitvärdena, så Tibbers tal visas orörda.'))+'</div>'
-      +prisRutor(pdOff)
-      +dayBarsHTML('cost','kr per dag','warm');
+      +tog+popKort('<div class="pgraph">'+dayPriceGraphSVG(pdOff)+'</div>')
+      /* v901: en riktig knapp – v900:s textrad bland kurvförklaringarna syntes inte.
+         v922: med Auto på syns planen alltid – knappen behövs bara när den är av.
+         v963: bara "Visa planen" – inget provlägesmärke. */
+      +(battAutoPa()?'':'<button type="button" class="bp-knapp'+(_pgVisaPlan?' on':'')+'" onclick="pgLagerTog(\'plan\')"><i class="pg-bp-i"></i>'
+        +(_pgVisaPlan?'Dölj planen':'Visa planen')+'</button>')
+      +(function(){if(!pgPlanSyns())return '';try{return pdOff===-1?battPlanIgarHTML():battPlanHTML();}catch(e){return '<div class="bp"><div class="bp-txt">Batteriplanen kunde inte visas: '+esc((e&&e.message)||'okänt fel')+'</div></div>';}})()   /* v896–v898 */
+
+      +dSec('Senaste dagarna')+popKort(dayBarsHTML('cost','kr per dag','warm'));
   return body;
 }
 function dlgAga(){try{if(_dlgObs)_dlgObs.takeRecords();}catch(e){}}
@@ -962,12 +969,16 @@ function openDetailKarna(which){
     hist7Hamta(false);
     /* PROGNOSEN ÖVERST. Det är den man öppnar rutan för — hur dagen ser ut
        framåt. Mätarställningarna är uppslagsverk och hör hemma under. */
-    body='<div id="prog-sec">'+progAvsnitt()+'</div>'
-      +dRow('Produktion nu',W(cap(DEV.solar,'measure_power')||0))
-      +(theo>=400?dRow('Möjligt just nu (klart)','~'+W(theo)):'')
-      +(perf!=null?dRow('Prestanda',perf+' % av möjligt'):'')
-      +dRow('Idag',num(cap(DEV.solar,'meter_power.day'),1)+' kWh')+dRow('Denna månad',num(cap(DEV.solar,'meter_power.month'),0)+' kWh')+dRow('I år',num(cap(DEV.solar,'meter_power.year'),0)+' kWh')
-      +dayBarsHTML('sol','kWh sol','sun');
+    /* v963: produktionen nu stort överst, dag/månad/år i raden under. Den
+       nya produktionsgrafen har periodväljare; prognosen har sitt dygnsval. */
+    var solTE=popTalEnhet(W(cap(DEV.solar,'measure_power')||0));
+    body=popStil('gold')+popHero({tal:solTE[0],enhet:solTE[1],lab:'Produktion nu',
+        sub:(perf!=null?'Prestanda '+perf+' % av möjligt':'')+(theo>=400?(perf!=null?' · ':'')+'möjligt ~'+W(theo):''),
+        falt:[['Idag',num(cap(DEV.solar,'meter_power.day'),1)+' kWh','gold'],['Månad',num(cap(DEV.solar,'meter_power.month'),0)+' kWh','gold'],['I år',num(cap(DEV.solar,'meter_power.year'),0)+' kWh','gold']]})
+      +'<div id="prog-sec">'+progAvsnitt()+'</div>'
+      +'<div id="sol-graf">'+solProdAvsnitt()+'</div>'
+      +dSec('Senaste dagarna')+popKort(dayBarsHTML('sol','kWh sol','sun'));
+    _grafOmRita=function(){var g=$('sol-graf');if(g)g.innerHTML=solProdAvsnitt();};
     /* RITA OM DELEN, inte hela rutan. Förut anropades openDetail('sun') härifrån,
        som körde samma rad igen — och eftersom progHamta() svarar direkt ur cachen
        löstes löftet omedelbart varje gång. Resultatet var en oändlig loop som
@@ -1076,9 +1087,9 @@ function openDetailKarna(which){
       +((CFG&&CFG.paNu)?popKnappar('dish'):'');
   }else if(which==='cars'){title='Bilar';
     /* Egen byggare, så växlarna kan rita om rutan utan att bygga om allt. */
-    _popupRebuild=buildCarsPopup;
+    _popupRebuild=bilarPopHTML;
     _bilStromUtk=null;try{regelHamta(false);}catch(e){}
-    body=buildCarsPopup();
+    body=bilarPopHTML();
   }else if(which==='billadd'){title='Ladda bilen';_blMal='bil';
     /* v719: bilens laddruta. Ritas om när priserna landar, som husbatteriets. */
     _popupRebuild=bilLaddPopHTML;_bilStromUtk=null;

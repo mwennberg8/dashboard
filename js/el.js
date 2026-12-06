@@ -99,7 +99,7 @@ function elPopHTML(){
   var bil='';try{bil=buildCarsPopup();}catch(e){}
   var sak='';try{sak=elSakringHTML();}catch(e){}
   var ruta='';try{ruta=prisRutor(d);}catch(e){}
-  return '<div class="el">'
+  return popStil('blue')+'<div class="el">'   /* v963: popupens nya stil */
     +elFlodeHTML()
     +'<div class="el-sek">Pris och plan'+(battAutoPa()?' <span class="bp-prov bp-auto">auto</span>':'')+'</div>'
     +tog+'<div class="pgraph">'+graf+'</div>'

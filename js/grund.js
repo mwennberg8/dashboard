@@ -432,6 +432,9 @@ function addRow(p,ic,acc,k,sub,v){p.insertAdjacentHTML('beforeend','<div class="
    inkopplad får rutan grön ram och raden "inkopplad"; laddar den står "laddar"
    och effekten. Laddboxraden är borta: laddar en bil syns effekten i dess ruta,
    och laddar något annat står det i Gäst-rutan. */
+/* v963: Bilar-popupen i nya stilen. buildCarsPopup används också inne i
+   El-popupen, som har egna rubriker – därför stilen och rubriken här. */
+function bilarPopHTML(){return popStil('blue')+dSec('Bilarna')+buildCarsPopup();}
 function buildCarsPopup(){
   const _bw=chargerW(),_bon=(cap(DEV.laddbox,'evcharger_charging')===true)||(_bw!=null&&_bw>50);
   const bil=id=>{const b=cap(id,'measure_battery'),r=cap(id,'range_battery'),nm=(DATA[id]&&DATA[id].name)||'Bil';
@@ -510,7 +513,7 @@ function bilLaddPopHTML(){
     /* v891: lägsta pris stoppas vid nästa dyra period, annat laddar till fullt. */
     +dRow('Slutar',bilBokTyp()==='pris'?'när nästa dyra period börjar':'när bilen är full')
     +'<div class="cfg-btns bl-rad"><button class="te-alt" onclick="bilAvboka()">Avboka</button></div>';
-  return h+laddValHTML(laddar)+bilStromHTML()+'</div>';
+  return popStil('blue')+h+laddValHTML(laddar)+bilStromHTML()+'</div>';   /* v963: nya stilen */
 }
 /* Ladda nu ur rutan: valet i rutan är bekräftelsen, som för husbatteriet. */
 function bilLaddaNu(){
@@ -596,7 +599,7 @@ async function bilStromSatt(a){
 /* v719: ritar om den bilruta som står öppen – Bilar eller laddrutan – och
    ingen annan. */
 function bilStyrOm(){try{var b=$('dlg-body');if(!b)return;
-  if(_dlgWhich==='billadd')b.innerHTML=bilLaddPopHTML();else if(_dlgWhich==='cars')b.innerHTML=buildCarsPopup();}catch(e){}}
+  if(_dlgWhich==='billadd')b.innerHTML=bilLaddPopHTML();else if(_dlgWhich==='cars')b.innerHTML=bilarPopHTML();}catch(e){}}
 async function bilLaddToggle(){
   var nu=(cap(DEV.laddbox,'evcharger_charging')===true);
   /* v945: LADDAR HUSBATTERIET MAX startar energistyrningen (3.23.0) bilen i
@@ -951,7 +954,7 @@ function battLaddHTML(){
       +dRow('Startar',battKlAv(vald)+((new Date(vald)).getDate()!==battNu().getDate()?' imorgon':''))
       +'<div class="cfg-btns bl-rad"><button class="te-alt" onclick="battAvbokaStart()">Avboka</button></div>';
   }
-  return h+laddValHTML(false)+'</div>';
+  return popStil('ok')+h+laddValHTML(false)+'</div>';   /* v963: nya stilen */
 }
 /* Rutnätet (Ladda nu, Lägsta pris, Om 1 h, Om 3 h) och egen tid. laddarNu =
    bilen laddar redan, så "Ladda nu" har inget att göra. */

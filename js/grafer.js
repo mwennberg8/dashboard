@@ -266,6 +266,16 @@ function progUppdatera(){try{
   var e=document.getElementById('prog-sec');
   if(e&&_dlgWhich==='sun')e.innerHTML=progAvsnitt();
 }catch(x){}}
+/* v963: SOLENS PRODUKTION ÖVER VALD PERIOD, med samma periodväljare som de
+   andra graferna (pilen till de längre perioderna och helskärm). Prognosen
+   ovanför gäller ett helt dygn och har kvar Igår/Idag/Imorgon. */
+function solGrafHTML(cid){
+  cid=cid||'sol';var P=PAL[curTheme]||PAL.dark,f=grafFonster(cid);
+  return dayChart([{key:'solar',pts:histV('solar',cid)||[],col:P.sun,label:'Sol',fmt:W}],{cid:cid,t0:f.t0,t1:f.t1});}
+function solProdAvsnitt(){
+  _grafByggare['sol']={titel:'Solpanelernas produktion',full:function(cid){return solGrafHTML(cid||'sol');}};
+  return grafRubrik('sol','Produktion',infoBlock('solgraf','Solpanelernas effekt. De längre perioderna kommer från Homeys historik. Dra i grafen för att läsa av vid en viss tidpunkt.'))
+    +popKort(solGrafHTML('sol')+grafTidsval('sol'));}
 function progAvsnitt(){
   /* Helskärmsbyggaren registreras HÄR, inte i någon annan rutas gren. Först låg
      den bredvid poolens, som bara körs när poolrutan öppnas — då fanns ingen
@@ -320,7 +330,7 @@ function progAvsnitt(){
     +'</div>';
   /* Helskärm, som i batteri- och förbrukningsgraferna. Tidsvalet hör inte hit —
      dygnet väljs med Igår/Idag/Imorgon ovanför — så bara knappen. */
-  h+=(progDagE(_progDag)?(progKurvaSVG()+grafTidsval('prog',false,true)):'<div class="viz-empty">'+(_progDag>0?'Morgondagens prognos räknas när molnprognosen publicerats (runt 13).':(_progDag<0?'Ingen sparad prognos för igår.':'Ingen prognos ännu.'))+'</div>');
+  h+=(progDagE(_progDag)?popKort(progKurvaSVG()+grafTidsval('prog',false,true)):'<div class="viz-empty">'+(_progDag>0?'Morgondagens prognos räknas när molnprognosen publicerats (runt 13).':(_progDag<0?'Ingen sparad prognos för igår.':'Ingen prognos ännu.'))+'</div>');
   /* Raderna följer valt dygn. Igår: prognos mot utfall med avvikelse. Idag:
      prognos mot hittills. Imorgon: bara prognosen — inget finns att jämföra. */
   var ed=progDagE(_progDag)||(_progDag===0?e:null);
@@ -328,8 +338,7 @@ function progAvsnitt(){
     var pk=ed.summa_prognos/1000;
     h+=dRow('Prognos',num(pk,1)+' kWh');
     if(_progDag===0){
-      var fakt=cap(DEV.solar,'meter_power.day');
-      h+=dRow('Hittills idag',fakt==null?'–':num(fakt,1)+' kWh');
+      var fakt=cap(DEV.solar,'meter_power.day');   /* v963: dagens kWh står överst i popupen */
       if(fakt!=null&&pk>0)h+=dRow('Andel av prognos',Math.round(fakt/pk*100)+' %');
     }else if(_progDag<0){
       var uf=(ed.summa_utfall!=null)?ed.summa_utfall/1000:null;
@@ -720,7 +729,7 @@ function fasGrafHTML(cid){
 /* v948: FASPOPUPEN – staplarna och grafen per fas, med en bakåtknapp till
    elnätspopupen. Öppnas när man trycker på fasstaplarna i elnätspopupen. */
 function fasPopHTML(){
-  return '<div class="tl-topp"><button type="button" class="tl-tillbaka" onclick="openDetail(\'grid\')">'
+  return popStil('blue')+'<div class="tl-topp"><button type="button" class="tl-tillbaka" onclick="openDetail(\'grid\')">'
     +icon('caret-left')+'<span>Elnät</span></button></div>'
     +'<div class="dsec">Belastning per fas'+infoBlock('fas',fasInfo())+'</div>'+fasHTML()
     +fasGrafHTML('fas')+grafTidsval('fas');
