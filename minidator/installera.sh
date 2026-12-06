@@ -7,15 +7,12 @@
 #
 # Skriptet går att köra om flera gånger utan att något förstörs.
 # Det gör: uppdateringar + automatiska säkerhetsuppdateringar, stänger av viloläge,
-# Docker, Tailscale, CUPS med Epson-skrivaren, schemalagd testsida,
+# Docker, Tailscale,
 # Claude Code och en tjänst som håller Remote Control igång.
 
 set -euo pipefail
 
 # ---- Inställningar (ändra här om något inte stämmer) ----
-SKRIVARE_IP="${SKRIVARE_IP:-192.168.50.227}"     # Epson ET-2750 enligt nätverksskanningen
-SKRIVARE_NAMN="Epson_ET2750"
-TESTSIDA_NAR="${TESTSIDA_NAR:-Sun *-*-* 10:00:00}" # systemd-tid: söndagar kl 10
 RC_NAMN="${RC_NAMN:-Gottskär}"                     # namnet på sessionen i claude.ai/code
 ARBETSMAPP="$HOME/gottskar"                        # där Claude jobbar
 
@@ -31,7 +28,7 @@ fi
 sudo -v
 
 # ---- 1. Uppdateringar och grundpaket ----
-steg "1/8 Uppdaterar systemet och installerar grundpaket"
+steg "1/6 Uppdaterar systemet och installerar grundpaket"
 export DEBIAN_FRONTEND=noninteractive
 sudo apt-get update
 sudo -E apt-get -y full-upgrade
@@ -42,12 +39,12 @@ sudo timedatectl set-timezone Europe/Stockholm
 ok "Klart. Säkerhetsuppdateringar installeras nu automatiskt."
 
 # ---- 2. Alltid på ----
-steg "2/8 Stänger av viloläge (datorn ska alltid vara på)"
+steg "2/6 Stänger av viloläge (datorn ska alltid vara på)"
 sudo systemctl mask sleep.target suspend.target hibernate.target hybrid-sleep.target >/dev/null
 ok "Viloläge avstängt."
 
 # ---- 3. Docker ----
-steg "3/8 Installerar Docker"
+steg "3/6 Installerar Docker"
 if ! command -v docker >/dev/null; then
   sudo install -m 0755 -d /etc/apt/keyrings
   sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
@@ -63,7 +60,7 @@ sudo systemctl enable --now docker >/dev/null
 ok "Docker $(docker --version 2>/dev/null | cut -d' ' -f3 | tr -d ,) installerat."
 
 # ---- 4. Tailscale ----
-steg "4/8 Installerar Tailscale"
+steg "4/6 Installerar Tailscale"
 if ! command -v tailscale >/dev/null; then
   curl -fsSL https://tailscale.com/install.sh | sh
 fi
@@ -73,62 +70,8 @@ if ! tailscale status >/dev/null 2>&1; then
 fi
 ok "Tailscale igång. Adress: $(tailscale ip -4 2>/dev/null | head -1)  (namn: gottskar)"
 
-# ---- 5. CUPS och skrivaren ----
-steg "5/8 Installerar CUPS och lägger till skrivaren"
-sudo -E apt-get -y install cups cups-ipp-utils printer-driver-escpr
-sudo usermod -aG lpadmin "$ANV"
-sudo systemctl enable --now cups >/dev/null
-if lpstat -p "$SKRIVARE_NAMN" >/dev/null 2>&1; then
-  ok "Skrivaren finns redan."
-elif ! ping -c1 -W2 "$SKRIVARE_IP" >/dev/null 2>&1; then
-  varn "Skrivaren svarar inte på $SKRIVARE_IP. Slå på den och kör skriptet igen,"
-  varn "eller ange rätt adress: SKRIVARE_IP=192.168.50.xxx bash installera.sh"
-else
-  # Drivrutinsfritt (IPP Everywhere) i första hand, Epsons escpr-drivrutin som reserv
-  if ! sudo lpadmin -p "$SKRIVARE_NAMN" -E -v "ipp://$SKRIVARE_IP/ipp/print" -m everywhere 2>/dev/null; then
-    PPD="$(sudo lpinfo -m | grep -i 'ET-2750' | head -1 | cut -d' ' -f1)"
-    sudo lpadmin -p "$SKRIVARE_NAMN" -E -v "ipp://$SKRIVARE_IP/ipp/print" -m "${PPD:?Hittar ingen drivrutin för ET-2750}"
-  fi
-  sudo lpadmin -d "$SKRIVARE_NAMN"
-  ok "Skrivaren $SKRIVARE_NAMN tillagd och vald som standard."
-fi
-
-# ---- 6. Schemalagd testsida ----
-steg "6/8 Schemalägger testsida ($TESTSIDA_NAR)"
-sudo tee /usr/local/bin/testsida >/dev/null <<SKRIPT
-#!/bin/sh
-# Skriver ut CUPS testsida (alla färger) så att bläckmunstyckena inte torkar.
-exec lp -d "$SKRIVARE_NAMN" -t "Testsida \$(date +%F)" /usr/share/cups/data/testprint
-SKRIPT
-sudo chmod 755 /usr/local/bin/testsida
-sudo tee /etc/systemd/system/testsida.service >/dev/null <<UNIT
-[Unit]
-Description=Skriv ut testsida på $SKRIVARE_NAMN
-After=cups.service network-online.target
-Wants=network-online.target
-
-[Service]
-Type=oneshot
-ExecStart=/usr/local/bin/testsida
-UNIT
-sudo tee /etc/systemd/system/testsida.timer >/dev/null <<UNIT
-[Unit]
-Description=Testsida enligt schema
-
-[Timer]
-OnCalendar=$TESTSIDA_NAR
-Persistent=true
-
-[Install]
-WantedBy=timers.target
-UNIT
-sudo systemctl daemon-reload
-sudo systemctl enable --now testsida.timer >/dev/null
-ok "Nästa testsida: $(systemctl show testsida.timer -p NextElapseUSecRealtime --value)"
-ok "Skriv ut en direkt med: testsida"
-
-# ---- 7. Claude Code ----
-steg "7/8 Installerar Claude Code"
+# ---- 5. Claude Code ----
+steg "5/6 Installerar Claude Code"
 if ! command -v claude >/dev/null && [ ! -x "$HOME/.local/bin/claude" ]; then
   curl -fsSL https://claude.ai/install.sh | bash
 fi
@@ -137,8 +80,8 @@ export PATH="$HOME/.local/bin:$PATH"
 mkdir -p "$ARBETSMAPP"
 ok "Claude Code $(claude --version 2>/dev/null || echo installerat)."
 
-# ---- 8. Remote Control som tjänst ----
-steg "8/8 Förbereder Remote Control-tjänsten"
+# ---- 6. Remote Control som tjänst ----
+steg "6/6 Förbereder Remote Control-tjänsten"
 # tmux ger Claude en terminal att köra i, så tjänsten startar om sig själv efter omstart.
 sudo tee /etc/systemd/system/claude-rc.service >/dev/null <<UNIT
 [Unit]

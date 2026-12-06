@@ -2,8 +2,8 @@
 
 Målet: en dator som alltid är på, som du når säkert från laptopen var du än är
 (Tailscale), där Claude kan köra saker åt dig (Claude Code + Remote Control),
-med Docker för framtida tjänster (t.ex. Home Assistant) och som skriver ut en
-testsida på Epson-skrivaren varje söndag så att bläcket inte torkar.
+och med Docker för framtida tjänster (t.ex. Home Assistant). Den schemalagda
+testsidan på skrivaren tar vi i ett senare steg.
 
 Tid: ungefär en timme, varav det mesta är väntan.
 
@@ -24,23 +24,22 @@ Tid: ungefär en timme, varav det mesta är väntan.
    *VÄLJ* och peka på iso-filen. Låt resten vara som det är. Klicka *START*
    och svara OK på frågorna (skriv i ISO-läge).
 
-## 2. Starta minidatorn från USB-minnet
+## 2. Starta Asus VivoPC från USB-minnet
 
-1. Stäng av minidatorn, sätt i USB-minnet och kabeln, slå på.
-2. Tryck direkt upprepade gånger på boot-menyknappen. Vanligast är **F12**,
-   **F11**, **F7** eller **Esc** (beror på märke, se tabellen nedan).
-   Välj USB-minnet (ofta med "UEFI" framför).
-3. Om datorn bara startar Windows: gå in i BIOS (oftast **Del** eller **F2**),
-   stäng av *Secure Boot* om USB-minnet inte syns, och sätt USB först i
-   startordningen.
-
-| Märke | Bootmeny | BIOS |
-|---|---|---|
-| Intel NUC | F10 | F2 |
-| Lenovo ThinkCentre Tiny | F12 | F1 |
-| HP EliteDesk/ProDesk Mini | F9 | F10 |
-| Dell OptiPlex Micro | F12 | F2 |
-| Beelink, Minisforum m.fl. | F7 eller Esc | Del |
+1. Stäng av minidatorn helt. Sätt i USB-minnet (gärna i en USB 3-port, den
+   blå) och nätverkskabeln, och anslut skärm och tangentbord.
+2. Slå på och tryck direkt **F8** upprepade gånger. Bootmenyn visas. Välj
+   USB-minnet, gärna raden som börjar med **UEFI:**.
+   - Fungerar inte F8: prova **Esc** på samma sätt.
+3. Startar Windows ändå? Gå in i BIOS med **F2** (eller **Del**) direkt vid
+   start:
+   - *Boot* → stäng av **Fast Boot**.
+   - *Security* (eller *Boot*) → stäng av **Secure Boot** om USB-minnet inte syns.
+   - *Boot* → sätt USB-minnet som **Boot Option #1**.
+   - *Save & Exit* (F10).
+4. Nödutgång från Windows: *Inställningar → Uppdatering och säkerhet →
+   Återställning → Avancerad start → Starta om nu → Använd en enhet* och välj
+   USB-minnet.
 
 ## 3. Installera Ubuntu Server
 
@@ -81,8 +80,6 @@ Skriptet frågar efter ditt lösenord och jobbar sedan i 5–15 minuter. Det gö
 - installerar **Docker**
 - installerar **Tailscale** – mitt i visas en **länk**: öppna den på laptopen
   och logga in med samma konto som Tailscale på laptopen
-- installerar **CUPS** och lägger till Epson ET-2750 (192.168.50.227)
-- schemalägger en **testsida varje söndag kl 10**
 - installerar **Claude Code** och förbereder **Remote Control** som tjänst
 
 Till sist skriver skriptet ut tre saker du gör själv:
@@ -93,8 +90,6 @@ och starta tjänsten med `sudo systemctl enable --now claude-rc`.
 
 | Vad | Hur |
 |---|---|
-| Skrivaren | `testsida` – en färgtestsida ska komma ut |
-| Schemat | `systemctl list-timers testsida.timer` |
 | Tailscale | på laptopen: `ssh markus@gottskar` (fungerar även från Göteborg) |
 | Claude | claude.ai/code eller Claude-appen: sessionen **Gottskär** syns i listan |
 | Docker | `docker run --rm hello-world` |
@@ -103,10 +98,7 @@ och starta tjänsten med `sudo systemctl enable --now claude-rc`.
 
 - **Laptopen behöver Tailscale**: https://tailscale.com/download/windows,
   logga in med samma konto.
-- **Fast adress för skrivaren**: i ASUS-routern (192.168.50.1) under
-  *LAN → DHCP Server*, lägg till en manuell tilldelning för skrivaren
-  (.227) så att den inte byter adress. Gärna även för minidatorn.
-- **Ändra schemat**: `sudo systemctl edit --full testsida.timer` och ändra
-  raden `OnCalendar=` (t.ex. `Wed,Sun *-*-* 10:00:00` för onsdag och söndag).
+- **Fast adress**: i ASUS-routern (192.168.50.1) under *LAN → DHCP Server*,
+  lägg till en manuell tilldelning för minidatorn så att den inte byter adress.
 - **Se vad Claude gör på datorn**: `tmux attach -t claude` (lämna med Ctrl+B, D).
 - **Skriptet** kan köras om när som helst om något gick fel.
