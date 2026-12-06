@@ -1730,16 +1730,35 @@ function c40GbgToken(){
 function c40DelaNyckel(tok){
   tok=String(tok||'').trim();if(!tok||tok===c40DeladNyckel())return;
   try{localStorage.setItem(C40_NYCKEL_LS,tok);}catch(e){}}
+/* v961: nyckeln via Homey-variabeln (se C40_NYCKEL_VAR). Skriv: bara en nyckel
+   som just fungerat, och bara om variabeln har något annat. */
+async function c40NyckelSkriv(tok){
+  try{if(!tok||tok===_c40VarSkriven||isDemo()||!apiBase())return;
+    var list=await logicList(),nu=null;
+    logicArr(list).forEach(function(x){if(x&&x.name===C40_NYCKEL_VAR)nu=String(x.value||'').trim();});
+    if(nu!==tok)await logicWrite(list,C40_NYCKEL_VAR,tok,'string');
+    _c40VarSkriven=tok;}catch(e){}}
+/* Läs: när skärmen saknar nyckel eller nyckeln nekas. Högst var femte minut. */
+async function c40NyckelLas(){
+  try{if(isDemo()||!apiBase()||Date.now()-_c40VarLast<C40_NYCKEL_LAS_MS)return false;
+    _c40VarLast=Date.now();var v='';
+    logicArr(await logicList()).forEach(function(x){if(x&&x.name===C40_NYCKEL_VAR)v=String(x.value||'').trim();});
+    if(!v||v===c40GbgToken())return false;
+    try{localStorage.setItem(C40_NYCKEL_LS,v);}catch(e){}
+    _c40VarSkriven=v;return true;}catch(e){return false;}}
 async function c40GbgHamta(tvinga){
   if(!c40GbgPa()||isDemo()||_c40GbgHamtar)return;
   if(!tvinga&&_c40Gbg&&Date.now()-_c40GbgAt<C40_GBG_MS)return;
-  var tok=c40GbgToken();if(!tok){_c40GbgFel='ingen nyckel till Markus Homey';return;}
+  var tok=c40GbgToken();
+  /* v961: ingen nyckel, eller den förra nekades – fråga Homey-variabeln. */
+  if(!tok||/svarade 40[13]/.test(_c40GbgFel)){if(await c40NyckelLas())tok=c40GbgToken();}
+  if(!tok){_c40GbgFel='ingen nyckel till Markus Homey';return;}
   _c40GbgHamtar=true;var t=withTimeout(9000);
   try{var r=await fetch('https://'+GBG_HOMEY_ID+'.connect.athom.com/api/manager/devices/device/'+C40_GBG_ID,{headers:{Authorization:'Bearer '+tok},cache:'no-store',signal:t.signal});
     if(!r.ok)throw new Error('svarade '+r.status);
     var d=await r.json();if(!d||!d.capabilitiesObj)throw new Error('ingen C40');
     _c40Gbg=d;_c40GbgAt=Date.now();_c40GbgFel='';
-    c40DelaNyckel(tok);
+    c40DelaNyckel(tok);c40NyckelSkriv(tok);
     try{localStorage.setItem(C40_GBG_LS,JSON.stringify({d:d,at:_c40GbgAt}));}catch(e){}
   }catch(e){_c40GbgFel=(e&&e.name==='AbortError')?'svarar inte':((e&&e.message)||'okänt fel');}
   finally{t.clear();_c40GbgHamtar=false;}}

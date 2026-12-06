@@ -260,6 +260,12 @@ var C40_GBG_ID='3ee5f318-ce98-46f7-abd1-53b8f74e3e34',C40_GBG_GAMMAL=10*60000,C4
    nådde aldrig väggplattan. Nu ligger den i en egen nyckel i SYNC_KEYS (inte
    LAYOUT_KEYS), samma för telefon och platta. */
 var C40_NYCKEL_LS='c40nyckel_v1';
+/* v961: ...men den nådde ändå inte plattorna. Kopian i Homey läses bara när
+   en skärm startar, och telefonen skriver den sällan (och inte alls om en
+   annan skärm äger kopian). Nu ligger nyckeln även i Homey-variabeln
+   C40_NYCKEL_VAR: telefonen skriver den när den hämtat C40, en skärm utan
+   nyckel läser den var femte minut. */
+var C40_NYCKEL_VAR='Dashboard_C40nyckel',C40_NYCKEL_LAS_MS=5*60000,_c40VarLast=0,_c40VarSkriven='';
 /* v946: en bil visas som offline först när den varit det så här länge i följd (bilOffline). */
 var BIL_OFF_VANT_MS=3*60000,_bilOffSedan={};
 var _c40Gbg=null,_c40GbgAt=0,_c40GbgFel='',_c40GbgHamtar=false;
@@ -2699,7 +2705,7 @@ var _beType='dev',_beIcon=null,_beLabel=null,_beDev=null,_beAct=null,_beFlow=nul
 var _beIdx=null;
 
 /* ===== konfiguration (kugghjulet uppe till höger, sedan v675) ===== */
-const APP_VERSION='v960';
+const APP_VERSION='v961';
 const CFG_DEF={paNu:true,wxRubrik:true,wxRubrikPl:false,theme:'auto',scenario:0,glowmul:0.2,glowsharp:0.25,sharpV:2,night:0,nclock:'on',nclockOffset:0,krcOp:0.42,battkwh:24,showspot:true,sync:true,autoreload:true,
   priceGreen:0.20,priceRed:0.80,priceMoms:0,prisPaslag:0,shareLayout:true,
   /* Nollvärdena är de inställningar som visat sig fungera på plattan, inte
