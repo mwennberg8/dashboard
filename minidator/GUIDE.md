@@ -13,7 +13,7 @@ Tid: ungefär en timme, varav det mesta är väntan.
 - Du behöver: ett **USB-minne på minst 4 GB** (det töms), skärm + tangentbord
   till minidatorn under installationen, och helst **nätverkskabel** till routern
   (Wi-Fi går också, men kabel är enklare och stabilare).
-- Hitta på ett användarnamn och lösenord för datorn, t.ex. `markus`.
+- Hitta på ett användarnamn och lösenord för datorn, t.ex. `gottskar`.
 
 ## 1. Gör ett installations-USB (på laptopen)
 
@@ -64,7 +64,7 @@ Tab och Enter:
 
 Logga in på minidatorn med ditt användarnamn och lösenord. Du kan göra det
 direkt på skärmen, eller från laptopen i Gottskär: skriv `hostname -I` på
-minidatorn för att se dess adress, och sedan `ssh markus@192.168.50.xx` i
+minidatorn för att se dess adress, och sedan `ssh gottskar@192.168.50.xx` i
 Windows Terminal. (Namnet `gottskar.local` fungerar först efter skriptet.)
 
 Skriv:
@@ -91,11 +91,15 @@ och starta tjänsten med `sudo systemctl enable --now claude-rc`.
 
 | Vad | Hur |
 |---|---|
-| Tailscale | på laptopen: `ssh markus@gottskar` (fungerar även från Göteborg) |
+| Tailscale | på laptopen: `ssh gottskar@gottskar` (fungerar även från Göteborg) |
 | Claude | claude.ai/code eller Claude-appen: sessionen **Gottskär** syns i listan |
 | Docker | `docker run --rm hello-world` |
 
 ## Bra att veta
+
+- **Ingen adress efter installationen?** Installationsprogrammet kan lämna
+  nätverkskortet utan DHCP. Kör `sudo netplan set ethernets.enp3s0.dhcp4=true`
+  och `sudo reboot`.
 
 - **Laptopen behöver Tailscale**: https://tailscale.com/download/windows,
   logga in med samma konto.
