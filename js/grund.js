@@ -1715,11 +1715,21 @@ function c40GbgPa(){return true;}
 function c40GbgLasSparad(){
   if(_c40Gbg)return;
   try{var o=JSON.parse(localStorage.getItem(C40_GBG_LS)||'null');if(o&&o.d&&o.d.capabilitiesObj){_c40Gbg=o.d;_c40GbgAt=Number(o.at)||0;}}catch(e){}}
+/* v960: ordning: den delade nyckeln (c40nyckel_v1, synkas till alla skärmar),
+   en gammal ur inställningarna (CFG.c40GbgToken, bara den här enhetstypen) och
+   sist Göteborgsdashboardens på den här skärmen. */
+function c40DeladNyckel(){try{return String(localStorage.getItem(C40_NYCKEL_LS)||'').trim();}catch(e){return '';}}
 function c40GbgToken(){
-  var t=String((CFG&&CFG.c40GbgToken)||'').trim();if(t)return t;
+  var t=c40DeladNyckel();if(t)return t;
+  t=String((CFG&&CFG.c40GbgToken)||'').trim();if(t)return t;
   try{var o=JSON.parse(localStorage.getItem('gbgcred_v1')||'{}');
     if(o&&o.token&&String(o.homeyId||'').trim().toLowerCase()===GBG_HOMEY_ID)return String(o.token).trim();}catch(e){}
   return '';}
+/* v960: en nyckel som just fungerat delas med de andra skärmarna (telefonen har
+   Göteborgsdashboardens, väggplattan har ingen). Sparas bara om den ändrats. */
+function c40DelaNyckel(tok){
+  tok=String(tok||'').trim();if(!tok||tok===c40DeladNyckel())return;
+  try{localStorage.setItem(C40_NYCKEL_LS,tok);}catch(e){}}
 async function c40GbgHamta(tvinga){
   if(!c40GbgPa()||isDemo()||_c40GbgHamtar)return;
   if(!tvinga&&_c40Gbg&&Date.now()-_c40GbgAt<C40_GBG_MS)return;
@@ -1729,6 +1739,7 @@ async function c40GbgHamta(tvinga){
     if(!r.ok)throw new Error('svarade '+r.status);
     var d=await r.json();if(!d||!d.capabilitiesObj)throw new Error('ingen C40');
     _c40Gbg=d;_c40GbgAt=Date.now();_c40GbgFel='';
+    c40DelaNyckel(tok);
     try{localStorage.setItem(C40_GBG_LS,JSON.stringify({d:d,at:_c40GbgAt}));}catch(e){}
   }catch(e){_c40GbgFel=(e&&e.name==='AbortError')?'svarar inte':((e&&e.message)||'okänt fel');}
   finally{t.clear();_c40GbgHamtar=false;}}
