@@ -824,11 +824,13 @@ function husTempRita(el){
   try{husTempPlats(el);}catch(e){}
   if(!pa)return;
   HUS_TEMP.forEach(function(p,i){
-    var e=t.et[i],v=husTempVarde(p),x=p.extra?husTempVarde(p.extra):null;
+    var e=t.et[i],v=husTempVarde(p),x=p.extra?husTempVarde(p.extra):null,x2=p.extra2?husTempVarde(p.extra2):null;
     if(v==null&&x==null){e.hidden=true;return;}
     e.hidden=false;
     var h='<span class="tn">'+esc(p.namn)+'</span><span class="tv '+husTempKlass(v)+'">'+husTempText(v)+'</span>'
-      +(x!=null?'<span class="tx '+husTempKlass(x)+'">'+esc(p.extra.namn)+' '+husTempText(x)+'</span>':'');
+      +(x!=null?'<span class="tx '+husTempKlass(x)+'">'+esc(p.extra.namn)+' '+husTempText(x)+'</span>':'')
+      /* v958: en tredje rad, t.ex. poolens inställda temperatur. Ingen färg – det är ett mål, inte en mätning. */
+      +(x2!=null?'<span class="tx bor">'+esc(p.extra2.namn)+' '+husTempText(x2)+'</span>':'');
     if(e._h!==h){e.innerHTML=h;e._h=h;}
   });
 }

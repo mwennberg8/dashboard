@@ -811,6 +811,7 @@ function zkPopHTML(k){
     h+=dRow('Poolvattnet',pv==null?'–':num(pv,1)+' °C');
     h+=poolDygnRader();
     h+=dRow('Poolvärme',pvarm?'<span style="color:var(--warm);font-weight:850">på – värmer</span>':'av');
+    h+=poolBorHTML();   /* v958: poolens börvärde i bergvärmepumpen */
     if(rt!=null)h+=dRow('Trend',(rt>=0?'+':'')+num(rt,1)+' °/h');
     if(rt!=null&&rt>=0.05&&pv!=null){var nd=Math.floor(pv)+1,hr=(nd-pv)/rt;
       if(hr>0&&hr<24)h+=dRow('Når '+nd+'°','ca '+hhmm(new Date(Date.now()+hr*3600000)));}
@@ -849,6 +850,67 @@ function zkPopHTML(k){
   /* Poolknapparna ur knappavsnittet, som i Pool-popupen. */
   if(Z.ser.p&&CFG&&CFG.paNu){try{h+=popKnappar('pool');}catch(e){}}
   return h;}
+/* v958: POOLENS BÖRVÄRDE i bergvärmepumpen (IVT-appen skriver det via Boschs
+   moln; pumpen tar emot det inom ungefär en minut). Samma reglage som AC:ns
+   temperatur: − / fält / + och OK. Inget skickas förrän man trycker OK. */
+function poolBorObj(){var d=DATA[DEV.bvp];return (d&&d.capabilitiesObj&&d.capabilitiesObj['target_temperature.pool'])||null;}
+function poolBorVarde(){var o=poolBorObj();return (o&&typeof o.value==='number')?o.value:null;}
+function poolBorGr(){var o=poolBorObj();
+  return {v:poolBorVarde(),st:(o&&o.step)||0.5,mn:(o&&o.min!=null)?o.min:10,mx:(o&&o.max!=null)?o.max:45};}
+function poolBorKlamp(v,g){return Math.max(g.mn,Math.min(g.mx,Math.round(v/g.st)*g.st));}
+function poolBorText(v){return Number.isInteger(v)?String(v):num(v,1);}
+function poolBorRad(g,andrat){
+  if(_poolBorSkickar)return 'Skickar till Homey…';
+  if(_poolBorFel)return 'Gick inte: '+_poolBorFel;
+  return andrat?'Nu '+(g.v==null?'–':poolBorText(g.v))+' \u00b0C \u2013 skickas när du trycker OK':'Pumpen tar emot ett nytt värde inom ungefär en minut';}
+function poolBorHTML(){
+  if(!poolBorObj())return '';
+  var g=poolBorGr(),u=(_poolBorUtkast!=null)?_poolBorUtkast:g.v,andrat=(_poolBorUtkast!=null&&_poolBorUtkast!==g.v);
+  return '<div class="dsec">Poolens börvärde</div>'
+    +'<div class="brv-temp">'
+    +'<button class="brv-step" id="pb-minus"'+((u!=null&&u<=g.mn)?' disabled':'')+' onclick="poolBorSteg(-1)">\u2212</button>'
+    +'<label class="brv-falt"><input id="pb-in" type="text" inputmode="decimal" maxlength="4" autocomplete="off"'
+    +' value="'+(u==null?'':esc(String(u)))+'" oninput="poolBorIn(this)"'
+    +' onkeydown="if(event.key===\'Enter\'){event.preventDefault();poolBorOk();}"'
+    +' aria-label="Poolens börvärde"><span>\u00b0C</span></label>'
+    +'<button class="brv-step" id="pb-plus"'+((u!=null&&u>=g.mx)?' disabled':'')+' onclick="poolBorSteg(1)">+</button>'
+    +'<button class="brv-ok'+(andrat?' on':'')+'" id="pb-ok"'+((!andrat||_poolBorSkickar)?' disabled':'')+' onclick="poolBorOk()">OK</button></div>'
+    +'<div class="brv-utkast" id="pb-utkast">'+esc(poolBorRad(g,andrat))+'</div>';}
+function poolBorVisa(){
+  var g=poolBorGr(),u=(_poolBorUtkast!=null)?_poolBorUtkast:g.v,andrat=(_poolBorUtkast!=null&&_poolBorUtkast!==g.v);
+  var f=$('pb-in'),ok=$('pb-ok'),mi=$('pb-minus'),pl=$('pb-plus'),ut=$('pb-utkast');
+  if(f&&document.activeElement!==f)f.value=(u==null?'':String(u));
+  if(ok){ok.disabled=!andrat||_poolBorSkickar;ok.classList.toggle('on',andrat);}
+  if(mi)mi.disabled=(u!=null&&u<=g.mn);
+  if(pl)pl.disabled=(u!=null&&u>=g.mx);
+  if(ut)ut.textContent=poolBorRad(g,andrat);}
+function poolBorSteg(d){
+  var g=poolBorGr(),u=(_poolBorUtkast!=null)?_poolBorUtkast:(g.v!=null?g.v:27);
+  _poolBorFel=null;_poolBorUtkast=poolBorKlamp(Math.round((u+d*g.st)*10)/10,g);
+  var f=$('pb-in');if(f)f.value=String(_poolBorUtkast);
+  poolBorVisa();}
+/* Fältet: kommatecken som decimaltecken. Halvskrivet eller utanför gränserna
+   går inte att skicka – inget klipps tyst. */
+function poolBorIn(el){
+  var t=String(el&&el.value||'').replace(',','.').trim(),g=poolBorGr(),x=Number(t),ok=$('pb-ok');
+  if(!/^\d{1,2}(\.\d)?$/.test(t)||x<g.mn||x>g.mx){if(ok){ok.disabled=true;ok.classList.remove('on');}return;}
+  _poolBorFel=null;_poolBorUtkast=x;poolBorVisa();}
+function poolBorOk(){
+  var f=$('pb-in'),g=poolBorGr();
+  if(f){var t=String(f.value||'').replace(',','.').trim(),x=Number(t);
+    if(!/^\d{1,2}(\.\d)?$/.test(t)||x<g.mn||x>g.mx)return Promise.resolve();
+    _poolBorUtkast=x;}
+  if(_poolBorUtkast==null||_poolBorUtkast===g.v||_poolBorSkickar)return Promise.resolve();
+  var v=poolBorKlamp(_poolBorUtkast,g);
+  try{if(f&&f.blur)f.blur();}catch(e){}
+  _poolBorSkickar=true;_poolBorFel=null;rumPopupUppdatera();
+  var p=isDemo()?Promise.resolve(true):homeyPut(DEV.bvp,'target_temperature.pool',v);
+  return p.then(function(){
+    rSpegla(DEV.bvp,'target_temperature.pool',v);_poolBorUtkast=null;
+    try{rumToast('Poolen ställd på '+poolBorText(v)+' \u00b0C');}catch(e){}
+    try{husRita();}catch(e){}
+  },function(e){_poolBorFel=(e&&e.message)||'Homey svarade inte';})
+  .then(function(){_poolBorSkickar=false;rumPopupUppdatera();});}
 /* v740: poolens dygn och vecka – ur Pool-popupen, så att Poolrum-popupen
    visar exakt samma rader. */
 function poolDygnRader(){
