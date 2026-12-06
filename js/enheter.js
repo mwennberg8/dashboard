@@ -278,7 +278,6 @@ function brvPopHTML(){
   var B=brvState();
   /* v876: tillbaka till rummets popup, där AC-kortet ligger. */
   var h='<button class="ac-tbk" onclick="openDetail(\''+(A.zk||'breveden')+'\')">'+icon('arrow-left')+'<span>'+esc(A.namn||'Rummet')+'</span></button>';
-  h+=ptsLineSVG(histV(A.hist||'t_breveden','brv-graf'),'violet','°C','brv-graf',HIST_H,A.namn||'AC');
 
   h+='<div class="dsec">Snabbval'
     +infoBlock('brvsnabb',(A.skript?'<b>Auto</b> startar enheten i dess eget auto-läge '
