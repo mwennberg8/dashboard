@@ -63,8 +63,9 @@ Tab och Enter:
 ## 4. Kör installationsskriptet
 
 Logga in på minidatorn med ditt användarnamn och lösenord. Du kan göra det
-direkt på skärmen, eller från laptopen i Gottskär med
-`ssh markus@gottskar.local` i Windows Terminal.
+direkt på skärmen, eller från laptopen i Gottskär: skriv `hostname -I` på
+minidatorn för att se dess adress, och sedan `ssh markus@192.168.50.xx` i
+Windows Terminal. (Namnet `gottskar.local` fungerar först efter skriptet.)
 
 Skriv:
 
