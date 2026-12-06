@@ -697,6 +697,7 @@ function husRita(){
     if(bnat)bnat.src='bild/hus-'+bn+'-natt.webp';if(bdag)bdag.src='bild/hus-'+bn+'.webp';el._bild=bn;
     try{husLappBild();}catch(e){}}
   try{husLjusRita(el);}catch(e){}
+  try{husTempRita(el);}catch(e){}   /* v953: temperaturlagret */
   var v=husVarden();
   /* Solen: vänster tak → nedre mitten → övre mitten → höger tak → elcentralen. */
   var s=Math.max(0,v.sol||0),batt=v.batt||0;
@@ -751,4 +752,85 @@ function husRita(){
   husFyllLiten(el._falt.bil,'bil',laddar?v.bil:0,'',null);
   el._falt.bil.title=v.bilNamn+(laddar?' laddar':' inkopplad')+(v.bilSoc!=null?' · '+Math.round(v.bilSoc)+' %':'');
   el._falt.bil.hidden=!(laddar||v.inkopplad);
+}
+
+/* v953: TEMPERATURLAGRET. Termometerknappen (HUS_TEMP_KNAPP) tänder och släcker
+   etiketterna med temperaturen i rummen, husen och utrymmena (HUS_TEMP i
+   start.js). Valet sparas i CFG.husTemp. */
+function husTempPa(){return !!(typeof CFG!=='undefined'&&CFG&&CFG.husTemp);}
+/* Medel av givarnas temperatur. enh = DEV-nycklar (eller id), annars givarna i
+   zonen: sensorer, termostater, värmepumpar och AC – inte laddboxen eller annat
+   som mäter sin egen temperatur. */
+function husTempVarde(p){
+  if(!p)return null;
+  var medel=function(xs){xs=xs.filter(function(v){return v!=null&&isFinite(v);});
+    return xs.length?xs.reduce(function(s,v){return s+(+v);},0)/xs.length:null;};
+  var v=null;
+  if(p.enh)v=medel(p.enh.map(function(k){var id=(DEV&&DEV[k])||k;try{return cap(id,p.kap||'measure_temperature');}catch(e){return null;}}));
+  if(v==null&&p.zon){
+    var KLASS={sensor:1,thermostat:1,heatpump:1,airconditioning:1,heater:1};
+    try{v=medel(rDevsIZon(p.zon).filter(function(d){return KLASS[d.class];}).map(function(d){return capOf(d,'measure_temperature');}));}catch(e){}
+  }
+  if(v==null&&p.demo!=null)try{if(isDemo())v=p.demo;}catch(e){}   /* v956: batteriet i demon */
+  return v;
+}
+function husTempText(v){return v==null?'–':num(v,1)+'°';}
+/* Färgen efter temperaturen: kallt blått, svalt ljusblått, lagom neutralt,
+   varmt orange, hett rött. */
+function husTempKlass(v){if(v==null)return '';return v<10?'kall':v<18?'sval':v<24?'':v<28?'varm':'het';}
+function husTempBygg(el){
+  if(el._temp)return;
+  var karta=$('hus-karta');if(!karta||typeof HUS_TEMP==='undefined')return;
+  var k=HUS_TEMP_KNAPP,b=document.createElement('button');
+  b.type='button';b.className='hus-tempknapp';b.id='hus-tempknapp';
+  b.style.left=(k.x/1040*100)+'%';b.style.top=(k.y/1120*100)+'%';
+  b.style.width=(k.s/1040*100)+'%';b.style.height=(k.s/1120*100)+'%';
+  b.setAttribute('aria-label','Visa temperaturerna');b.title='Temperaturer';
+  b.innerHTML=icon('thermometer-simple');
+  b.setAttribute('onclick','husTempVaxla()');
+  var lag=document.createElement('div');lag.className='hus-temp';lag.id='hus-temp';lag.setAttribute('aria-live','polite');
+  var et={};
+  HUS_TEMP.forEach(function(p,i){
+    var e=document.createElement('span');e.className='hus-tet';
+    e.style.left=(p.x/1040*100)+'%';e.style.top=(p.y/1120*100)+'%';
+    lag.appendChild(e);et[i]=e;});
+  karta.appendChild(lag);karta.appendChild(b);
+  el._temp={knapp:b,lag:lag,et:et};
+}
+/* v957: knappen står strax ovanför elrutan, vilken av elrutans varianter som
+   än används. Elrutans höjd följer texten, så överkanten mäts i stället för
+   att räknas från HUS_FALT. */
+function husTempPlats(el){
+  var t=el._temp,k=HUS_TEMP_KNAPP,karta=$('hus-karta'),ruta=el._falt&&el._falt.el;
+  if(!t||!karta)return;
+  var H=karta.clientHeight,top=k.y/1120*100;
+  if(ruta&&H&&ruta.offsetHeight){
+    var ov=ruta.offsetTop/H*1120;
+    top=Math.max(0,ov-k.luft-k.s)/1120*100;}
+  var v=top.toFixed(2)+'%';if(t.knapp.style.top!==v)t.knapp.style.top=v;
+}
+function husTempVaxla(){
+  CFG.husTemp=!husTempPa();
+  try{saveCfg();}catch(e){}
+  var el=$('huspanel');if(el)try{husTempRita(el);}catch(e){}
+}
+function husTempRita(el){
+  husTempBygg(el);
+  var t=el._temp;if(!t)return;
+  var pa=husTempPa();
+  t.knapp.classList.toggle('pa',pa);t.knapp.setAttribute('aria-pressed',pa?'true':'false');
+  t.knapp.setAttribute('aria-label',pa?'Dölj temperaturerna':'Visa temperaturerna');
+  t.lag.classList.toggle('pa',pa);
+  try{husTempPlats(el);}catch(e){}
+  if(!pa)return;
+  HUS_TEMP.forEach(function(p,i){
+    var e=t.et[i],v=husTempVarde(p),x=p.extra?husTempVarde(p.extra):null,x2=p.extra2?husTempVarde(p.extra2):null;
+    if(v==null&&x==null){e.hidden=true;return;}
+    e.hidden=false;
+    var h='<span class="tn">'+esc(p.namn)+'</span><span class="tv '+husTempKlass(v)+'">'+husTempText(v)+'</span>'
+      +(x!=null?'<span class="tx '+husTempKlass(x)+'">'+esc(p.extra.namn)+' '+husTempText(x)+'</span>':'')
+      /* v958: en tredje rad, t.ex. poolens inställda temperatur. Ingen färg – det är ett mål, inte en mätning. */
+      +(x2!=null?'<span class="tx bor">'+esc(p.extra2.namn)+' '+husTempText(x2)+'</span>':'');
+    if(e._h!==h){e.innerHTML=h;e._h=h;}
+  });
 }

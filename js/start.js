@@ -186,7 +186,12 @@ const DEV={tibber:'291ba3e3-c5e2-4542-bad8-a67a5ecc8611',solar:'b47e45d7-9485-4e
   laddbox:'760b8980-64e5-4321-a03c-8f15cf7864bc',
   vard:'1a3527b2-8e53-4551-9d36-f92793f2256a',uterum:'824908de-f6ef-408c-9228-8107511938f6',
   poolrum:'261bb3cf-1d26-4aba-8f36-f5858b40cc20',kallare:'cca5669a-e0d0-4d34-ad92-dbccb16abad2',
-  snickarboa:'ec4c2247-6ce7-4c32-a7d2-959a246faabf',attefall:'26fb1e7c-ffaf-4892-b5c5-dc53cf7eaa0e'};
+  snickarboa:'ec4c2247-6ce7-4c32-a7d2-959a246faabf',attefall:'26fb1e7c-ffaf-4892-b5c5-dc53cf7eaa0e',
+  /* v958: bergvärmepumpen (egen app se.markus.ivt). target_temperature.pool är
+     poolens börvärde, som appen skriver via Boschs moln. */
+  bvp:'6a68ad7b-eb54-4d18-8378-60595bc6ae14'};
+/* v958: poolens börvärde i Poolrum-popupen – utkastet tills man trycker OK. */
+var _poolBorUtkast=null,_poolBorSkickar=false,_poolBorFel=null;
 
 /* ===== RUMSRUTOR: UTERUM OCH SNICKARBOA (v736) =====
    Rutor att välja i katalogen (gruppen Hus). Rutan visar temperaturen; under
@@ -1659,7 +1664,7 @@ const HIST7_VILL={
   house:  [function(){return DEV.consume;}, ['husskarv']],   /* v722: se husSkarva */
   battpow:[function(){return BATT_MB;}, ['netto']],          /* v701: Modbus, laddning − urladdning */
   battpct:[function(){return BATT_HB;}, ['measure_battery']],   /* v720: Husbatteri, se battHbMotsager */
-  grid:   [function(){return DEV.pulse;}, ['measure_power']]    /* v949: elnätsimport i spotprisgrafen, igår */
+  grid:   [function(){return DEV.pulse;}, ['energy_power','measure_power']]    /* v949: elnätsimport i spotprisgrafen, igår. v952: energy_power först – Pulse measure_power-logg är bara null (uppmätt 2026-12-05) */
 };
 
 let _dlgIdle=null;
@@ -2687,7 +2692,7 @@ var _beType='dev',_beIcon=null,_beLabel=null,_beDev=null,_beAct=null,_beFlow=nul
 var _beIdx=null;
 
 /* ===== konfiguration (kugghjulet uppe till höger, sedan v675) ===== */
-const APP_VERSION='v951';
+const APP_VERSION='v958';
 const CFG_DEF={paNu:true,wxRubrik:true,wxRubrikPl:false,theme:'auto',scenario:0,glowmul:0.2,glowsharp:0.25,sharpV:2,night:0,nclock:'on',nclockOffset:0,krcOp:0.42,battkwh:24,showspot:true,sync:true,autoreload:true,
   priceGreen:0.20,priceRed:0.80,priceMoms:0,prisPaslag:0,shareLayout:true,
   /* Nollvärdena är de inställningar som visat sig fungera på plattan, inte
@@ -2837,6 +2842,7 @@ const DEMO={
 "578f6f73-02ed-4d7b-8bcf-0b1dc53dcf9c":{name:"Lavalampa",class:"socket",zone:"9eb2975d-49ea-4033-8db0-105a3e982117",capabilitiesObj:{"onoff":{value:false}}},
 "5ba55d2a-80dd-47ab-b306-8ff10f83ba81":{name:"F\u00f6nster sovrum",class:"light",zone:"ddc3cdaa-8172-4c4a-97c9-22d8ec462972",capabilitiesObj:{"onoff":{value:false}}},
 "5c3c117f-b1f3-4db7-a613-5b1a858d77ca":{name:"Fotolampa",class:"light",zone:"9eb2975d-49ea-4033-8db0-105a3e982117",capabilitiesObj:{"onoff":{value:false},"dim":{value:0}}},
+"6a68ad7b-eb54-4d18-8378-60595bc6ae14":{name:"Bergv\u00e4rmepump",class:"heatpump",zone:"37782dac-6d40-40a2-a0a4-17a0dd05003a",capabilitiesObj:{"measure_power":{value:2768},"measure_temperature.pool":{value:27.7},"target_temperature.pool":{value:27,min:10,max:45,step:0.5}}},
 "6077f9b6-904e-4c3e-93c0-a742bb1bf348":{name:"Verkstad Belysning",class:"light",zone:"5a349f9e-a371-44ec-bb9a-fbb8c555f9a3",capabilitiesObj:{"onoff":{value:false},"dim":{value:1}}},
 "6f302023-abc1-416e-9f86-ffc499cf6e1b":{name:"Vitrin",class:"light",zone:"2ab5a003-0120-4c01-80f2-a237dcf4ba14",capabilitiesObj:{"onoff":{value:false}}},
 "7341ddc1-905c-49a7-a1a1-3355c110cca4":{name:"F\u00f6nster 3",class:"light",zone:"9eb2975d-49ea-4033-8db0-105a3e982117",capabilitiesObj:{"onoff":{value:false}}},
@@ -3401,6 +3407,34 @@ var HUS_GLASTAK=[
      uterummets, men bara utanför taken (mask) och bara när dess lampor lyser. */
   /* styrka: en lampa i ett rum av glas lyser ut mer än dimningen säger. */
   {rum:'Kök',lampor:['Kök/Tak','Kök/Burspråk','Kök/Bardisk'],tak:[],sken:[420,424,96,64],mask:true,styrka:1.8}   /* v930: följer taket 4 in */
+];
+/* v953: TEMPERATURERNA I HUSBILDEN. Termometerknappen uppe till höger tänder
+   och släcker lagret (CFG.husTemp, sparas). Varje plats: x, y = etikettens
+   mitt i bildens mått. enh = givarna (DEV-nycklar), medel om flera; saknas
+   värde används medel av givarna i zonen (zon). Platser utan något värde
+   visas inte – sätts en givare i t.ex. kontoret dyker etiketten upp av sig
+   själv. extra = en andra rad (poolvattnet), extra2 en
+   tredje (v958: poolens inställda temperatur). Etiketterna tar inga tryck –
+   trycken går igenom till rummen under. */
+/* v957: knappen nere till höger, strax ovanför elrutan (husTempPlats räknar ut
+   höjden efter elrutans verkliga överkant – den växer med texten på telefonen).
+   y gäller bara om elrutan inte finns. */
+var HUS_TEMP_KNAPP={x:946,y:880,s:72,luft:16};
+var HUS_TEMP=[
+  {namn:'Kök',x:338,y:492,zon:'2ab5a003-0120-4c01-80f2-a237dcf4ba14'},   /* v955: rakt ovanför vardagsrummet, i rad med hall och källare */
+  {namn:'Källare',x:628,y:492,enh:['kallare']},   /* v955: i linje med hallen */
+  {namn:'Hall',x:497,y:492,zon:'478cfd92-6475-4214-80d9-27125e39863a'},   /* v955: mitt för entrétrappan */
+  {namn:'Lekrum',x:640,y:560,zon:'b044ba53-b4f4-4a2c-b139-6ef1ab37ac64'},
+  {namn:'Vardagsrum',x:338,y:655,enh:['vard'],zon:'9eb2975d-49ea-4033-8db0-105a3e982117'},
+  {namn:'Kontor',x:600,y:690,zon:'1815c884-af06-4d53-a2c1-6f4c77e9eb4e'},
+  {namn:'Poolrum',x:800,y:640,enh:['poolrum'],zon:'3efd5258-2221-49c2-aa98-e22e8ac8425d',extra:{namn:'pool',enh:['pooltemp']},
+    extra2:{namn:'inställd',enh:['bvp'],kap:'target_temperature.pool'}},   /* v958: poolens börvärde i bergvärmepumpen */
+  {namn:'Uterum',x:322,y:800,enh:['uterum'],zon:'5a349f9e-a371-44ec-bb9a-fbb8c555f9a3'},
+  {namn:'Snickarboa',x:108,y:432,enh:['snickarboa'],zon:'3f7e329d-97d7-4be5-83e3-94cc439b2f78'},
+  {namn:'Breveden',x:760,y:205,enh:['attefall'],zon:'04a44634-aa34-41ed-87c0-d1ab5ce4bedd'},
+  /* v956: husbatteriets temperatur (SolarEdge Modbus), till höger om batteriet (v957). kap = annan
+     capability än measure_temperature. Demon har ingen Modbus-enhet: 12,5° som i batterigrafen. */
+  {namn:'Batteri',x:972,y:548,enh:[BATT_MODBUS],kap:'measure_temperature.battery',demo:12.5}
 ];
 /* Väggplattan: orörd en minut → upp till toppen igen (husViloKoll). Varje
    beröring, tangent eller skrollning med fingret räknas som aktivitet. */
