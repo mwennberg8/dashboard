@@ -4341,12 +4341,16 @@ body.vaggplatta .hus-flod{animation:none!important}
 .zk-lab{display:flex;flex-direction:column;padding-bottom:5px;min-width:0;font-size:13px;color:var(--dim);line-height:1.38;font-weight:560}
 .zk-lab b{color:var(--ink);font-size:14.5px;font-weight:760}
 .zk-trend{font-weight:760}.zk-trend.upp{color:var(--warm)}.zk-trend.ner{color:var(--blue)}
-.zk-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
-.zk-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:999px;font-size:12.5px;font-weight:680;
-  background:color-mix(in srgb,var(--ink) 7%,transparent);color:var(--dim);white-space:nowrap}
-.zk-chip i{width:7px;height:7px;border-radius:50%;background:var(--c,var(--faint));flex:none}
-.zk-chip.pa{background:color-mix(in srgb,var(--c) 20%,transparent);color:var(--ink)}
-.zk-chip.pa i{box-shadow:0 0 6px var(--c)}
+.zk-chips{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);margin-top:16px;border-radius:14px;overflow:hidden;
+  background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.zk-chip{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:9px 12px;min-width:0}
+.zk-chip+.zk-chip{box-shadow:inset 1px 0 0 var(--line)}
+.zk-chip small{display:flex;align-items:center;gap:5px;max-width:100%;font-size:11px;font-weight:620;line-height:1.3;color:var(--faint);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.zk-chip small::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:var(--c,var(--faint))}
+.zk-chip b{max-width:100%;font-size:14px;font-weight:760;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.zk-chip.pa{background:color-mix(in srgb,var(--c) 16%,transparent)}
+.zk-chip.pa small::before{box-shadow:0 0 6px var(--c)}
 #dlg.zkpop .zk-varnlista{margin:12px 0 0}
 #dlg.zkpop .zk-varnrad{border-radius:13px}
 /* Rubrikerna: vanlig fet text i stället för små grå versaler med streck under. */

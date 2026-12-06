@@ -883,7 +883,9 @@ function zkTempOrd(Z,t){var g=Z.gr;if(t==null||!isFinite(t))return '';
   if(t>=g.tHogLarm)return 'Mycket varmt';if(t>=g.tHogVarn)return 'Varmt';
   if(t<=g.tLagLarm){var x=g.tLagLarmTxt||'frostrisk';return x.charAt(0).toUpperCase()+x.slice(1);}
   if(t<=g.tLagVarn)return 'Kallt';return 'Lagom';}
-function zkChip(txt,farg,pa){return '<span class="zk-chip'+(pa?' pa':'')+'" style="--c:var(--'+farg+')"><i></i>'+txt+'</span>';}
+/* v962: ett fält i den jämna raden under huvudvärdet – liten rubrik med
+   färgprick över värdet. Fälten delar raden lika och bryts aldrig. */
+function zkChip(lab,val,farg,pa){return '<span class="zk-chip'+(pa?' pa':'')+'" style="--c:var(--'+farg+')"><small>'+lab+'</small><b>'+val+'</b></span>';}
 /* v959: HUVUDVÄRDET överst i rumspopupen. Poolrummet visar vattnet, övriga
    rummets temperatur. Brickorna: tända lampor, AC:n, poolvärmen, fukten och
    det som inte redan står bredvid siffran. */
@@ -896,10 +898,10 @@ function zkHjalte(k,v){
     if(bv!=null)sub.push('Börvärde '+poolBorText(bv)+' °');
     if(rt!=null&&Math.abs(rt)>=0.05)sub.push('<span class="zk-trend '+(rt>=0?'upp':'ner')+'">'+(rt>=0?'▲ +':'▼ −')+num(Math.abs(rt),1)+' °/h</span>');
     var ph=cap(DEV.poolheat,'onoff'),pvarm=(ph==='on'||ph===true);
-    chips.push(zkChip(pvarm?'Poolvärme på':'Poolvärme av','warm',pvarm));
-    if(v.t!=null)chips.push(zkChip('Rummet '+num(v.t,1)+'°'+(v.h!=null?' · '+Math.round(v.h)+' %':''),'ok'));
+    chips.push(zkChip('Poolvärme',pvarm?'på':'av','warm',pvarm));
+    if(v.t!=null)chips.push(zkChip('Rummet',num(v.t,1)+'°'+(v.h!=null?' · '+Math.round(v.h)+' %':''),'ok'));
     var hav=(typeof FEED!=='undefined')?FEED.sea:null;
-    if(hav!=null)chips.push(zkChip('Havet '+num(hav,1)+'°','cyan'));
+    if(hav!=null)chips.push(zkChip('Havet',num(hav,1)+'°','cyan'));
   }else{
     big=v.t;lab=zkTempOrd(Z,v.t);
     var luft=(v.c!=null)?sensorOmdome('measure_co2',v.c):'';
@@ -910,17 +912,14 @@ function zkHjalte(k,v){
       var dd=histTodayDelta(Z.ser.t);
       if(dd&&dd.n>=3&&dd.min!=null)sub.push('Lägst '+num(dd.min,1)+' · högst '+num(dd.max,1)+' idag');
       else if(v.h!=null)sub.push('Luftfuktighet '+Math.round(v.h)+' %');}
-    if(Z.ser.m){var mv=Z.nu.m();if(mv!=null)chips.push(zkChip('Medel inne '+num(mv,1)+'°','ok'));}
+    if(Z.ser.m){var mv=Z.nu.m();if(mv!=null)chips.push(zkChip('Medel inne',num(mv,1)+'°','ok'));}
   }
-  if(lt)chips.unshift(zkChip(lt===1?'1 lampa tänd':lt+' lampor tända','gold',true));
-  if(typeof AC_ENH!=='undefined')Object.keys(AC_ENH).forEach(function(id){var A=AC_ENH[id],d=DATA&&DATA[id];
-    if(!d||A.zk!==k||zkDold(id))return;
-    var on=capOf(d,'onoff')===true,md=capOf(d,A.lage),t=capOf(d,'target_temperature');
-    if(on&&md!=='off')chips.push(zkChip('AC '+esc((acModeSv(md,true)||'på').toLowerCase())+(t!=null&&isFinite(t)?' '+num(t,0)+'°':''),'blue',false));});
+  if(lt)chips.unshift(zkChip('Lampor',lt+' tända','gold',true));
+  /* v962: AC:n står inte här – den har sin egen breda knapp under grafen. */
   var tal=(big==null||!isFinite(big))?'–':num(big,1);
   return '<div class="zk-hero"><div class="zk-big"><div class="zk-t">'+tal+(tal==='–'?'':'<sup>°</sup>')+'</div>'
     +'<div class="zk-lab"><b>'+esc(lab||'')+'</b>'+(sub.length?'<span>'+sub.join(' · ')+'</span>':'')+'</div></div>'
-    +(chips.length?'<div class="zk-chips">'+chips.join('')+'</div>':'')+'</div>';}
+    +(chips.length?'<div class="zk-chips">'+chips.slice(0,3).join('')+'</div>':'')+'</div>';}
 /* v958: POOLENS BÖRVÄRDE i bergvärmepumpen (IVT-appen skriver det via Boschs
    moln; pumpen tar emot det inom ungefär en minut). Samma reglage som AC:ns
    temperatur: − / fält / + och OK. Inget skickas förrän man trycker OK. */
