@@ -931,16 +931,14 @@ function buildCostPopup(){
     var hero=popHero({tal:pr==null?null:num(pr,2),enhet:'kr',lab:'per kWh just nu',sub:esc(niv?niv.charAt(0).toUpperCase()+niv.slice(1):''),
       falt:[['Lägst'+(pdOff?(pdOff<0?' igår':' imorgon'):''),ore(mm.lo),'ok'],['Högst',ore(mm.hi),'hot'],
         pdOff?['Snitt',ore(mm.snitt),'warm']:['Hittills',num(cap(DEV.pulse,'accumulatedCost'),2)+' kr','warm']]});
-    var body=popStil('warm')+hero+'<div class="dsec">Timpris'
-      +infoBlock('pris','Kurvans form kommer från Tibbers timpriser. Nivån är omräknad mot elprislägst och elprishögst, så grafen och raderna nedan visar samma skala. Skalan börjar på 0 kr och är densamma för igår, idag och imorgon, så att dagarna går att jämföra. Färgen visar priset mot vad som brukar vara lågt och högt: grönt vid den billigaste tiondelen av de senaste 14 dygnen, rött vid den dyraste tiondelen. En dag som ligger högt hela dagen blir alltså orange eller röd rakt igenom.'
-        +(_prisKal?'':' Just nu saknas facitvärdena, så Tibbers tal visas orörda.'))+'</div>'
-      +tog+popKort('<div class="pgraph">'+dayPriceGraphSVG(pdOff)+'</div>')
+    var body=popStil('warm')+hero+tog+popKort('<div class="pgraph">'+dayPriceGraphSVG(pdOff)+'</div>'
       /* v901: en riktig knapp – v900:s textrad bland kurvförklaringarna syntes inte.
          v922: med Auto på syns planen alltid – knappen behövs bara när den är av.
          v963: bara "Visa planen" – inget provlägesmärke. */
       +(battAutoPa()?'':'<button type="button" class="bp-knapp'+(_pgVisaPlan?' on':'')+'" onclick="pgLagerTog(\'plan\')"><i class="pg-bp-i"></i>'
         +(_pgVisaPlan?'Dölj planen':'Visa planen')+'</button>')
-      +(function(){if(!pgPlanSyns())return '';try{return pdOff===-1?battPlanIgarHTML():battPlanHTML();}catch(e){return '<div class="bp"><div class="bp-txt">Batteriplanen kunde inte visas: '+esc((e&&e.message)||'okänt fel')+'</div></div>';}})()   /* v896–v898 */
+      /* v964: batteriplanen i samma kort som grafen. */
+      +(function(){if(!pgPlanSyns())return '';try{return pdOff===-1?battPlanIgarHTML():battPlanHTML();}catch(e){return '<div class="bp"><div class="bp-txt">Batteriplanen kunde inte visas: '+esc((e&&e.message)||'okänt fel')+'</div></div>';}})())   /* v896–v898 */
 
       +dSec('Senaste dagarna')+popKort(dayBarsHTML('cost','kr per dag','warm'));
   return body;
@@ -976,9 +974,10 @@ function openDetailKarna(which){
         sub:(perf!=null?'Prestanda '+perf+' % av möjligt':'')+(theo>=400?(perf!=null?' · ':'')+'möjligt ~'+W(theo):''),
         falt:[['Idag',num(cap(DEV.solar,'meter_power.day'),1)+' kWh','gold'],['Månad',num(cap(DEV.solar,'meter_power.month'),0)+' kWh','gold'],['I år',num(cap(DEV.solar,'meter_power.year'),0)+' kWh','gold']]})
       +'<div id="prog-sec">'+progAvsnitt()+'</div>'
-      +'<div id="sol-graf">'+solProdAvsnitt()+'</div>'
       +dSec('Senaste dagarna')+popKort(dayBarsHTML('sol','kWh sol','sun'));
-    _grafOmRita=function(){var g=$('sol-graf');if(g)g.innerHTML=solProdAvsnitt();};
+    /* v964: ett val i periodväljaren (grafSattTim) byter grafen till produktion för perioden. */
+    _solPeriod=false;
+    _grafOmRita=function(){var g=$('prog-sec');if(g)g.innerHTML=progAvsnitt();};
     /* RITA OM DELEN, inte hela rutan. Förut anropades openDetail('sun') härifrån,
        som körde samma rad igen — och eftersom progHamta() svarar direkt ur cachen
        löstes löftet omedelbart varje gång. Resultatet var en oändlig loop som
@@ -1160,7 +1159,9 @@ function openDetailKarna(which){
   /* 'temprange' (Utomhustemperatur) borttagen i v654 — den visade samma serie
      som Ute-zonen i temperaturrutan, plus dygnets högsta och lägsta som nu
      står i raderna där. */
-  }else if(which==='energyfull'){const dlgw=$('dlg');if(dlgw&&dlgw.classList){dlgw.classList.add('wide');dlgw.classList.add('nohead');}
+  }else if(which==='energyfull'){const dlgw=$('dlg');if(dlgw&&dlgw.classList){dlgw.classList.add('wide');}
+    /* v964: rubrik och ikon som de andra popuperna (förut utan rubrik). */
+    setT('dlg-title','Förbrukning');setIcon('dlg-ic','plug');
     _popupRebuild=energyPopupRender;
     /* Tidsvalet på förbrukning nu-grafen (g2-day) ritar om via _grafOmRita. */
     _grafOmRita=function(){var b=$('dlg-body');if(b)b.innerHTML=energyPopupRender();};

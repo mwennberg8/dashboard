@@ -694,6 +694,7 @@ var _prog=null,_progAt=0,_progFel=null;
    DOM:en som allt annat val, så det överlever ombyggnader av rutan. Appen
    lämnar timmar[] för just de tre dygnen sedan 2.61.0. */
 var _progDag=0;
+var _solPeriod=false;   /* v964: solgrafen visar vald period (true) eller valt dygn med prognos */
 var _appPool=null,_appPoolV=null;
 var WIND_NU_H=3;                                  /* "nu" = senaste tre timmarna */
 /* ===== Vindgrafen i popupen =====
@@ -793,12 +794,30 @@ var DR_IK=[
   [/månad|år\b|i år|total|summa|vecka/i,'chart-line','var(--blue)'],
   [/räckvidd|mätar|km/i,'car-profile','var(--blue)']];
 
+var _dlgY=0;
+function dlgHallY(){var b=document.getElementById('dlg-body');if(!b||!_dlgY)return;
+  var y=_dlgY;_dlgY=0;if(b.scrollTop!==y)b.scrollTop=y;
+  /* Grafer och rutor kan ändra höjden en bildruta senare. */
+  try{requestAnimationFrame(function(){if(b.scrollTop<y-2&&b.scrollHeight-b.clientHeight>=y)b.scrollTop=y;});}catch(e){}}
 (function drStart(){try{
   if(typeof MutationObserver==='undefined')return;
   var kor=false;
   var ob=new MutationObserver(function(){if(kor)return;kor=true;
-    try{drRutor(document.getElementById('dlg-body'));}catch(e){}finally{ob.takeRecords();kor=false;}});
+    try{drRutor(document.getElementById('dlg-body'));}catch(e){}finally{ob.takeRecords();kor=false;}
+    dlgHallY();});
   var b=document.getElementById('dlg-body');
+  /* v964: SKROLLET STÅR KVAR. Öppna popuper ritas om med jämna mellanrum
+     (b.innerHTML=…() på ett tjugotal ställen). Medan nya innehållet byggs
+     (rader blir rutor, grafer ritas) kan höjden svikta, och då hoppade skrollet
+     efter någon sekund. Alla skrivningar till dlg-body går därför via den här
+     sättaren: läget sparas före och läggs tillbaka efter, även efter drRutor.
+     Att öppna en ny popup påverkas inte – dlgTop nollar efteråt. */
+  try{var ihd=Object.getOwnPropertyDescriptor(Element.prototype,'innerHTML');
+    if(b&&ihd&&ihd.set&&ihd.get){
+      Object.defineProperty(b,'innerHTML',{configurable:true,
+        get:function(){return ihd.get.call(this);},
+        set:function(v){var y=this.scrollTop||0;ihd.set.call(this,v);
+          if(y>0){_dlgY=y;if(this.scrollTop!==y)this.scrollTop=y;}}});}}catch(e){}
   if(b)ob.observe(b,{childList:true,subtree:true});
   /* Batteriet tomt och de andra krpop-rutorna läggs direkt i body. */
   new MutationObserver(function(ms){for(var i=0;i<ms.length;i++)for(var j=0;j<ms[i].addedNodes.length;j++){
@@ -2705,7 +2724,7 @@ var _beType='dev',_beIcon=null,_beLabel=null,_beDev=null,_beAct=null,_beFlow=nul
 var _beIdx=null;
 
 /* ===== konfiguration (kugghjulet uppe till höger, sedan v675) ===== */
-const APP_VERSION='v963';
+const APP_VERSION='v964';
 const CFG_DEF={paNu:true,wxRubrik:true,wxRubrikPl:false,theme:'auto',scenario:0,glowmul:0.2,glowsharp:0.25,sharpV:2,night:0,nclock:'on',nclockOffset:0,krcOp:0.42,battkwh:24,showspot:true,sync:true,autoreload:true,
   priceGreen:0.20,priceRed:0.80,priceMoms:0,prisPaslag:0,shareLayout:true,
   /* Nollvärdena är de inställningar som visat sig fungera på plattan, inte

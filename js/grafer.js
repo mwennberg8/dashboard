@@ -30,7 +30,7 @@ function progDagE(off){
   return (e&&e.timmar&&e.timmar.length===24)?e:null;
 }
 function progDagSet(off){
-  _progDag=off;
+  _progDag=off;_solPeriod=false;   /* v964: dygnsvalet tar tillbaka prognosgrafen */
   var el=$('prog-sec');if(el)el.innerHTML=progAvsnitt();
 }
 /* Gårdagens faktiska produktion: dagens serie HIST['solar'] räcker inte
@@ -272,10 +272,14 @@ function progUppdatera(){try{
 function solGrafHTML(cid){
   cid=cid||'sol';var P=PAL[curTheme]||PAL.dark,f=grafFonster(cid);
   return dayChart([{key:'solar',pts:histV('solar',cid)||[],col:P.sun,label:'Sol',fmt:W}],{cid:cid,t0:f.t0,t1:f.t1});}
-function solProdAvsnitt(){
-  _grafByggare['sol']={titel:'Solpanelernas produktion',full:function(cid){return solGrafHTML(cid||'sol');}};
-  return grafRubrik('sol','Produktion',infoBlock('solgraf','Solpanelernas effekt. De längre perioderna kommer från Homeys historik. Dra i grafen för att läsa av vid en viss tidpunkt.'))
-    +popKort(solGrafHTML('sol')+grafTidsval('sol'));}
+/* Igår / Idag / Imorgon. Inget markerat när en period visas. */
+function progDagRad(){
+  return '<div class="seg-row" style="margin:2px 0 8px">'
+    +[[-1,'Igår'],[0,'Idag'],[1,'Imorgon']].map(function(x){
+      var finns=!!progDagE(x[0]);
+      return '<button class="seg-btn'+(!_solPeriod&&_progDag===x[0]?' on':'')+'"'+(finns?'':' disabled style="opacity:.4"')
+        +' onclick="progDagSet('+x[0]+')">'+x[1]+'</button>';}).join('')
+    +'</div>';}
 function progAvsnitt(){
   /* Helskärmsbyggaren registreras HÄR, inte i någon annan rutas gren. Först låg
      den bredvid poolens, som bara körs när poolrutan öppnas — då fanns ingen
@@ -283,6 +287,20 @@ function progAvsnitt(){
      varje gång rutan öppnas, så här är den alltid satt när knappen finns. */
   _grafByggare['prog']={titel:'Solprognos',
     full:function(cid){return progKurvaSVG(_progDag,cid||'prog-full');}};
+  /* v964: EN GRAF. Dygnsvalet (Igår/Idag/Imorgon) visar prognosen för dygnet,
+     periodväljaren under grafen visar produktionen för vald period. */
+  _grafByggare['sol']={titel:(!_solPeriod&&_prog)?'Solprognos':'Solpanelernas produktion',full:function(cid){
+    return (!_solPeriod&&_prog)?progKurvaSVG(_progDag,cid||'prog-full'):solGrafHTML(cid||'sol');}};
+  var solTv=grafTidsval('sol');
+  if(!_solPeriod&&_prog)solTv=solTv.replace(/graf-tim-b on/g,'graf-tim-b');
+  var solInfo=infoBlock('solgraf','Välj ett dygn för att se prognosen, eller en period under grafen för att se produktionen. De längre perioderna kommer från Homeys historik.');
+  if(_solPeriod||!_prog){
+    var hs=grafRubrik('sol','Produktion',solInfo);
+    if(_prog)hs+=progDagRad();
+    hs+=popKort(solGrafHTML('sol')+solTv);
+    if(!_prog&&appKan())hs+='<div class="isub" style="opacity:.7">'+(_progFel?('Kunde inte läsa prognosen från appen: '+esc(_progFel)+'.'):'Hämtar prognosen…')+'</div>';
+    return hs;
+  }
   if(!_prog){
     /* Tyst utelämnande gör det omöjligt att se om funktionen är trasig, avstängd
        eller aldrig hämtad. En rad kostar ingenting och sparar en felsökning. */
@@ -322,15 +340,10 @@ function progAvsnitt(){
   /* Igår / Idag / Imorgon — ALLTID synlig, även när valt dygn saknar prognos,
      annars går det inte att byta tillbaka. Samma segmentknappar som prisrutan.
      Knappar för dygn som saknar prognos gråas. */
-  h+='<div class="seg-row" style="margin:2px 0 8px">'
-    +[[-1,'Igår'],[0,'Idag'],[1,'Imorgon']].map(function(x){
-      var finns=!!progDagE(x[0]);
-      return '<button class="seg-btn'+(_progDag===x[0]?' on':'')+'"'+(finns?'':' disabled style="opacity:.4"')
-        +' onclick="progDagSet('+x[0]+')">'+x[1]+'</button>';}).join('')
-    +'</div>';
+  h+=progDagRad();
   /* Helskärm, som i batteri- och förbrukningsgraferna. Tidsvalet hör inte hit —
      dygnet väljs med Igår/Idag/Imorgon ovanför — så bara knappen. */
-  h+=(progDagE(_progDag)?popKort(progKurvaSVG()+grafTidsval('prog',false,true)):'<div class="viz-empty">'+(_progDag>0?'Morgondagens prognos räknas när molnprognosen publicerats (runt 13).':(_progDag<0?'Ingen sparad prognos för igår.':'Ingen prognos ännu.'))+'</div>');
+  h+=popKort((progDagE(_progDag)?progKurvaSVG():'<div class="viz-empty">'+(_progDag>0?'Morgondagens prognos räknas när molnprognosen publicerats (runt 13).':(_progDag<0?'Ingen sparad prognos för igår.':'Ingen prognos ännu.'))+'</div>')+solTv);
   /* Raderna följer valt dygn. Igår: prognos mot utfall med avvikelse. Idag:
      prognos mot hittills. Imorgon: bara prognosen — inget finns att jämföra. */
   var ed=progDagE(_progDag)||(_progDag===0?e:null);

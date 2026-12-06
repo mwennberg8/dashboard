@@ -54,6 +54,7 @@ function grafSattLage(id,l){
 }
 function grafSattTim(id,h){
   _grafTim[grafBasId(id)]=h;
+  if(grafBasId(id)==='sol')_solPeriod=true;   /* v964: solgrafen byter till vald period */
   _grafLage[grafBasId(id)]=(typeof h==='string')?'dyg':'tim';
   if(typeof h==='string')langBehov(null);
   grafValRita();
@@ -446,11 +447,11 @@ function buildEnergyPopup(){
   const bought=boughtYear(),sold=soldYear();
   const _isAI=energyInsightIsAI();
   const P=(PAL&&PAL[curTheme])||{};
-  let h='<div class="ww-head">';
-  h+='<div class="ww-box"><span class="ww-ic" style="color:var(--warm)">'+icon('lightning')+'</span><div class="ww-bt"><div class="ww-line"><span class="ww-big">'+pw(house)+'</span></div><div class="ww-sub">förbrukning nu</div></div></div>';
-  h+='<div class="ww-div"></div>';
-  h+='<div class="ww-box"><span class="ww-ic" style="color:var(--ok)">'+icon('sun')+'</span><div class="ww-bt"><div class="ww-line"><span class="ww-big">'+pw(sol)+'</span></div><div class="ww-sub">solproduktion</div></div></div>';
-  h+='</div>';
+  /* v964: förbrukningen stort överst, sol, batteri och nät i raden under. */
+  var hte=popTalEnhet(pw(house));
+  let h=popStil('warm')+popHero({tal:hte[0],enhet:hte[1],lab:'Förbrukning nu',sub:'',
+    falt:[['Sol',pw(sol),'gold'],['Batteri',bpct==null?null:Math.round(bpct)+' %'+(bstate==='charging'?' ▲':bstate==='discharging'?' ▼':''),'ok'],
+      [grid!=null&&grid<0?'Säljer':'Köper',grid==null?null:pw(Math.abs(grid)),'blue']]});
   /* Insiktsraden är borttagen i v603. Grafen står direkt under mätvärdena nu.
      _isAI och energyInsight() används fortfarande på andra håll. */
   var se=energiSerier('live','g2-day');
@@ -461,8 +462,8 @@ function buildEnergyPopup(){
       infoBlock('dygn','Skalan är watt. Batteri %-linjen är batteriets '
         +'laddningsnivå på egen skala: 0 % vid nollinjen, 100 % högst upp. '
         +'Batteriets effekt är positiv när det laddas och negativ när det laddar ur.'))
-    +dayChart(se.linjer,{pct:se.procent,cid:'g2-day',t0:_ef.t0,t1:_ef.t1})
-    +grafTidsval('g2-day');
+    +popKort(dayChart(se.linjer,{pct:se.procent,cid:'g2-day',t0:_ef.t0,t1:_ef.t1})
+    +grafTidsval('g2-day'));
   h+=forbrDelarHTML();   /* v904: vad förbrukningen består av */
   /* Byggare + omritning så tidsval och helskärm kan rita om just den här vyn. */
   _grafByggare['g2-day']={titel:'Sol, förbrukning & batteri',full:function(cid){
@@ -527,7 +528,7 @@ function forbrDelarHTML(){
     +'<div class="fd-tot">'+fmtW(F.tot)+' <small>totalt nu</small></div>'+stapel+'<div class="fd-rader">'+rader+'</div></div>';
 }
 function dlgIdleReset(){if(_dlgIdle){clearTimeout(_dlgIdle);_dlgIdle=null;}if(!IDLE_CLOSE_MS)return;var b=$('dlg-back');if(b&&b.classList&&b.classList.contains('open')&&typeof setTimeout==='function'){_dlgIdle=setTimeout(function(){try{closeDetail();}catch(e){}},IDLE_CLOSE_MS);}}
-function dlgTop(){var b=$('dlg-body');if(b)b.scrollTop=0;dlgIdleReset();
+function dlgTop(){var b=$('dlg-body');_dlgY=0;if(b)b.scrollTop=0;dlgIdleReset();
   /* v959: rumspopupens utseende bara när det är en rumspopup som visas. */
   /* v963: markören (.zk-hero/.zk-stil) i kroppen avgör, inte vilken byggare som körs. */
   if(!(b&&b.querySelector&&b.querySelector('.zk-hero,.zk-stil')))zkPopAv();}

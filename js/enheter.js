@@ -364,7 +364,7 @@ function brvPopHTML(){
     +(acKwh!=null?dRow('Förbrukat totalt',num(acKwh,1)+' kWh'):'')
     +(acOut!=null?dRow('Ute (AC)',num(acOut,1)+' \u00b0C'):'')
     +((A.status&&cap(ac,A.status))?dRow('Status',esc(String(cap(ac,A.status)))):'');
-  return '<div class="brv-pop">'+h+'</div>';
+  return popStil('blue')+'<div class="brv-pop">'+h+'</div>';   /* v964: nya stilen */
 }
 function diskState(){return _disk;}
 /* Bokad = ett objekt med en starttid som inte redan passerat med marginal.
