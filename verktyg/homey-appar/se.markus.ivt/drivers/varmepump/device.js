@@ -34,6 +34,8 @@ const POOL_MS = 15 * 60 * 1000;
 const POOL_CAP = 'target_temperature.pool';
 /* Capabilities som kommit till efter 1.0.1 och läggs till på en befintlig enhet. */
 const NYA = ['measure_temperature.pool'];
+/* Poolens börvärde i molnet: floatValue, skrivbar, 10–45 °C hos IVT med K 40 RF. */
+const KANDA_POOL = ['/pool/setpointTemp', '/pool/setpoint'];
 const OMPROVA_MS = 24 * 3600 * 1000;
 
 const LAGE_TXT = {
@@ -96,6 +98,16 @@ class VarmepumpDevice extends Homey.Device {
     if (!this.molnet || !this.molnet.inloggad) throw new Error('Inte inloggad i Boschs moln.');
     let sokvag = this.poolSokvag;
     let info = null;
+    /* 1.1.1: molnet släpper bara igenom kända sökvägar (403 på /pool själv), så
+       den kända sökvägen provas först. Funnen hos IVT med K 40 RF 2026-12-06. */
+    if (!sokvag) {
+      for (const kand of KANDA_POOL) {
+        try {
+          const j = await this.molnet.hamta(kand);
+          if (j && j.value != null) { sokvag = kand; info = j; await this.setSettings({ pool_sokvag: kand }).catch(() => {}); break; }
+        } catch (e) { if (e.status === 429) throw e; }
+      }
+    }
     if (!sokvag) {
       const lista = await this.molnet.utforska('/pool', 30);
       this.logga('Molnet, /pool: ' + (lista.map(x => x.fel ? x.id + ' (' + x.fel.slice(0, 60) + ')' : x.id + '=' + JSON.stringify(x.value) + (x.unit ? ' ' + x.unit : '') + (x.writeable ? ' [skrivbar]' : '')).join(' · ') || 'inget'));
@@ -104,7 +116,7 @@ class VarmepumpDevice extends Homey.Device {
       if (!info) throw new Error('Hittade inget skrivbart börvärde under /pool. Se loggen och skriv sökvägen i enhetens inställningar.');
       sokvag = info.id;
       await this.setSettings({ pool_sokvag: sokvag }).catch(() => {});
-    } else {
+    } else if (!info) {
       info = await this.molnet.hamta(sokvag);
       if (!info || info.value == null) throw new Error(sokvag + ' gav inget värde.');
       if (Number(info.writeable) !== 1) this.logga('Varning: ' + sokvag + ' är markerad som ej skrivbar i molnet.');

@@ -52,7 +52,7 @@ Uppdateras var 60:e sekund (ställbart), energin var 15:e minut.
 2. Efter inloggningen försöker webbläsaren öppna en adress som börjar med
    `com.bosch.tt.dashtt.pointt://app/login?code=…` och visar ett fel. Kopiera den
    (adressfältet, eller konsolraden "Failed to launch …") och klistra in den.
-3. Appen hittar gatewayen på kontot, letar upp poolens börvärde under `/pool`
+3. Appen hittar gatewayen på kontot, letar upp poolens börvärde (`/pool/setpointTemp` hos oss, 10–45 °C)
    och lägger till reglaget **Pool, börvärde** på enheten. Hela listan över vad
    pumpen har under `/pool` hamnar i loggen.
 
@@ -61,6 +61,8 @@ Sedan finns:
 - reglaget *Pool, börvärde* på enheten,
 - flödeskortet **Ställ pooltemperaturen till … °C**,
 - flödeskortet **Skriv ett värde i Boschs moln** (valfri skrivbar sökväg, avancerat),
+- Molnet släpper bara igenom kända sökvägar: `/pool` själv ger 403, men
+  `/pool/setpointTemp`, `/pool/enabled` och `/pool/currentTemp` svarar.
 - `POST /api/app/se.markus.ivt/moln/utforska` med `{ "sokvag": "/dhwCircuits" }`
   som visar vad gatewayen har under en sökväg.
 
