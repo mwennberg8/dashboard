@@ -18,6 +18,7 @@ const PUNKTER = [
   ['measure_temperature.kb_ut', ['/heatSources/hs1/brineCircuit/collectorOutflowTemp']],
   ['measure_temperature.ute', ['/system/sensors/temperatures/outdoor_t1']],
   ['measure_temperature.rum', ['/heatingCircuits/hc1/roomtemperature']],
+  ['measure_temperature.pool', ['/pool/currentTemp']],
   ['ivt_modulering', ['/heatSources/actualModulation']],
   ['ivt_starter', ['/heatSources/hs1/numberOfStarts', '/heatSources/numberOfStarts']],
 ];
@@ -28,6 +29,11 @@ const LAGE = ['/heatSources/actualHeatDemand', '/dhwCircuits/dhw1/overallStatus'
 const ENERGI = { tot: '/heatSources/emon/totalConsumption', ch: '/heatSources/emon/chConsumption', dhw: '/heatSources/emon/dhwConsumption' };
 
 const ENERGI_MS = 15 * 60 * 1000;
+/* 1.1.0: poolens börvärde läses ur Boschs moln, sparsamt. */
+const POOL_MS = 15 * 60 * 1000;
+const POOL_CAP = 'target_temperature.pool';
+/* Capabilities som kommit till efter 1.0.1 och läggs till på en befintlig enhet. */
+const NYA = ['measure_temperature.pool'];
 const OMPROVA_MS = 24 * 3600 * 1000;
 
 const LAGE_TXT = {
@@ -46,6 +52,12 @@ class VarmepumpDevice extends Homey.Device {
     this._energiAt = 0;
     this._forstaKlar = false;
     this._fel = 0;
+    this._poolAt = 0;
+    const borttagna = this.getStoreValue('borttagna') || [];
+    for (const cap of NYA) {
+      if (!this.hasCapability(cap) && !borttagna.includes(cap)) await this.addCapability(cap).catch(e => this.error(cap, e.message));
+    }
+    this._poolLyssnare();
     this._starta();
     this.homey.setTimeout(() => this.uppdatera(true).catch(() => {}), 2000);
   }
@@ -61,6 +73,84 @@ class VarmepumpDevice extends Homey.Device {
   async onSettings({ changedKeys }) {
     if (changedKeys.includes('intervall')) this._starta();
     if (changedKeys.includes('host')) this.homey.setTimeout(() => this.uppdatera(true).catch(() => {}), 500);
+    if (changedKeys.includes('pool_sokvag')) {
+      this._poolAt = 0;
+      this.homey.setTimeout(() => this.hittaPool().catch(e => this.logga('Pool: ' + e.message)), 500);
+    }
+  }
+
+  /* ---- Poolens börvärde via Boschs moln (1.1.0) ---- */
+
+  get molnet() { return this.homey.app.moln; }
+  get poolSokvag() { return String(this.getSetting('pool_sokvag') || '').trim(); }
+
+  _poolLyssnare() {
+    if (this._lyssnar || !this.hasCapability(POOL_CAP)) return;
+    this._lyssnar = true;
+    this.registerCapabilityListener(POOL_CAP, v => this.stallPool(v, true));
+  }
+
+  /* Letar upp börvärdet under /pool i molnet (om det inte redan står i inställningarna)
+   * och lägger till reglaget. Hela listan loggas så att man ser vad pumpen har. */
+  async hittaPool() {
+    if (!this.molnet || !this.molnet.inloggad) throw new Error('Inte inloggad i Boschs moln.');
+    let sokvag = this.poolSokvag;
+    let info = null;
+    if (!sokvag) {
+      const lista = await this.molnet.utforska('/pool', 30);
+      this.logga('Molnet, /pool: ' + (lista.map(x => x.fel ? x.id + ' (' + x.fel.slice(0, 60) + ')' : x.id + '=' + JSON.stringify(x.value) + (x.unit ? ' ' + x.unit : '') + (x.writeable ? ' [skrivbar]' : '')).join(' · ') || 'inget'));
+      const kand = lista.filter(x => !x.fel && Number(x.writeable) === 1 && x.type === 'floatValue' && !/current|actual/i.test(x.id) && /setpoint|settemp|temp/i.test(x.id));
+      info = kand.find(x => /setpoint/i.test(x.id)) || kand[0] || null;
+      if (!info) throw new Error('Hittade inget skrivbart börvärde under /pool. Se loggen och skriv sökvägen i enhetens inställningar.');
+      sokvag = info.id;
+      await this.setSettings({ pool_sokvag: sokvag }).catch(() => {});
+    } else {
+      info = await this.molnet.hamta(sokvag);
+      if (!info || info.value == null) throw new Error(sokvag + ' gav inget värde.');
+      if (Number(info.writeable) !== 1) this.logga('Varning: ' + sokvag + ' är markerad som ej skrivbar i molnet.');
+    }
+    if (!this.hasCapability(POOL_CAP)) await this.addCapability(POOL_CAP);
+    const min = tal(info.minValue != null ? info.minValue : info.min), max = tal(info.maxValue != null ? info.maxValue : info.max);
+    await this.setCapabilityOptions(POOL_CAP, {
+      title: { en: 'Pool setpoint', sv: 'Pool, börvärde' },
+      min: min != null ? min : 5, max: max != null ? max : 40, step: 0.5, decimals: 1,
+    }).catch(e => this.error('pool-alternativ', e.message));
+    this._poolLyssnare();
+    const v = tal(info.value);
+    if (v != null) await this.satt(POOL_CAP, v);
+    this._poolAt = Date.now();
+    this.logga('Pool: börvärdet är ' + sokvag + (v != null ? ' (' + v + ' °C' + (min != null ? ', ' + min + '–' + max : '') + ')' : '') + '.');
+    return { sokvag, varde: v, min, max };
+  }
+
+  async stallPool(t, franReglaget) {
+    const sokvag = this.poolSokvag;
+    if (!sokvag) throw new Error('Poolens börvärde är inte hittat ännu. Logga in i Boschs moln i appens inställningar.');
+    let v = Number(t);
+    if (!Number.isFinite(v)) throw new Error('Ogiltig temperatur.');
+    const o = this.hasCapability(POOL_CAP) ? this.getCapabilityOptions(POOL_CAP) : {};
+    const min = tal(o.min), max = tal(o.max);
+    if (min != null && v < min) throw new Error('Lägsta pooltemperatur är ' + min + ' °C.');
+    if (max != null && v > max) throw new Error('Högsta pooltemperatur är ' + max + ' °C.');
+    v = Math.round(v * 2) / 2;
+    await this.molnet.skriv(sokvag, v);
+    this.logga('Pool: börvärdet satt till ' + v + ' °C' + (franReglaget ? ' (reglaget)' : ''));
+    if (!franReglaget) await this.satt(POOL_CAP, v);
+    /* Molnet släpar: läs igen om en minut för att se att pumpen tog emot det. */
+    this._poolAt = Date.now() - POOL_MS + 60 * 1000;
+  }
+
+  async _lasPool() {
+    if (!this.poolSokvag || !this.molnet || !this.molnet.inloggad || !this.hasCapability(POOL_CAP)) return;
+    if (Date.now() - this._poolAt < POOL_MS) return;
+    this._poolAt = Date.now();
+    try {
+      const j = await this.molnet.hamta(this.poolSokvag);
+      const v = tal(k40.varde(j));
+      if (v != null) await this.satt(POOL_CAP, v);
+    } catch (e) {
+      if (!this._poolFelAt || Date.now() - this._poolFelAt > 6 * 3600 * 1000) { this._poolFelAt = Date.now(); this.logga('Pool: kunde inte läsa börvärdet: ' + e.message); }
+    }
   }
 
   get host() { return String(this.getSetting('host') || '').trim(); }
@@ -180,12 +270,18 @@ class VarmepumpDevice extends Homey.Device {
       }
     }
 
+    /* Poolens börvärde ur molnet (fel där påverkar inte resten). */
+    await this._lasPool();
+
     /* Första läsningen: ta bort det pumpen inte har, och logga vad den har. */
     if (!this._forstaKlar && lyckade) {
       this._forstaKlar = true;
       for (const cap of new Set(borta)) {
         if (this.hasCapability(cap)) await this.removeCapability(cap).catch(() => {});
       }
+      const bort = new Set(this.getStoreValue('borttagna') || []);
+      for (const cap of borta) if (NYA.includes(cap)) bort.add(cap);
+      await this.setStoreValue('borttagna', [...bort]).catch(() => {});
       this.logga('Första läsningen klar. ' + Object.keys(this._vald).length + ' värden hittade' + (borta.length ? '; finns inte på den här pumpen: ' + [...new Set(borta)].join(', ') : '') + '.');
     }
 
@@ -208,7 +304,10 @@ class VarmepumpDevice extends Homey.Device {
   }
 
   statusText() {
-    return { namn: this.getName(), host: this.host, tillganglig: this.getAvailable(), uppdaterad: this.getCapabilityValue('ivt_uppdaterad'), vagar: this._vald };
+    return {
+      namn: this.getName(), host: this.host, tillganglig: this.getAvailable(), uppdaterad: this.getCapabilityValue('ivt_uppdaterad'), vagar: this._vald,
+      pool: this.poolSokvag ? { sokvag: this.poolSokvag, bor: this.hasCapability(POOL_CAP) ? this.getCapabilityValue(POOL_CAP) : null } : null,
+    };
   }
 }
 

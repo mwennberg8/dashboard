@@ -10,11 +10,30 @@
     table { border-collapse: collapse; width: 100%; font-size: 12.5px; }
     td { border-bottom: 1px solid #eee; padding: 4px 6px; vertical-align: top; }
     td:first-child { white-space: nowrap; color: #666; }
+    input[type=text] { width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid #ccc; border-radius: 8px; font-size: 13px; }
+    ol { margin: 6px 0 8px 18px; padding: 0; }
+    .fel { color: #c0392b; } .ok { color: #2e7d32; }
+    a.knapp { display: inline-block; margin: 4px 0; word-break: break-all; }
   </style>
 </head>
 <body>
-  <h1>IVT (lokal)</h1>
-  <p>Värmepumpen läses direkt från gatewayen K 40 RF på ditt nät. Loggen visar kopplingen, vilka värden pumpen har och det som inte gick att läsa.</p>
+  <h1>IVT</h1>
+  <p>Värmepumpen läses direkt från gatewayen K 40 RF på ditt nät. Det som ska ändras går via Boschs moln. Loggen visar kopplingen, vilka värden pumpen har och det som inte gick att läsa.</p>
+  <h2>Boschs moln (för att ändra värden)</h2>
+  <div class="p" id="moln">
+    <div id="molnstatus">Läser…</div>
+    <div id="inloggning" style="display:none">
+      <p>Gatewayens lokala väg går bara att läsa. För att ändra t.ex. poolens temperatur går Homey samma väg som appen IVT Anywhere II, med ditt SingleKey ID.</p>
+      <ol>
+        <li><button id="starta" class="homey-button-secondary-shadow">Logga in</button> <a id="lank" class="knapp" target="_blank" style="display:none">Öppna inloggningen</a><br>
+          Logga in med samma konto som i IVT Anywhere II, gärna i en dator&shy;webbläsare.</li>
+        <li>Efter inloggningen försöker webbläsaren öppna en adress som börjar med <code>com.bosch.tt.dashtt.pointt://</code> och visar ett fel. Kopiera den adressen (i adressfältet, eller i utvecklarverktygens konsol: raden "Failed to launch …") och klistra in den här.</li>
+      </ol>
+      <input type="text" id="kod" placeholder="com.bosch.tt.dashtt.pointt://app/login?code=…" autocomplete="off">
+      <button id="skicka" class="homey-button-primary-shadow" style="margin-top:8px">Koppla</button>
+    </div>
+    <div id="molnsvar"></div>
+  </div>
   <h2>Pumpar</h2>
   <div id="pumpar">Läser…</div>
   <h2>Logg</h2>
@@ -29,7 +48,8 @@
         if (!st || !st.length) { el.textContent = 'Ingen pump tillagd ännu.'; return; }
         el.innerHTML = st.map(function (p) {
           return '<div class="p"><b>' + esc(p.namn) + '</b> · ' + esc(p.host) + ' · ' + (p.tillganglig ? 'ansluten' : '<b style="color:#c0392b">inte ansluten</b>')
-            + ' · uppdaterad ' + esc(p.uppdaterad || '–') + '<br><small>' + esc(Object.keys(p.vagar || {}).map(function (k) { return k + ' ← ' + p.vagar[k]; }).join(' · ')) + '</small></div>';
+            + ' · uppdaterad ' + esc(p.uppdaterad || '–')
+            + (p.pool ? '<br>Pool, börvärde: ' + esc(p.pool.bor == null ? '–' : p.pool.bor + ' °C') + ' <small>(' + esc(p.pool.sokvag) + ')</small>' : '') + '<br><small>' + esc(Object.keys(p.vagar || {}).map(function (k) { return k + ' ← ' + p.vagar[k]; }).join(' · ')) + '</small></div>';
         }).join('');
       });
       Homey.get('logg', function (err, l) {
@@ -38,8 +58,38 @@
         }).join('');
       });
     }
+    function moln(Homey) {
+      Homey.api('GET', '/moln', null, function (err, m) {
+        var st = document.getElementById('molnstatus'), inl = document.getElementById('inloggning');
+        if (err) { st.textContent = err.message || String(err); return; }
+        if (m && m.inloggad) {
+          st.innerHTML = '<span class="ok">Inloggad</span> · gateway ' + esc(m.gateway) + (m.typ ? ' (' + esc(m.typ) + ')' : '') + ' <button id="ut" class="homey-button-secondary-shadow">Logga ut</button>';
+          inl.style.display = 'none';
+          document.getElementById('ut').addEventListener('click', function () { Homey.api('POST', '/moln/ut', {}, function () { moln(Homey); }); });
+        } else { st.textContent = 'Inte inloggad.'; inl.style.display = ''; }
+      });
+    }
     function onHomeyReady(Homey) {
       las(Homey);
+      moln(Homey);
+      document.getElementById('starta').addEventListener('click', function () {
+        Homey.api('POST', '/moln/start', {}, function (err, r) {
+          if (err) { document.getElementById('molnsvar').innerHTML = '<span class="fel">' + esc(err.message || err) + '</span>'; return; }
+          var a = document.getElementById('lank'); a.href = r.url; a.style.display = '';
+          if (Homey.openURL) Homey.openURL(r.url); else window.open(r.url, '_blank');
+        });
+      });
+      document.getElementById('skicka').addEventListener('click', function () {
+        var svar = document.getElementById('molnsvar'), knapp = this;
+        svar.textContent = 'Kopplar…'; knapp.disabled = true;
+        Homey.api('POST', '/moln/kod', { kod: document.getElementById('kod').value }, function (err, r) {
+          knapp.disabled = false;
+          if (err) { svar.innerHTML = '<span class="fel">' + esc(err.message || err) + '</span>'; return; }
+          svar.innerHTML = '<span class="ok">Kopplad till ' + esc(r.gateway) + '.</span> Poolens börvärde letas upp – se loggen nedan.';
+          document.getElementById('kod').value = '';
+          moln(Homey); setTimeout(function () { las(Homey); }, 4000);
+        });
+      });
       document.getElementById('om').addEventListener('click', function () { las(Homey); });
       Homey.ready();
     }

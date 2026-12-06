@@ -1,6 +1,6 @@
 {
   "id": "se.markus.ivt",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "compatibility": ">=12.0.0",
   "sdk": 3,
   "platforms": [
@@ -11,8 +11,8 @@
     "sv": "IVT (lokal)"
   },
   "description": {
-    "en": "IVT heat pump via the K 40 RF gateway's local API – no cloud",
-    "sv": "IVT-värmepumpen via gatewayen K 40 RF:s lokala API – utan moln"
+    "en": "IVT heat pump via the K 40 RF gateway: read locally, change setpoints (pool) via Bosch's cloud",
+    "sv": "IVT-värmepumpen via gatewayen K 40 RF: läser lokalt, ändrar börvärden (pool) via Boschs moln"
   },
   "category": [
     "climate"
@@ -31,6 +31,26 @@
     "status": {
       "method": "GET",
       "path": "/status"
+    },
+    "molnStatus": {
+      "method": "GET",
+      "path": "/moln"
+    },
+    "molnStart": {
+      "method": "POST",
+      "path": "/moln/start"
+    },
+    "molnKod": {
+      "method": "POST",
+      "path": "/moln/kod"
+    },
+    "molnUt": {
+      "method": "POST",
+      "path": "/moln/ut"
+    },
+    "molnUtforska": {
+      "method": "POST",
+      "path": "/moln/utforska"
     }
   },
   "discovery": {
@@ -134,6 +154,80 @@
             "filter": "driver_id=varmepump"
           }
         ]
+      },
+      {
+        "id": "stall_pool",
+        "title": {
+          "en": "Set pool temperature",
+          "sv": "Ställ pooltemperaturen"
+        },
+        "titleFormatted": {
+          "en": "Set pool temperature to [[temperatur]] °C",
+          "sv": "Ställ pooltemperaturen till [[temperatur]] °C"
+        },
+        "hint": {
+          "en": "Via Bosch's cloud. The pump picks it up within about a minute.",
+          "sv": "Via Boschs moln. Pumpen tar emot det inom ungefär en minut."
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=varmepump"
+          },
+          {
+            "type": "number",
+            "name": "temperatur",
+            "title": {
+              "en": "Temperature",
+              "sv": "Temperatur"
+            },
+            "min": 5,
+            "max": 40,
+            "step": 0.5,
+            "placeholder": {
+              "en": "28",
+              "sv": "28"
+            }
+          }
+        ]
+      },
+      {
+        "id": "skriv_varde",
+        "title": {
+          "en": "Write a value in Bosch's cloud",
+          "sv": "Skriv ett värde i Boschs moln"
+        },
+        "titleFormatted": {
+          "en": "Write [[varde]] to [[sokvag]]",
+          "sv": "Skriv [[varde]] till [[sokvag]]"
+        },
+        "hint": {
+          "en": "Advanced: any writable resource path, e.g. /dhwCircuits/dhw1/operationMode.",
+          "sv": "Avancerat: valfri skrivbar sökväg, t.ex. /dhwCircuits/dhw1/operationMode."
+        },
+        "args": [
+          {
+            "type": "text",
+            "name": "sokvag",
+            "title": {
+              "en": "Path",
+              "sv": "Sökväg"
+            },
+            "placeholder": {
+              "en": "/pool/…",
+              "sv": "/pool/…"
+            }
+          },
+          {
+            "type": "text",
+            "name": "varde",
+            "title": {
+              "en": "Value",
+              "sv": "Värde"
+            }
+          }
+        ]
       }
     ]
   },
@@ -159,6 +253,7 @@
         "measure_temperature.kb_ut",
         "measure_temperature.ute",
         "measure_temperature.rum",
+        "measure_temperature.pool",
         "ivt_modulering",
         "meter_power",
         "meter_power.kompressor",
@@ -272,13 +367,20 @@
             "en": "Energy, hot water",
             "sv": "Energi, varmvatten"
           }
+        },
+        "measure_temperature.pool": {
+          "title": {
+            "en": "Pool",
+            "sv": "Pool"
+          }
         }
       },
       "platforms": [
         "local"
       ],
       "connectivity": [
-        "lan"
+        "lan",
+        "cloud"
       ],
       "images": {
         "small": "/drivers/varmepump/assets/images/small.png",
@@ -330,6 +432,19 @@
           "value": 60,
           "min": 15,
           "max": 3600
+        },
+        {
+          "id": "pool_sokvag",
+          "type": "text",
+          "label": {
+            "en": "Pool setpoint (cloud path)",
+            "sv": "Poolens börvärde (sökväg i molnet)"
+          },
+          "hint": {
+            "en": "Found automatically after logging in to Bosch's cloud in the app settings.",
+            "sv": "Hittas av sig själv när du loggat in i Boschs moln i appens inställningar."
+          },
+          "value": ""
         }
       ]
     }
