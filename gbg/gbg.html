@@ -1298,7 +1298,7 @@ ICONS['close']='<path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,2
    Dashboard — Göteborg ("Markus's Homey")
    En enda fil. Ingen byggkedja, inga externa beroenden.
    ================================================================== */
-const APP_VERSION = 'v1.112.0';
+const APP_VERSION = 'v1.113.0';
 
 const CONFIG = {
   /* Token och Homey-id ligger INTE i filen. De matas in en gång och sparas i
@@ -1798,7 +1798,8 @@ function skissSpara(){try{
   let f=null;try{f=JSON.parse(localStorage.getItem(SKISS_KEY)||'null');}catch(e){}
   if(f&&f.at&&Date.now()-f.at<SKISS_MS&&f.v===APP_VERSION)return;
   const kl=String(document.body.className||'').split(/\s+/).filter(function(k){return k&&k!=='har-skiss';}).join(' ');
-  const h=w.innerHTML;if(h.length>SKISS_MAX)return;
+  /* v1.113.0: blob-adresser (kamerabilden) är döda vid nästa start. */
+  const h=w.innerHTML.replace(/ src="blob:[^"]*"/g,'');if(h.length>SKISS_MAX)return;
   localStorage.setItem(SKISS_KEY,JSON.stringify({at:Date.now(),v:APP_VERSION,tema:document.documentElement.getAttribute('data-theme')||'',kl:kl,h:h}));
 }catch(e){}}
 function skissDolj(){try{
@@ -4325,7 +4326,9 @@ function camHomeyVagSatt(v){try{v?localStorage.setItem(CAMH_KEY,v):localStorage.
 async function camHamta(vag){
   const lista=(BASE?[BASE].concat(vagar().filter(v=>v!==BASE)):vagar());
   for(const b of lista){
-    const t=withTimeout(9000);
+    /* v1.113.0: 15 s. Ögonblicksbilden tas först när den efterfrågas – Homey
+       hämtar den från kameran (via Pi:n) och det tar några sekunder. */
+    const t=withTimeout(15000);
     try{
       const r=await fetch(b.replace(/\/$/,'')+vag,
         {headers:{Authorization:'Bearer '+CONFIG.TOKEN},cache:'no-store',signal:t.signal});
@@ -4374,6 +4377,63 @@ async function camSok(){
   }
   return ut.join('\n');
 }
+/* v1.113.0: BILDEN DIREKT VID START. Tre fel gjorde att rutan stod tom tills
+   man tryckte "Hämta bild via Homey":
+   1. Den sparade sökvägen innehåller bildens id, och kameraappen skapar ett
+      nytt id varje gång den startar (Homey-omstart, appuppdatering). Den
+      gamla vägen gav 404 för alltid – knappen letade upp det nya id:t.
+      Nu provas kamerans aktuella bilder automatiskt när den sparade vägen
+      inte fungerar, och den som fungerar sparas.
+   2. Gick den egna adressen (Pi:n) inte att nå blev rutan tom. Nu tas
+      bilden via Homey i stället, utan att något sparas om.
+   3. Ett misslyckat försök väntade 20 s. Nu 5 s, 10 s, sedan 20 s.
+   Dessutom visas den senast hämtade bilden direkt vid start medan en ny
+   hämtas, så rutan aldrig är tom. */
+const CAMBILD_KEY='gbgcambild_v1';
+let _camPagar=false,_camFel=0,_camSparad=0;
+function camVagarNu(){
+  const hv=camHomeyVag(),kand=camBildKandidater();
+  /* Finns den sparade vägen bland kamerans bilder går den först; annars är
+     den troligen gammal och kamerans egna går före. */
+  if(!hv)return kand;
+  if(!kand.length||kand.indexOf(hv)>=0)return [hv].concat(kand.filter(v=>v!==hv));
+  return kand.concat([hv]);
+}
+function camVisa(u){const im=$('cam-img');if(im&&u)im.src=u;}
+function camMinnas(u){
+  if(!u||Date.now()-_camSparad<120000)return;
+  _camSparad=Date.now();
+  fetch(u).then(r=>r.blob()).then(bl=>{
+    if(!bl||bl.size>400000)return;
+    const fr=new FileReader();
+    fr.onload=()=>{try{localStorage.setItem(CAMBILD_KEY,String(fr.result));}catch(e){}};
+    fr.readAsDataURL(bl);
+  }).catch(()=>{});
+}
+function camMisslyckad(){
+  _camFel++;
+  /* Nästa försök om 5, 10, sedan 20 s (renderCam väntar 20 s efter _camN). */
+  const vant=_camFel===1?5000:(_camFel===2?10000:20000);
+  _camN=Date.now()-20000+vant;
+}
+/* Hämtar en ny bild via Homey. spara=false: visa bara, ändra inte vägen. */
+async function camViaHomey(spara){
+  if(_camPagar||DEMO)return false;
+  _camPagar=true;
+  try{
+    for(const vag of camVagarNu()){
+      const u=await camHamta(vag);
+      if(u){
+        if(spara&&vag!==camHomeyVag())camHomeyVagSatt(vag);
+        camVisa(u);camMinnas(u);_camFel=0;
+        return true;
+      }
+    }
+    camMisslyckad();
+    const t=$('cam-t');if(t)t.textContent='Homey gav ingen bild';
+    return false;
+  }finally{_camPagar=false;}
+}
 function renderCam(){
   const el=$('cam');if(!el)return;
   const url=(credGet().kamera||'').trim();
@@ -4387,17 +4447,24 @@ function renderCam(){
       +'<span class="cam-mer">detaljer</span></div>';
     initIcons(el);el.dataset.byggd='1';
     const im=$('cam-img');
-    if(im)im.onerror=function(){const t=$('cam-t');if(t)t.textContent='bilden kunde inte hämtas';};
+    if(im){
+      /* Senaste bilden direkt, tills en ny kommit. */
+      if(!DEMO)try{const g=localStorage.getItem(CAMBILD_KEY);if(g)im.src=g;}catch(e){}
+      im.onerror=function(){
+        /* Den egna adressen svarade inte – ta bilden via Homey denna gång. */
+        if(!DEMO&&!camHomeyVag()&&DATA[DEV.kamera]){camViaHomey(false);return;}
+        const t=$('cam-t');if(t)t.textContent='bilden kunde inte hämtas';};
+      im.onload=function(){
+        if(!camHomeyVag()&&/^https?:/.test(im.src||'')){_camFel=0;camMinnas(im.src);}};
+    }
   }
   setT('cam-t',(rorelse?'rörelse nu':'ingen rörelse')+(nar?(' · '+nar):''));
   const im=$('cam-img');
-  if(im&&Date.now()-_camN>20000){
+  if(im&&!_camPagar&&Date.now()-_camN>20000){
     _camN=Date.now();
-    const hv=camHomeyVag();
-    if(hv){
+    if(camHomeyVag()){
       /* Via Homey: fungerar hemma och borta, över https, med token. */
-      camHamta(hv).then(u=>{if(u&&$('cam-img'))$('cam-img').src=u;
-        else{const t=$('cam-t');if(t)t.textContent='Homey gav ingen bild';}});
+      camViaHomey(true);
     }else{
       im.src=url+(url.indexOf('?')>0?'&':'?')+'t='+_camN;
     }
@@ -4508,8 +4575,8 @@ async function camStallIn(){
     const u=await camHamta(vag);
     rader.push(vag+' \u2192 '+(u?'bild \u2713':'ingen bild'));
     if(u){
-      camHomeyVagSatt(vag);_camN=Date.now();
-      const im=$('cam-img');if(im)im.src=u;
+      camHomeyVagSatt(vag);_camN=Date.now();_camFel=0;
+      camVisa(u);camMinnas(u);
       return {ok:true,vag:vag,text:rader.join('\n')};
     }
   }
