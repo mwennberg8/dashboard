@@ -668,6 +668,7 @@ function computeMetric(cfg){
       return {label:'Breveden',icon:ic,icc:iccol,
         v:(temp!=null)?num(temp,1)+' <small>°C</small>':'–',
         meta:meta,det:'breveden',on:on,dim:dim};}
+    case 'bvp':return bvpRuta();   /* v966: bergvärmepumpen (js/enheter.js) */
     case 'poolheat':{const ph=cap(DEV.poolheat,'onoff'),on=(ph==='on'||ph===true);return {label:'Poolvärme',icon:'swimming-pool',v:on?'På':'Av',meta:on?'värmer poolen':'avstängd',det:'pool'};}
     case 'hem':{
       /* BELYSNING (v692, nyckeln heter fortfarande 'hem'). Rutan gör det
@@ -733,7 +734,7 @@ function computeMetric(cfg){
   return {label:'–',icon:'gauge',v:'–',meta:'',det:null};
 }
 function sameCfg(a,b){if(!a||!b||a.type!==b.type)return false;return a.type==='computed'?a.key===b.key:(a.device===b.device&&a.cap===b.cap);}
-function accFor(ic){return {sun:'acc-gold',leaf:'acc-green',coins:'acc-warm',tag:'acc-warm','swimming-pool':'acc-cyan',lightning:'acc-blue','car-profile':'acc-violet','battery-high':'acc-green','battery-charging':'acc-green',wind:'acc-green','thermometer-simple':'acc-warm','drop-half-bottom':'acc-cyan','cloud-rain':'acc-blue',waves:'acc-cyan',house:'acc-warm',gauge:'acc-blue','sun-horizon':'acc-gold',uterum:'acc-gold',hammer:'acc-warm'}[ic]||'acc-blue';}
+function accFor(ic){return {sun:'acc-gold',leaf:'acc-green',coins:'acc-warm',tag:'acc-warm','swimming-pool':'acc-cyan',lightning:'acc-blue','car-profile':'acc-violet','battery-high':'acc-green','battery-charging':'acc-green',wind:'acc-green','thermometer-simple':'acc-warm','thermometer-hot':'acc-warm','drop-half-bottom':'acc-cyan','cloud-rain':'acc-blue',waves:'acc-cyan',house:'acc-warm',gauge:'acc-blue','sun-horizon':'acc-gold',uterum:'acc-gold',hammer:'acc-warm'}[ic]||'acc-blue';}
 function learnGet(){if(!_learn){try{_learn=JSON.parse(localStorage.getItem('learn_v1')||'{}');}catch(e){_learn={};}}return _learn;}
 function learnSample(key,val){if(val==null||!isFinite(val))return;const L=learnGet(),now=Date.now();let e=L[key]||(L[key]={s:[],last:0});
   if(now-(e.last||0)<LEARN_THROTTLE_MS)return;e.last=now;e.s.push([now,Math.round(val*1000)/1000]);

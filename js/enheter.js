@@ -1,4 +1,5 @@
-/* js/enheter.js — Breveden (värmepumpen i gäststugan) och diskmaskinen.
+/* js/enheter.js — Breveden (värmepumpen i gäststugan), diskmaskinen och
+ * bergvärmepumpen (v966).
  *
  * Filen innehåller BARA funktionsdeklarationer. Konstanter, tillstånd och allt
  * som körs direkt vid laddning ligger i js/start.js, som laddas sist, under
@@ -632,3 +633,169 @@ async function homeyTriggerFlow(type,id){const tk=CONFIG.WRITE_TOKEN||CONFIG.TOK
   const path=type==='advanced'?'/api/manager/flow/advancedflow/':'/api/manager/flow/flow/';
   const r=await fetch(BASE.replace(/\/$/,'')+path+id+'/trigger',{method:'POST',headers:{Authorization:'Bearer '+tk,'Content-Type':'application/json'},body:'{}',signal:t.signal});
   t.clear();if(!r.ok)throw new Error('HTTP '+r.status);return true;}
+
+/* ===== v966: BERGVÄRMEPUMPEN (IVT med K 40 RF, appen se.markus.ivt) =====
+   Ruta och popup. BARA LÄSNING: pumpens lokala API går inte att skriva till,
+   och dashboarden styr ingenting i pumpen härifrån. Poolens börvärde (som
+   appen skriver via Boschs moln) ställs i Poolrum-popupen sedan v958.
+   Serierna bvp_* spelas in som övriga (TRACK, TRACK_DEV, LANG_KALLA) och
+   elförbrukningen per dygn räknas ur mätarens logg i Insights. */
+function bvpTal(c){var v=cap(DEV.bvp,c);return (typeof v==='number'&&isFinite(v))?v:null;}
+/* "06:43" (pumpens senaste läsning) → minuter sedan. Över midnatt räknas rätt. */
+function bvpAlderMin(){
+  var m=/^(\d{1,2}):(\d{2})$/.exec(String(cap(DEV.bvp,'ivt_uppdaterad')||'').trim());if(!m)return null;
+  var n=new Date(),d=(n.getHours()*60+n.getMinutes())-(+m[1]*60+(+m[2]));
+  if(d<-5)d+=1440;return Math.max(0,d);}
+/* Läget just nu. gar = kompressorn går; elp = elpatronen går; farsk = appen
+   har läst pumpen de senaste 20 minuterna (den läser varje minut). */
+function bvpNu(){
+  if(!DATA||!DATA[DEV.bvp])return null;
+  var w=bvpTal('measure_power'),k=bvpTal('measure_power.kompressor'),e=bvpTal('measure_power.elpatron'),a=bvpAlderMin();
+  var kw=(k!=null)?k:w;
+  return {w:w,komp:kw,elpW:e,elp:(e!=null&&e>20),gar:(kw!=null&&kw>50),mod:bvpTal('ivt_modulering'),
+    lage:String(cap(DEV.bvp,'ivt_lage')||''),alder:a,farsk:(a==null||a<=20)};}
+/* Läget i ord. Appen skriver Värme/Varmvatten/Vila … – annat (pumpens råa
+   koder) används inte för rubriken, där avgör effekten. */
+function bvpLageOrd(n){
+  if(!n)return 'Ingen kontakt';
+  if(n.elp&&!n.gar)return 'Elpatronen går';
+  if(!n.gar)return /avfrost/i.test(n.lage)?'Avfrostar':'Vilar';
+  if(/varmvatten/i.test(n.lage))return 'Gör varmvatten';
+  if(/^pool$/i.test(n.lage))return 'Värmer poolen';
+  if(/kyla/i.test(n.lage))return 'Kyler';
+  return n.elp?'Värmer · elpatron på':'Värmer';}
+/* Rutan. Värdet är effekten; under den läget och varmvattnet. */
+function bvpRuta(){
+  var n=bvpNu(),lab='Bergvärme',ic='thermometer-hot';
+  if(!n)return {label:lab,icon:ic,icc:'var(--faint)',v:'–',sub:'ingen kontakt',meta:'ingen kontakt',det:'bvp'};
+  var sub;
+  if(!n.farsk)sub='gammalt värde';
+  /* Kort – telefonens ruta rymmer ungefär "värmer · VV 57°". Varvtalet står i popupen. */
+  else if(n.elp)sub='elpatron';
+  else if(n.gar)sub=(bvpLageOrd(n)==='Gör varmvatten')?'gör VV':'värmer';
+  else sub='vilar';
+  var vv=bvpTal('measure_temperature.varmvatten');
+  if(n.farsk&&vv!=null)sub+=' · VV '+Math.round(vv)+'°';
+  return {label:lab,icon:ic,icc:(n.farsk&&(n.gar||n.elp))?'var(--warm)':'',v:n.w==null?'–':W(n.w),
+    sub:esc(sub),meta:sub,det:'bvp',on:n.gar};}
+/* Seriens punkter. I demon (inga mätningar) en påhittad kurva runt värdet nu. */
+function bvpSerie(k,cid){
+  var pts=histV(k,cid)||[];
+  if(pts.length>=3||!isDemo())return pts;
+  var bas={bvp_w:1180,bvp_fram:38.7,bvp_ret:34.5,bvp_vv:56.9,bvp_kbin:3.2,bvp_kbut:0.1}[k];if(bas==null)return pts;
+  var f=grafFonster(cid),ut=[],steg=Math.max(600000,(f.t1-f.t0)/160);
+  for(var t=f.t0;t<=f.t1;t+=steg){var h=t/3600000,x;
+    if(k==='bvp_w')x=bas*(0.75+0.35*Math.sin(h/3.1)+0.1*Math.sin(h*1.7));
+    else if(k==='bvp_vv')x=bas-3+3*Math.sin(h/5);
+    else if(k==='bvp_kbin'||k==='bvp_kbut')x=bas+0.6*Math.sin(h/4);
+    else x=bas+1.5*Math.sin(h/3.1);
+    ut.push({t:t,v:x});}
+  return ut;}
+/* EN GRAF: temperaturerna på gemensam skala, effekten på egen (som
+   batteriets temperatur i förbrukningsgrafen). Förklaringen under grafen
+   lyfter fram en kurva. */
+function bvpGraf(cid){
+  cid=cid||'bvp';
+  var P=PAL[curTheme]||PAL.dark,f=grafFonster(cid),gr=function(v){return num(v,1)+' °C';};
+  var lines=[['bvp_fram','Framledning',P.hot],['bvp_ret','Retur',P.gold],['bvp_vv','Varmvatten',P.cyan],
+      ['bvp_kbin','Köldbärare in',P.blue],['bvp_kbut','Köldbärare ut',P.violet]]
+    .map(function(x){return {key:x[0],label:x[1],col:x[2],pts:bvpSerie(x[0],cid),fmt:gr};});
+  var extra=[{key:'bvp_w',label:'Effekt',col:P.green,pts:bvpSerie('bvp_w',cid),minSpan:500,fmt:function(v){return W(v);}}];
+  return dayChart(lines,{cid:cid,t0:f.t0,t1:f.t1,tat:true,minSpan:4,extra:extra,fyll:'bvp_fram'});}
+/* ELFÖRBRUKNING PER DYGN ur mätarens logg (meter_power, timvärden sju dygn
+   bakåt). Sista värdet per svenskt dygn sparas; dygnets förbrukning är
+   skillnaden mot dygnet före. Idag räknas mot mätaren just nu. */
+function bvpDagNyckel(t){var q=svDatum(t);return q.y+'-'+('0'+q.m).slice(-2)+'-'+('0'+q.d).slice(-2);}
+function bvpMatareSpara(pts){
+  var sist={};
+  (pts||[]).slice().sort(function(a,b){return a.t-b.t;}).forEach(function(p){
+    if(p&&isFinite(p.v)&&p.v>0)sist[bvpDagNyckel(p.t)]=p.v;});
+  _bvpMatare=sist;}
+async function bvpDygnHamta(tvinga){
+  if(_bvpDygnLaddar||isDemo())return;
+  if(!tvinga&&_bvpDygnAt&&Date.now()-_bvpDygnAt<30*60000)return;
+  _bvpDygnLaddar=true;var ok=false;
+  try{
+    var logs=_langLogs;
+    if(!logs||Date.now()-_langLogsAt>3600000){
+      var lr=await insGet('/api/manager/insights/log/',15000);
+      if(!lr.data)return;
+      logs=_langLogs=lr.data;_langLogsAt=Date.now();}
+    var lg=exaktLogg(logs,DEV.bvp,['meter_power']);if(!lg)return;
+    var e=await insGet('/api/manager/insights/log/'+lg.uri+'/'+lg.id+'/entry?resolution=last7Days',25000);
+    if(!e.data)return;
+    bvpMatareSpara(parseEntries(e.data));_bvpDygnAt=Date.now();ok=true;
+  }catch(er){}
+  finally{_bvpDygnLaddar=false;}
+  if(ok&&_dlgWhich==='bvp'){try{var b=$('dlg-body');if(b)b.innerHTML=bvpPopHTML();}catch(er){}}}
+/* [{k:'2026-12-07', d:Date, kwh}] för de dygn där dygnet före också finns. */
+function bvpDygn(){
+  var m=Object.assign({},_bvpMatare||{}),live=bvpTal('meter_power'),idag=bvpDagNyckel(Date.now());
+  if(isDemo()&&!Object.keys(m).length){var v=8600;
+    for(var i=7;i>=1;i--){v+=26+9*Math.sin(i*1.3);m[bvpDagNyckel(Date.now()-i*86400000)]=v;}}
+  if(live!=null&&live>0)m[idag]=isDemo()?(m[bvpDagNyckel(Date.now()-86400000)]||0)+11.4:live;
+  var ks=Object.keys(m).sort(),ut=[];
+  for(var j=1;j<ks.length;j++){
+    var t1=Date.parse(ks[j]+'T12:00:00'),t0=Date.parse(ks[j-1]+'T12:00:00');
+    if(Math.abs(t1-t0-86400000)>3*3600000)continue;            /* ett dygn saknas emellan */
+    var d=m[ks[j]]-m[ks[j-1]];if(d<0||d>300)continue;
+    ut.push({k:ks[j],d:new Date(t1),kwh:d});}
+  return ut.slice(-7);}
+function bvpStaplar(dy){
+  if(!dy.length)return '<div class="viz-empty">'+(_bvpDygnLaddar||!_bvpDygnAt?'Hämtar mätarens historik…':'Ingen historik från mätaren än.')+'</div>';
+  var P=PAL[curTheme]||PAL.dark,mx=Math.max.apply(null,dy.map(function(x){return x.kwh;}))||1,DN=['sö','må','ti','on','to','fr','lö'],idag=bvpDagNyckel(Date.now());
+  return '<div class="dbars">'+dy.map(function(x){var h=Math.max(3,Math.round(x.kwh/mx*44)),i=(x.k===idag);
+    return '<div class="dbar"><span class="dbar-v">'+num(x.kwh,x.kwh<10?1:0)+'</span><i style="height:'+h+'px;background:'+P.warm+(i?';opacity:.55':'')+'"></i>'
+      +'<span class="dbar-d">'+(i?'idag':DN[x.d.getDay()])+'</span></div>';}).join('')
+    +'</div><div class="dbar-cap">kWh per dygn · idag hittills</div>';}
+function bvpPopHTML(){
+  var n=bvpNu();
+  var h=popStil('warm');
+  if(!n)return h+popHero({tal:'–',lab:'Ingen kontakt',sub:'Bergvärmepumpen finns inte i Homeys svar just nu.'});
+  var dy=bvpDygn(),idag=bvpDagNyckel(Date.now()),dI=dy.filter(function(x){return x.k===idag;})[0]||null;
+  var gI=dy.filter(function(x){return x.k===bvpDagNyckel(Date.now()-86400000);})[0]||null;
+  /* HUVUDVÄRDET: effekten nu, läget och kompressorns varvtal (stapeln). */
+  var te=popTalEnhet(n.w==null?'–':W(n.w)),sub=[];
+  if(n.mod!=null&&n.gar)sub.push('Kompressorn '+Math.round(n.mod)+' %');
+  if(n.elp)sub.push('elpatron '+W(n.elpW));
+  if(!n.farsk)sub.push('<span class="zk-varn">senast läst '+esc(String(cap(DEV.bvp,'ivt_uppdaterad')||''))+'</span>');
+  var vv=bvpTal('measure_temperature.varmvatten'),ute=bvpTal('measure_temperature.ute');
+  h+=popHero({tal:te[0],enhet:te[1],lab:bvpLageOrd(n),sub:sub.join(' · '),mat:n.gar?n.mod:null,
+    falt:[['Idag',dI?num(dI.kwh,1)+' kWh':null,'warm'],['Varmvatten',vv==null?null:num(vv,1)+'°','cyan'],['Ute',ute==null?null:num(ute,1)+'°','blue']]});
+  /* GRAFEN, med periodväljare och helskärm. */
+  h+=grafRubrik('bvp','Temperaturer &amp; effekt',infoBlock('bvpgraf',
+      'Temperaturerna delar skala. Effekten (elen pumpen drar) har egen skala. '
+      +'Tryck på en kurva under grafen för att lyfta fram den. Dra i grafen för att läsa av vid en viss tidpunkt.'))
+    +popKort(bvpGraf('bvp')+grafTidsval('bvp'));
+  /* ELFÖRBRUKNINGEN per dygn. */
+  var sum7=dy.reduce(function(a,x){return a+x.kwh;},0);
+  h+='<div class="dsec">Elförbrukning'+infoBlock('bvpel',
+      'Räknas ur pumpens elmätare i Homey: skillnaden i mätarställning från dygn till dygn. '
+      +'Dagens stapel är hittills idag. Kompressor och elpatron är totalt sedan pumpen installerades, enligt pumpen själv.')+'</div>'
+    +popKort(bvpStaplar(dy));
+  if(gI)h+=dRow('Igår',num(gI.kwh,1)+' kWh');
+  if(dy.length>1)h+=dRow('Senaste '+dy.length+' dygnen',num(sum7,0)+' kWh');
+  var mk=bvpTal('meter_power.kompressor'),me=bvpTal('meter_power.elpatron');
+  if(mk!=null)h+=dRow('Kompressor totalt',num(mk,0)+' kWh');
+  if(me!=null)h+=dRow('Elpatron totalt',num(me,0)+' kWh');
+  /* TEMPERATURERNA NU (varmvatten och ute står överst). */
+  h+=dSec('Temperaturer nu');
+  var fr=bvpTal('measure_temperature.framledning'),fb=bvpTal('measure_temperature.framledning_bor'),re=bvpTal('measure_temperature.retur');
+  if(fr!=null)h+=dRow('Framledning',num(fr,1)+' °C'+(fb!=null?' · börvärde '+num(fb,1)+' °C':''));
+  if(re!=null)h+=dRow('Retur',num(re,1)+' °C'+(fr!=null?' · '+num(fr-re,1)+' ° lägre':''));
+  var ki=bvpTal('measure_temperature.kb_in'),ku=bvpTal('measure_temperature.kb_ut');
+  if(ki!=null||ku!=null)h+=dRow('Köldbärare in / ut',num(ki,1)+' / '+num(ku,1)+' °C');
+  var rum=bvpTal('measure_temperature.rum');if(rum!=null)h+=dRow('Rum (pumpens givare)',num(rum,1)+' °C');
+  var pv=bvpTal('measure_temperature.pool'),pb=bvpTal('target_temperature.pool');
+  if(pv!=null)h+=dRow('Pool',num(pv,1)+' °C'+(pb!=null?' · börvärde '+num(pb,1)+' °C':''));
+  /* PUMPEN SJÄLV. */
+  h+='<div class="dsec">Pumpen'+infoBlock('bvpinfo',
+      'Dashboarden läser bara pumpen – den styr ingenting här. Poolens börvärde ställs i Poolrum. '
+      +'Värmefaktorn är producerad värme delat med använd el sedan pumpen installerades.')+'</div>';
+  var cop=bvpTal('ivt_cop'),pr=bvpTal('ivt_producerad'),st=bvpTal('ivt_starter');
+  if(n.lage&&!/_/.test(n.lage))h+=dRow('Läge enligt pumpen',esc(n.lage));
+  if(cop!=null)h+=dRow('Värmefaktor sedan start',num(cop,2));
+  if(pr!=null)h+=dRow('Producerad värme',num(pr,0)+' kWh');
+  if(st!=null)h+=dRow('Kompressorstarter',num(st,0));
+  var upd=cap(DEV.bvp,'ivt_uppdaterad');if(upd)h+=dRow('Senast läst',esc(String(upd)));
+  return h;}
