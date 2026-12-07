@@ -1038,7 +1038,7 @@ function openDetailKarna(which){
     _popupRebuild=battLaddHTML;
     if(!_prisJ){_prisAt=0;try{prisVarHamta();}catch(e){}}
     body=battLaddHTML();
-  }else if(which==='bvp'){title='Bergvärmepump';   /* v966: js/enheter.js */
+  }else if(which==='bvp'){title='Bergvärmepump';   /* v967: js/enheter.js */
     _popupRebuild=bvpPopHTML;
     _grafByggare['bvp']={titel:'Bergvärmepump',full:function(cid){return bvpGraf(cid||'bvp');}};
     _grafOmRita=function(){var b=$('dlg-body');if(b)b.innerHTML=bvpPopHTML();};

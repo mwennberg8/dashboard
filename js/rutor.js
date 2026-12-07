@@ -668,7 +668,7 @@ function computeMetric(cfg){
       return {label:'Breveden',icon:ic,icc:iccol,
         v:(temp!=null)?num(temp,1)+' <small>°C</small>':'–',
         meta:meta,det:'breveden',on:on,dim:dim};}
-    case 'bvp':return bvpRuta();   /* v966: bergvärmepumpen (js/enheter.js) */
+    case 'bvp':return bvpRuta();   /* v967: bergvärmepumpen (js/enheter.js) */
     case 'poolheat':{const ph=cap(DEV.poolheat,'onoff'),on=(ph==='on'||ph===true);return {label:'Poolvärme',icon:'swimming-pool',v:on?'På':'Av',meta:on?'värmer poolen':'avstängd',det:'pool'};}
     case 'hem':{
       /* BELYSNING (v692, nyckeln heter fortfarande 'hem'). Rutan gör det

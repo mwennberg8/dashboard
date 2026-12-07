@@ -1,5 +1,5 @@
 /* js/enheter.js — Breveden (värmepumpen i gäststugan), diskmaskinen och
- * bergvärmepumpen (v966).
+ * bergvärmepumpen (v967).
  *
  * Filen innehåller BARA funktionsdeklarationer. Konstanter, tillstånd och allt
  * som körs direkt vid laddning ligger i js/start.js, som laddas sist, under
@@ -634,7 +634,7 @@ async function homeyTriggerFlow(type,id){const tk=CONFIG.WRITE_TOKEN||CONFIG.TOK
   const r=await fetch(BASE.replace(/\/$/,'')+path+id+'/trigger',{method:'POST',headers:{Authorization:'Bearer '+tk,'Content-Type':'application/json'},body:'{}',signal:t.signal});
   t.clear();if(!r.ok)throw new Error('HTTP '+r.status);return true;}
 
-/* ===== v966: BERGVÄRMEPUMPEN (IVT med K 40 RF, appen se.markus.ivt) =====
+/* ===== v967: BERGVÄRMEPUMPEN (IVT med K 40 RF, appen se.markus.ivt) =====
    Ruta och popup. BARA LÄSNING: pumpens lokala API går inte att skriva till,
    och dashboarden styr ingenting i pumpen härifrån. Poolens börvärde (som
    appen skriver via Boschs moln) ställs i Poolrum-popupen sedan v958.

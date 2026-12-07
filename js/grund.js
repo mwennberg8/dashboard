@@ -371,7 +371,7 @@ async function seedHistory(res,tvinga){if(seeded&&!tvinga)return;seeded=true;res
     h_uterum:[DEV.uterum,['measure_humidity']],co2_uterum:[DEV.uterum,['measure_co2']],h_snickarboa:[DEV.snickarboa,['measure_humidity']],h_poolrum:[DEV.poolrum,['measure_humidity']],h_kok:[DEV.vader,['measure_humidity']],
     t_batt:[BATT_MODBUS,['measure_temperature.battery']],
     fas1:[DEV.pulse,['measure_current.L1']],fas2:[DEV.pulse,['measure_current.L2']],fas3:[DEV.pulse,['measure_current.L3']],   /* v929 */
-    bvp_w:[DEV.bvp,['energy_power','measure_power']],bvp_fram:[DEV.bvp,['measure_temperature.framledning']],bvp_ret:[DEV.bvp,['measure_temperature.retur']],   /* v966 */
+    bvp_w:[DEV.bvp,['energy_power','measure_power']],bvp_fram:[DEV.bvp,['measure_temperature.framledning']],bvp_ret:[DEV.bvp,['measure_temperature.retur']],   /* v967 */
     bvp_vv:[DEV.bvp,['measure_temperature.varmvatten']],bvp_kbin:[DEV.bvp,['measure_temperature.kb_in']],bvp_kbut:[DEV.bvp,['measure_temperature.kb_ut']]};
   for(const k in want){
     if(k==='house'){const ph=await husSkarvHist(logs,async function(lg){return parseEntries(await homeyGet('/api/manager/insights/log/'+lg.uri+'/'+lg.id+'/entry?resolution='+res));});
