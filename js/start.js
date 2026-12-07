@@ -816,8 +816,12 @@ function dlgHallY(){var b=document.getElementById('dlg-body');if(!b||!_dlgY)retu
     if(b&&ihd&&ihd.set&&ihd.get){
       Object.defineProperty(b,'innerHTML',{configurable:true,
         get:function(){return ihd.get.call(this);},
-        set:function(v){var y=this.scrollTop||0;ihd.set.call(this,v);
-          if(y>0){_dlgY=y;if(this.scrollTop!==y)this.scrollTop=y;}}});}}catch(e){}
+        /* v966: läget sparas bara vid FÖRSTA skrivningen tills det lagts
+           tillbaka. Rummen skrivs två gånger i rad, och innan raderna blivit
+           rutor är innehållet lägre – den andra skrivningen läste då ett redan
+           nedtryckt läge, så popupen hoppade upp ett hack längst ner. */
+        set:function(v){if(!_dlgY){var y=this.scrollTop||0;if(y>0)_dlgY=y;}
+          ihd.set.call(this,v);}});}}catch(e){}
   if(b)ob.observe(b,{childList:true,subtree:true});
   /* Batteriet tomt och de andra krpop-rutorna läggs direkt i body. */
   new MutationObserver(function(ms){for(var i=0;i<ms.length;i++)for(var j=0;j<ms[i].addedNodes.length;j++){
@@ -2724,7 +2728,7 @@ var _beType='dev',_beIcon=null,_beLabel=null,_beDev=null,_beAct=null,_beFlow=nul
 var _beIdx=null;
 
 /* ===== konfiguration (kugghjulet uppe till höger, sedan v675) ===== */
-const APP_VERSION='v965';
+const APP_VERSION='v966';
 const CFG_DEF={paNu:true,wxRubrik:true,wxRubrikPl:false,theme:'auto',scenario:0,glowmul:0.2,glowsharp:0.25,sharpV:2,night:0,nclock:'on',nclockOffset:0,krcOp:0.42,battkwh:24,showspot:true,sync:true,autoreload:true,
   priceGreen:0.20,priceRed:0.80,priceMoms:0,prisPaslag:0,shareLayout:true,
   /* Nollvärdena är de inställningar som visat sig fungera på plattan, inte
