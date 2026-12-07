@@ -825,8 +825,12 @@ function dlgHallY(){var b=document.getElementById('dlg-body');if(!b||!_dlgY)retu
     if(b&&ihd&&ihd.set&&ihd.get){
       Object.defineProperty(b,'innerHTML',{configurable:true,
         get:function(){return ihd.get.call(this);},
-        set:function(v){var y=this.scrollTop||0;ihd.set.call(this,v);
-          if(y>0){_dlgY=y;if(this.scrollTop!==y)this.scrollTop=y;}}});}}catch(e){}
+        /* v966: läget sparas bara vid FÖRSTA skrivningen tills det lagts
+           tillbaka. Rummen skrivs två gånger i rad, och innan raderna blivit
+           rutor är innehållet lägre – den andra skrivningen läste då ett redan
+           nedtryckt läge, så popupen hoppade upp ett hack längst ner. */
+        set:function(v){if(!_dlgY){var y=this.scrollTop||0;if(y>0)_dlgY=y;}
+          ihd.set.call(this,v);}});}}catch(e){}
   if(b)ob.observe(b,{childList:true,subtree:true});
   /* Batteriet tomt och de andra krpop-rutorna läggs direkt i body. */
   new MutationObserver(function(ms){for(var i=0;i<ms.length;i++)for(var j=0;j<ms[i].addedNodes.length;j++){
