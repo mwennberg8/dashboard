@@ -757,6 +757,10 @@ function tileIkon(cfg,m){
   var varms=function(){var ph=cap(DEV.poolheat,'onoff');return ph==='on'||ph===true;};
   if(k==='poolheat'){
     if(varms())extra='flame';
+  }else if(k==='bvp'){
+    /* v967: elpatronen är det man vill se – blixt i hörnet. Att kompressorn
+       går syns på glöden. */
+    var bvE=cap(DEV.bvp,'measure_power.elpatron');if(bvE!=null&&bvE>20)extra='lightning';
   }else if(k==='cars'||k==='car1'||k==='car2'){
     var ids=(k==='cars')?[DEV.car,DEV.car2]:[(k==='car1')?DEV.car:DEV.car2];
     var laddar=false,inkopplad=false;
@@ -819,6 +823,7 @@ function tileStatus(cfg){
     if(k==='humidity'){const hh=cap(DEV.outdoor,'measure_humidity');if(hh==null)return null;if(hh>=92||hh<=18)return{glow:'hot',icon:'warning'};if(hh>=85||hh<=25)return{glow:'warm'};return null;}
     if(k==='pressure'){const pr=cap(DEV.vader,'measure_pressure')||cap(DEV.smhi,'measure_air_pressure_cp'),tr=pressureTrend(pr);if(tr>0)return{glow:'warm'};if(tr<0)return{glow:'blue'};return null;}
     if(k==='poolheat'||k==='poolrum'){const ph=cap(DEV.poolheat,'onoff');return(ph==='on'||ph===true)?{glow:'warm',icon:'flame'}:null;}
+    if(k==='bvp'){const bn=bvpNu();if(!bn||!bn.farsk)return null;if(bn.elp)return{glow:'hot',lvl:.6};return bn.gar?{glow:'warm',lvl:Math.max(.25,Math.min(1,(bn.mod||50)/100))}:null;}   /* v967 */
     if(k==='dish'){if(diskLage()!=='kor')return null;const pr=parsePct(cap(DEV.dish,'bshc_string.progress'));return{glow:'cyan',lvl:pr!=null?Math.max(.25,.25+.75*pr/100):.5};}
     if(k==='cars'||k==='car1'||k==='car2'){const ids=k==='cars'?[DEV.car,DEV.car2]:[k==='car1'?DEV.car:DEV.car2];let charging=false,unlocked=false,known=false;
       ids.forEach(id=>{if(!DATA[id])return;const st=cap(id,'ev_charging_state'),lk=cap(id,'locked');if(st!=null||lk!=null)known=true;

@@ -957,7 +957,7 @@ function openDetailKarna(which){
   _dlgWhich=which;
   const tcfg=_tapCfg;_tapCfg=null;
   {const _d=$('dlg');if(_d&&_d.classList)_d.classList.remove('nohead');}
-  const icn={sun:'sun',grid:'lightning',fas:'lightning',batt:'battery-high',self:'leaf',cost:'coins',pool:'swimming-pool',cars:'car-profile',tv:'television',air:'wind',sold:'lightning',boughtyear:'plug',weather:'cloud-sun',humidity:'drop-half-bottom',rain:'cloud-rain',pressure:'gauge',wind:'wind',forecast:'cloud-sun',dish:'fork-knife',battladd:'battery-charging',billadd:'battery-charging',battspara:'lock-simple',el:'lightning',seatemp:'waves',indoor:'house',uterum:'uterum',snickarboa:'hammer',poolrum:'swimming-pool',vardagsrum:'couch',temps:'house',breveden:'stuga',ac:'snowflake',kok:'fork-knife'}[which]||'gauge';let title='',body='';
+  const icn={sun:'sun',grid:'lightning',fas:'lightning',batt:'battery-high',self:'leaf',cost:'coins',pool:'swimming-pool',cars:'car-profile',tv:'television',air:'wind',sold:'lightning',boughtyear:'plug',weather:'cloud-sun',humidity:'drop-half-bottom',rain:'cloud-rain',pressure:'gauge',wind:'wind',forecast:'cloud-sun',dish:'fork-knife',battladd:'battery-charging',billadd:'battery-charging',battspara:'lock-simple',el:'lightning',seatemp:'waves',indoor:'house',uterum:'uterum',snickarboa:'hammer',poolrum:'swimming-pool',vardagsrum:'couch',temps:'house',breveden:'stuga',ac:'snowflake',kok:'fork-knife',bvp:'thermometer-hot'}[which]||'gauge';let title='',body='';
   if(which==='sun'){title='Solpaneler';const perf=solPerfPct(),theo=solTheoW();
     /* GÅRDAGENS FAKTISKA LIGGER I SJUDYGNSSERIEN, och den hämtades bara när
        historikrutan öppnades. Öppnade man Solpaneler → Igår direkt var
@@ -1038,6 +1038,12 @@ function openDetailKarna(which){
     _popupRebuild=battLaddHTML;
     if(!_prisJ){_prisAt=0;try{prisVarHamta();}catch(e){}}
     body=battLaddHTML();
+  }else if(which==='bvp'){title='Bergvärmepump';   /* v967: js/enheter.js */
+    _popupRebuild=bvpPopHTML;
+    _grafByggare['bvp']={titel:'Bergvärmepump',full:function(cid){return bvpGraf(cid||'bvp');}};
+    _grafOmRita=function(){var b=$('dlg-body');if(b)b.innerHTML=bvpPopHTML();};
+    try{bvpDygnHamta(false);}catch(e){}
+    body=bvpPopHTML();
   }else if(which==='ac'){title=(acCfg().namn||'')+' · AC';
     /* v876: fjärrkontrollen för en AC (openAc sätter _acId). Breveden-popupen är
        numera rummets popup med AC:n som ett av korten. */

@@ -407,7 +407,11 @@ const TRACK=[['price',()=>capLive(DEV.tibber,'measure_price_total')],['solar',()
   /* Batteriets celltemperatur från modbus. Utetemperaturen samlades redan in
      som t_ute för väderrutan — samma serie används nu även i temperaturrutan
      i stället för att en andra serie börjar fyllas på från noll. */
-  ['t_batt',()=>capLive(BATT_MODBUS,'measure_temperature.battery')]];
+  ['t_batt',()=>capLive(BATT_MODBUS,'measure_temperature.battery')],
+  /* v967: bergvärmepumpen – effekten och temperaturerna i dess popup. */
+  ['bvp_w',()=>capLive(DEV.bvp,'measure_power')],['bvp_fram',()=>capLive(DEV.bvp,'measure_temperature.framledning')],
+  ['bvp_ret',()=>capLive(DEV.bvp,'measure_temperature.retur')],['bvp_vv',()=>capLive(DEV.bvp,'measure_temperature.varmvatten')],
+  ['bvp_kbin',()=>capLive(DEV.bvp,'measure_temperature.kb_in')],['bvp_kbut',()=>capLive(DEV.bvp,'measure_temperature.kb_ut')]];
 /* ===== Historik ur v2-appen =====
    Appen hämtar samma serier ur Insights i bakgrunden och täcker därmed även
    timmar då ingen haft sidan öppen. Dashboardens EGEN inspelning fortsätter
@@ -439,7 +443,11 @@ var TRACK_DEV={price:[()=>DEV.tibber,'measure_price_total'],solar:[()=>DEV.solar
      öppen (TRACK), så kurvan hade hål överallt där ingen tittat — därför
      syntes den delvis i vissa fönster och inte alls i andra. Med här fyller
      appen luckorna ur Insights som för alla andra serier. */
-  t_batt:[()=>BATT_MODBUS,'measure_temperature.battery']};
+  t_batt:[()=>BATT_MODBUS,'measure_temperature.battery'],
+  /* v967: bergvärmepumpen. */
+  bvp_w:[()=>DEV.bvp,'measure_power'],bvp_fram:[()=>DEV.bvp,'measure_temperature.framledning'],
+  bvp_ret:[()=>DEV.bvp,'measure_temperature.retur'],bvp_vv:[()=>DEV.bvp,'measure_temperature.varmvatten'],
+  bvp_kbin:[()=>DEV.bvp,'measure_temperature.kb_in'],bvp_kbut:[()=>DEV.bvp,'measure_temperature.kb_ut']};
 var _serCfgSkickad=false;
 var _serAppN=0,_serAppAt=0;
 /* Hur långt bakåt appens serier räcker. Används för att säga varifrån en kurva
@@ -465,7 +473,8 @@ try{document.addEventListener('visibilitychange',function(){
    solen eller nätet, och billaddaren syntes inte. energy_power är den riktiga:
    2026-10-03 visar den 13 kW kl 10:30–11:50 när bilen laddade. Exakt namn,
    energy_power i första hand — samma som de långa perioderna redan gör. */
-var SEED_EXAKT={solar:1,house:1,grid:1,battpow:1,fas1:1,fas2:1,fas3:1};   /* v929: L1 får inte träffa L10 o.d. */
+var SEED_EXAKT={solar:1,house:1,grid:1,battpow:1,fas1:1,fas2:1,fas3:1,
+  bvp_w:1,bvp_fram:1,bvp_ret:1,bvp_vv:1,bvp_kbin:1,bvp_kbut:1};   /* v967: framledning får inte träffa framledning_bor, varmvatten inte varmvatten_topp */   /* v929: L1 får inte träffa L10 o.d. */
 
 /* ---- styrning (skriver till Homey) ---- */
 let armed={i:-1,t:0};
@@ -1662,6 +1671,14 @@ var LANG_KALLA={
   h_poolrum:  function(){return [DEV.poolrum,['measure_humidity']];},
   h_kok:      function(){return [DEV.vader,['measure_humidity']];},
   t_batt:     function(){return [BATT_MODBUS,['measure_temperature.battery']];},
+  /* v967: bergvärmepumpen. Effekten loggas som energy_power (measure_power
+     har ingen logg på enheten, kontrollerat 2026-12-07). */
+  bvp_w:      function(){return [DEV.bvp,['energy_power','measure_power']];},
+  bvp_fram:   function(){return [DEV.bvp,['measure_temperature.framledning']];},
+  bvp_ret:    function(){return [DEV.bvp,['measure_temperature.retur']];},
+  bvp_vv:     function(){return [DEV.bvp,['measure_temperature.varmvatten']];},
+  bvp_kbin:   function(){return [DEV.bvp,['measure_temperature.kb_in']];},
+  bvp_kbut:   function(){return [DEV.bvp,['measure_temperature.kb_ut']];},
   /* Brickornas inlärda serier (histSVG). Flödena är belopp, som när de lärs. */
   gridflow:function(){return [DEV.pulse,LANG_EFFEKT,Math.abs];},
   battflow:function(){return [BATT_MB,['netto'],Math.abs];}
@@ -1903,6 +1920,7 @@ const CAT=[
   {type:'computed',key:'battnow',g:'Bil & batteri'},{type:'computed',key:'batttom',g:'Bil & batteri'},
   {type:'computed',key:'tv',g:'Hus'},
   {type:'computed',key:'uterum',g:'Hus'},{type:'computed',key:'snickarboa',g:'Hus'},{type:'computed',key:'poolrum',g:'Hus'},{type:'computed',key:'vardagsrum',g:'Hus'},{type:'computed',key:'kok',g:'Hus'},
+  {type:'computed',key:'bvp',g:'Hus'},   /* v967: bergvärmepumpen */
   {type:'computed',key:'gridnow',g:'Nät'},
   {type:'sensor',g:'Hus',device:DEV.pooltemp,cap:'measure_temperature',label:'Pooltemp',icon:'swimming-pool',unit:'°C',dec:1},
   {type:'sensor',g:'Väder',device:DEV.outdoor,cap:'measure_temperature',label:'Utetemp',icon:'thermometer-simple',unit:'°C',dec:1},
@@ -2214,6 +2232,8 @@ var _brvSkriver=false,_brvFel=null;
    och varje hämtning, och ett läge som bara fanns i markupen hade fällts ihop
    mitt i inställningen. Samma skäl som dragpunktens _avlVald. */
 var _brvMer=false;
+/* v967: bergvärmepumpen – mätarens sista värde per dygn (ur Insights) och hämtningen. */
+var _bvpMatare={},_bvpDygnAt=0,_bvpDygnLaddar=false;
 /* v703: TEMPERATUREN SKICKAS FÖRST PÅ OK. − och + ändrar bara ett utkast i
    rutan (förut skickades varje tryck till värmepumpen). Utkastet ligger utanför
    DOM:en så att det överlever att rutan ritas om, och nollställs när rutan
@@ -2728,7 +2748,7 @@ var _beType='dev',_beIcon=null,_beLabel=null,_beDev=null,_beAct=null,_beFlow=nul
 var _beIdx=null;
 
 /* ===== konfiguration (kugghjulet uppe till höger, sedan v675) ===== */
-const APP_VERSION='v966';
+const APP_VERSION='v967';
 const CFG_DEF={paNu:true,wxRubrik:true,wxRubrikPl:false,theme:'auto',scenario:0,glowmul:0.2,glowsharp:0.25,sharpV:2,night:0,nclock:'on',nclockOffset:0,krcOp:0.42,battkwh:24,showspot:true,sync:true,autoreload:true,
   priceGreen:0.20,priceRed:0.80,priceMoms:0,prisPaslag:0,shareLayout:true,
   /* Nollvärdena är de inställningar som visat sig fungera på plattan, inte
@@ -2878,7 +2898,7 @@ const DEMO={
 "578f6f73-02ed-4d7b-8bcf-0b1dc53dcf9c":{name:"Lavalampa",class:"socket",zone:"9eb2975d-49ea-4033-8db0-105a3e982117",capabilitiesObj:{"onoff":{value:false}}},
 "5ba55d2a-80dd-47ab-b306-8ff10f83ba81":{name:"F\u00f6nster sovrum",class:"light",zone:"ddc3cdaa-8172-4c4a-97c9-22d8ec462972",capabilitiesObj:{"onoff":{value:false}}},
 "5c3c117f-b1f3-4db7-a613-5b1a858d77ca":{name:"Fotolampa",class:"light",zone:"9eb2975d-49ea-4033-8db0-105a3e982117",capabilitiesObj:{"onoff":{value:false},"dim":{value:0}}},
-"6a68ad7b-eb54-4d18-8378-60595bc6ae14":{name:"Bergv\u00e4rmepump",class:"heatpump",zone:"37782dac-6d40-40a2-a0a4-17a0dd05003a",capabilitiesObj:{"measure_power":{value:2768},"measure_temperature.pool":{value:27.7},"target_temperature.pool":{value:27,min:10,max:45,step:0.5}}},
+"6a68ad7b-eb54-4d18-8378-60595bc6ae14":{name:"Bergv\u00e4rmepump",class:"heatpump",zone:"37782dac-6d40-40a2-a0a4-17a0dd05003a",capabilitiesObj:{"measure_power":{value:1180},"measure_power.kompressor":{value:1180},"measure_power.elpatron":{value:0},"ivt_lage":{value:"V\u00e4rme"},"measure_temperature.varmvatten":{value:56.9},"measure_temperature.framledning":{value:38.7},"measure_temperature.framledning_bor":{value:38},"measure_temperature.retur":{value:34.5},"measure_temperature.kb_in":{value:3.2},"measure_temperature.kb_ut":{value:0.1},"measure_temperature.ute":{value:5.1},"ivt_modulering":{value:46},"meter_power":{value:8691},"meter_power.kompressor":{value:8466},"meter_power.elpatron":{value:225},"meter_power.varme":{value:3218},"meter_power.varmvatten":{value:896},"ivt_producerad":{value:33118},"ivt_cop":{value:3.81},"ivt_starter":{value:953},"ivt_uppdaterad":{value:""},"measure_temperature.pool":{value:27.7},"target_temperature.pool":{value:27,min:10,max:45,step:0.5}}},   /* v967: hela bergvärmepumpen i demon */
 "6077f9b6-904e-4c3e-93c0-a742bb1bf348":{name:"Verkstad Belysning",class:"light",zone:"5a349f9e-a371-44ec-bb9a-fbb8c555f9a3",capabilitiesObj:{"onoff":{value:false},"dim":{value:1}}},
 "6f302023-abc1-416e-9f86-ffc499cf6e1b":{name:"Vitrin",class:"light",zone:"2ab5a003-0120-4c01-80f2-a237dcf4ba14",capabilitiesObj:{"onoff":{value:false}}},
 "7341ddc1-905c-49a7-a1a1-3355c110cca4":{name:"F\u00f6nster 3",class:"light",zone:"9eb2975d-49ea-4033-8db0-105a3e982117",capabilitiesObj:{"onoff":{value:false}}},
