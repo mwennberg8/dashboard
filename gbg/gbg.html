@@ -565,6 +565,21 @@ body .lamna .warn:last-child{padding-bottom:0}
 .cam-mer{margin-left:auto;font-size:11px;font-weight:700;color:var(--blue);white-space:nowrap}
 .cam-f{display:flex;align-items:center;gap:8px;padding:9px 14px;font-size:11.5px;color:var(--dim);font-weight:600}
 .cam-f .ic{width:14px;height:14px}
+/* ===== Pi-hole (v1.116.0) ===== */
+.pihole{padding:12px 14px}
+.ph-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--dim);font-weight:650}
+.ph-ic{width:20px;height:20px;color:var(--faint)}.ph-ic .ic{width:100%;height:100%}
+.ph-ic.ph-pa{color:var(--ok)}.ph-ic.ph-paus{color:var(--gold)}.ph-ic.ph-av{color:var(--hot)}
+.ph-n{font-size:14px;font-weight:800;color:var(--ink)}
+.ph-s{font-size:10px;letter-spacing:.1em;text-transform:uppercase;font-weight:750;color:var(--faint);font-variant-numeric:tabular-nums}
+.ph-s.ph-pa{color:var(--ok-t)}.ph-s.ph-paus{color:var(--gold)}.ph-s.ph-av{color:var(--hot-t)}
+.ph-idag{margin-left:auto;font-size:11.5px;color:var(--faint);white-space:nowrap}
+.ph-fel{font-size:11.5px;color:var(--warm-t);margin-top:7px}
+.ph-lank{color:var(--blue);font-weight:700;cursor:pointer;margin-left:4px}
+.ph-kn{margin-top:10px}
+.ph-kn .dbtn{white-space:nowrap;padding:9px 8px}
+.ph-kn .dbtn.akt{background:color-mix(in srgb,var(--blue) 16%,var(--inset));border-color:var(--blue)}
+.ph-kn .dbtn:disabled{opacity:.5;cursor:default}
 
 /* ===== bildarkivet (gbg v1.114.0) =====
    Egen helskärm, inte popupen: popupen stänger sig efter 30 s utan tryck och
@@ -1215,6 +1230,8 @@ body.har-skiss .wrap:not(#skiss){visibility:hidden}
 
   <section class="panel cam" id="cam" data-sec="cam" hidden></section>
 
+  <section class="panel pihole" id="pihole" data-sec="pihole" hidden></section>
+
   <section class="panel devswrap" data-sec="devs"><div class="grid stats" id="devs"></div></section>
 
   <div class="foot"><span id="foot-src">–</span><span id="foot-via"></span></div>
@@ -1354,7 +1371,7 @@ ICONS['close']='<path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,2
    Dashboard — Göteborg ("Markus's Homey")
    En enda fil. Ingen byggkedja, inga externa beroenden.
    ================================================================== */
-const APP_VERSION = 'v1.115.0';
+const APP_VERSION = 'v1.116.0';
 
 const CONFIG = {
   /* Token och Homey-id ligger INTE i filen. De matas in en gång och sparas i
@@ -2143,6 +2160,7 @@ function render(){
   try{renderRooms();}catch(e){}
   try{renderCar();}catch(e){}
   try{renderCam();}catch(e){}
+  try{renderPihole();}catch(e){}
   try{renderDevs();}catch(e){}
   try{dammFolj();}catch(e){}
   try{renderVarning();}catch(e){}
@@ -5137,6 +5155,118 @@ function arkTangent(ev){
   ev.preventDefault();
 }
 
+/* ---------- Pi-hole (v1.116.0) ----------
+   Pi:n i Göteborg (mawepi) kör Pi-hole. Rutan visar om den blockerar och låter
+   en pausa i fem minuter, stänga av tills vidare eller slå på igen. Samma
+   adress och nyckel som bildarkivet (arkCfg) – Pi:ns API på Tailscale:
+     GET  /pihole/status            -> {installerad,blockerar,lage,timer,idag:{fragor,blockerade,procent}}
+     POST /pihole/blockering?pa=0&min=5  pausa 5 min
+     POST /pihole/blockering?pa=0        av tills vidare
+     POST /pihole/blockering?pa=1        på
+   502 = Pi-hole svarar inte, 401 = fel nyckel. Rutan syns bara när nyckeln
+   finns (eller i demoläget). */
+const PH={s:null,fel:'',at:0,slut:0,skickar:'',tim:null,tick:null,demo:null};
+function phKlar(){const c=arkCfg();return DEMO||!!(c.url&&c.k);}
+async function phHamta(){
+  if(!phKlar())return;
+  if(DEMO){phSatt(phDemo());return;}
+  try{phSatt(await arkJson('/pihole/status'));}
+  catch(e){PH.fel=phFelTxt(e);PH.at=Date.now();renderPihole();}
+}
+function phFelTxt(e){
+  if(e&&e.status)return 'nyckel';
+  const m=String((e&&e.message)||'');
+  if(/502/.test(m))return 'Pi-hole svarar inte just nu';
+  if(/HTTP/.test(m))return 'Pi:n svarade '+m.replace('HTTP ','');
+  return 'Pi:n nås inte – är Tailscale påslaget?';
+}
+function phSatt(s){
+  PH.s=s||null;PH.fel='';PH.at=Date.now();
+  /* Nedräkningen räknas härifrån, så att den går jämnt mellan hämtningarna. */
+  const t=s&&Number(s.timer);
+  PH.slut=(s&&s.blockerar===false&&t>0)?Date.now()+t*1000:0;
+  renderPihole();
+}
+/* "pausad 4:32" medan timern går, annars på eller av. */
+function phLage(){
+  const s=PH.s;
+  if(!s)return {k:'',txt:PH.fel?'':'hämtar…'};
+  if(s.installerad===false)return {k:'',txt:'inte installerat på Pi:n än'};
+  if(s.blockerar)return {k:'pa',txt:'blockerar'};
+  if(PH.slut){const kvar=Math.max(0,Math.round((PH.slut-Date.now())/1000));
+    return {k:'paus',txt:'pausad '+Math.floor(kvar/60)+':'+('0'+kvar%60).slice(-2)};}
+  return {k:'av',txt:'avstängd'};
+}
+function phTal(n){return Number(n||0).toLocaleString('sv-SE');}
+function renderPihole(){
+  const el=$('pihole');if(!el)return;
+  if(!phKlar()){el.hidden=true;return;}
+  el.hidden=false;
+  if(!PH.tim){PH.tim=setInterval(()=>{if(!document.hidden)phHamta();},30000);
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)phHamta();});
+    phHamta();}
+  const s=PH.s,l=phLage(),inst=!!(s&&s.installerad!==false);
+  const fel=PH.fel==='nyckel'
+    ?'Fel nyckel. <span class="ph-lank" onclick="openArkiv();setTimeout(arkInst,0)">Ändra i bildarkivet</span>'
+    :esc(PH.fel);
+  const idag=(inst&&s.idag)?s.idag:null;
+  const knapp=(vad,lab,akt)=>'<button class="dbtn'+(akt?' akt':'')+'"'
+    +((!inst||PH.skickar)?' disabled':'')+' onclick="phSkicka(\''+vad+'\')">'
+    +esc(PH.skickar===vad?'skickar…':lab)+'</button>';
+  el.innerHTML='<div class="ph-h"><span class="ph-ic ic-slot ph-'+(l.k||'x')+'" data-ic="shield-check"></span>'
+    +'<span class="ph-n">Pi-hole</span>'
+    +'<span class="ph-s ph-'+(l.k||'x')+'" id="ph-s">'+esc(l.txt)+'</span>'
+    +(idag?'<span class="ph-idag">'+phTal(idag.blockerade)+' blockerade idag · '
+      +(Number(idag.procent)||0).toLocaleString('sv-SE',{maximumFractionDigits:1})+' %</span>':'')
+    +'</div>'
+    +(fel?'<div class="ph-fel">'+fel+'</div>':'')
+    +'<div class="dbtn-row ph-kn">'
+    +knapp('paus','Pausa 5 min',l.k==='paus')+knapp('av','Av',l.k==='av')+knapp('pa','På',l.k==='pa')
+    +'</div>';
+  initIcons(el);
+  /* Bara nedräkningen behöver uppdateras varje sekund. */
+  clearInterval(PH.tick);PH.tick=null;
+  if(PH.slut)PH.tick=setInterval(()=>{
+    if(PH.slut&&Date.now()>=PH.slut){PH.slut=0;clearInterval(PH.tick);PH.tick=null;
+      if(DEMO&&PH.demo)PH.demo.lage='enabled';phHamta();return;}
+    const t=$('ph-s');if(t)t.textContent=phLage().txt;},1000);
+}
+async function phSkicka(vad){
+  if(PH.skickar)return;
+  const vag=vad==='pa'?'/pihole/blockering?pa=1':vad==='paus'?'/pihole/blockering?pa=0&min=5':'/pihole/blockering?pa=0';
+  PH.skickar=vad;renderPihole();
+  try{
+    if(DEMO){
+      const d=PH.demo||phDemo();
+      d.lage=vad==='pa'?'enabled':'disabled';d.slut=vad==='paus'?Date.now()+300000:0;
+      await new Promise(r=>setTimeout(r,350));
+      PH.skickar='';phSatt(phDemo());
+    }else{
+      const t=withTimeout(15000);
+      const r=await fetch(arkUrl(vag),{method:'POST',cache:'no-store',signal:t.signal});t.clear();
+      if(r.status===401||r.status===403){const e=new Error('nyckel');e.status=r.status;throw e;}
+      if(!r.ok)throw new Error('HTTP '+r.status);
+      let j=null;try{j=await r.json();}catch(e){}
+      PH.skickar='';
+      if(j&&j.installerad!=null)phSatt(j);else phHamta();
+    }
+    toast(vad==='pa'?'Pi-hole blockerar igen':vad==='paus'?'Pi-hole pausad i 5 min':'Pi-hole avstängd');
+  }catch(e){
+    PH.skickar='';PH.fel=phFelTxt(e);renderPihole();
+    toast('Pi-hole: '+(PH.fel==='nyckel'?'fel nyckel':PH.fel));
+  }
+}
+/* Demoläget: påhittade siffror, inget skickas. */
+function phDemo(){
+  if(!PH.demo)PH.demo={lage:'enabled',slut:0};
+  const d=PH.demo,h=new Date().getHours()+new Date().getMinutes()/60;
+  if(d.slut&&Date.now()>=d.slut){d.lage='enabled';d.slut=0;}
+  const fragor=Math.round(900+h*610),blockerade=Math.round(fragor*0.137);
+  return {installerad:true,blockerar:d.lage==='enabled',lage:d.lage,
+    timer:d.slut?Math.round((d.slut-Date.now())/1000):null,
+    idag:{fragor:fragor,blockerade:blockerade,procent:Math.round(blockerade/fragor*1000)/10}};
+}
+
 /* ---------- enheter ---------- */
 function stat(ic,acc,lab,v,meta,click){
   return '<div class="stat'+(click?' clickable':'')+'"'+(click?(' onclick="'+click+'"'):'')+'>'
@@ -7198,11 +7328,11 @@ function loggaUt(){
    väderrutan. sektLadda() filtrerar bort okända namn ur sparad ordning, så en
    gammal ordning med daystrip rensar sig själv utan migrering. */
 /* v1.99.0: lägenheten i 3D står alltid överst och ingår inte i ordningen. */
-const SEKT_DEF=['controls','rooms','car','cam','devs'];
+const SEKT_DEF=['controls','rooms','car','cam','pihole','devs'];
 const SEKT_NAMN={controls:'Styrknappar',rooms:'Rum',
-  car:'Bil',cam:'Kamera',devs:'Enheter'};
+  car:'Bil',cam:'Kamera',pihole:'Pi-hole',devs:'Enheter'};
 const SEKT_IC={controls:'toggle-right',rooms:'house-line',
-  car:'car',cam:'camera',devs:'plug'};
+  car:'car',cam:'camera',pihole:'shield-check',devs:'plug'};
 const SEKT_KEY='gbgsekt_v1';
 function sektLadda(){
   var o={ordning:SEKT_DEF.slice(),dolda:{}};
@@ -7212,7 +7342,10 @@ function sektLadda(){
       /* Bara kända namn, och avsnitt som tillkommit i en nyare version läggs
          sist i stället för att försvinna tyst. */
       var kv=a.ordning.filter(function(x){return SEKT_DEF.indexOf(x)>=0;});
-      SEKT_DEF.forEach(function(x){if(kv.indexOf(x)<0)kv.push(x);});
+      /* v1.116.0: ett nytt avsnitt hamnar efter sin granne i standardordningen
+         (Pi-hole efter kameran) om grannen finns, annars sist. */
+      SEKT_DEF.forEach(function(x,i){if(kv.indexOf(x)>=0)return;
+        var f=i>0?kv.indexOf(SEKT_DEF[i-1]):-1;if(f>=0)kv.splice(f+1,0,x);else kv.push(x);});
       o.ordning=kv;
     }
     if(a&&a.dolda&&typeof a.dolda==='object')o.dolda=a.dolda;
