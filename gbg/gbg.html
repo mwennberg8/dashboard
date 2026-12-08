@@ -566,6 +566,61 @@ body .lamna .warn:last-child{padding-bottom:0}
 .cam-f{display:flex;align-items:center;gap:8px;padding:9px 14px;font-size:11.5px;color:var(--dim);font-weight:600}
 .cam-f .ic{width:14px;height:14px}
 
+/* ===== bildarkivet (gbg v1.114.0) =====
+   Egen helskärm, inte popupen: popupen stänger sig efter 30 s utan tryck och
+   ritas om av DLG_OM, och båda skulle störa när bilderna spelas upp. */
+.ark{position:fixed;inset:0;z-index:60;background:var(--bg);display:none;flex-direction:column;
+  padding:max(10px,env(safe-area-inset-top)) 12px max(10px,env(safe-area-inset-bottom));gap:8px;overflow:hidden}
+.ark.open{display:flex}
+.ark [hidden]{display:none!important}
+.ark-h{display:flex;align-items:center;gap:8px;font-weight:800;font-size:15px;min-height:36px}
+.ark-h .ic{width:18px;height:18px}
+.ark-h .ark-sp{flex:1 1 auto}
+.ark-ib{appearance:none;width:36px;height:36px;border-radius:999px;border:1px solid var(--line);background:var(--inset);
+  color:var(--ink);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;flex:0 0 auto}
+.ark-ib svg{width:17px;height:17px}
+.ark-ib.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+.ark-bild{position:relative;flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;overflow:auto}
+.ark-bild img{max-width:100%;max-height:100%;object-fit:contain;display:block;background:#000;border-radius:14px}
+.ark-info{display:flex;align-items:center;justify-content:center;min-height:28px;margin-bottom:6px}
+.ark-tid{background:var(--inset);border:1px solid var(--line-soft);color:var(--ink);font-weight:750;font-size:13.5px;
+  padding:4px 12px;border-radius:999px;font-variant-numeric:tabular-nums}
+.ark-tid.ror{background:var(--warm);border-color:var(--warm);color:#fff}
+.ark-tid.pers{background:var(--hot);border-color:var(--hot);color:#fff}
+.ark-tid.bild{background:var(--blue);border-color:var(--blue);color:#fff}
+.ark-msg{color:var(--dim);font-size:13px;line-height:1.5;text-align:center;padding:24px;max-width:440px;width:100%}
+.ark-ctrl{display:flex;align-items:center;justify-content:center;gap:10px}
+.ark-fart{appearance:none;border:1px solid var(--line);background:var(--inset);color:var(--dim);font:inherit;
+  font-size:11.5px;font-weight:750;padding:0 10px;height:30px;border-radius:999px;cursor:pointer}
+.ark-tl{position:relative;height:58px;background:var(--inset);border:1px solid var(--line-soft);border-radius:12px;
+  touch-action:none;cursor:pointer;user-select:none;-webkit-user-select:none;overflow:hidden}
+.ark-tl .tk{position:absolute;bottom:0;width:1px;height:9px;background:var(--line)}
+.ark-tl .tl{position:absolute;bottom:10px;font-size:9.5px;color:var(--faint);font-weight:700;transform:translateX(-50%);white-space:nowrap}
+.ark-tl .tc{position:absolute;top:24px;height:5px;background:color-mix(in srgb,var(--blue) 45%,transparent);border-radius:3px}
+.ark-tl .fl{position:absolute;top:3px;height:26px;width:2px;background:var(--warm);margin-left:-1px}
+.ark-tl .fl::after{content:'';position:absolute;left:2px;top:0;border-left:8px solid var(--warm);
+  border-top:4px solid transparent;border-bottom:4px solid transparent}
+.ark-tl .fl.p{background:var(--hot)}.ark-tl .fl.p::after{border-left-color:var(--hot)}
+.ark-tl .fl.b{background:var(--blue);top:9px;height:20px}.ark-tl .fl.b::after{border-left-color:var(--blue)}
+.ark-tl .cur{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--ink);pointer-events:none}
+.ark-tl .cur::before{content:'';position:absolute;top:0;left:-4px;border-top:6px solid var(--ink);
+  border-left:5px solid transparent;border-right:5px solid transparent}
+.ark-per{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;flex:0 0 auto}
+.ark-per::-webkit-scrollbar{display:none}
+.ark-per button,.ark-ev button{appearance:none;flex:0 0 auto;border:1px solid var(--line);background:var(--inset);color:var(--dim);
+  font:inherit;font-size:11.5px;font-weight:750;padding:6px 11px;border-radius:999px;cursor:pointer;white-space:nowrap}
+.ark-per button.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.ark-ev{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;flex:0 0 auto;min-height:30px;align-items:center}
+.ark-ev::-webkit-scrollbar{display:none}
+.ark-ev button{display:inline-flex;align-items:center;gap:6px}
+.ark-ev button i{width:8px;height:8px;border-radius:50%;background:var(--warm);display:inline-block}
+.ark-ev button.p i{background:var(--hot)}
+.ark-ev button.b i{background:var(--blue)}
+.ark-ev button.on{border-color:var(--ink);color:var(--ink)}
+.ark-ev .tom{font-size:11.5px;color:var(--faint);font-weight:650}
+.ark-inst{max-width:440px;margin:0 auto;width:100%}
+@media (orientation:landscape) and (max-height:520px){.ark-tl{height:46px}.ark-tl .tl{bottom:9px}.ark{gap:5px}}
+
 /* ===== varningar ===== */
 .warns{padding:4px 16px}
 .warn{display:flex;gap:12px;align-items:center;padding:10px 0;font-size:13px;border-bottom:1px solid var(--line-soft)}
@@ -1189,6 +1244,7 @@ body.har-skiss .wrap:not(#skiss){visibility:hidden}
   </div>
 </nav>
 
+<div class="ark" id="ark" role="dialog" aria-modal="true" aria-label="Bildarkiv"></div>
 <div class="dlg-back" id="dlg-back" onclick="closeDlg(event)">
   <div class="dlg" id="dlg" role="dialog" aria-modal="true">
     <button class="dlg-tb" id="dlg-tb" hidden onclick="dlgTillbaka()" aria-label="tillbaka"><span class="ic-slot" data-ic="arrow-left"></span></button>
@@ -1298,7 +1354,7 @@ ICONS['close']='<path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,2
    Dashboard — Göteborg ("Markus's Homey")
    En enda fil. Ingen byggkedja, inga externa beroenden.
    ================================================================== */
-const APP_VERSION = 'v1.113.0';
+const APP_VERSION = 'v1.114.0';
 
 const CONFIG = {
   /* Token och Homey-id ligger INTE i filen. De matas in en gång och sparas i
@@ -4444,7 +4500,8 @@ function renderCam(){
   if(!el.dataset.byggd){
     el.innerHTML='<img id="cam-img" alt="kamerabild" referrerpolicy="no-referrer" onclick="openKamera()">'
       +'<div class="cam-f" onclick="openKamera()"><span class="ic-slot" data-ic="camera"></span><span id="cam-t"></span>'
-      +'<span class="cam-mer">detaljer</span></div>';
+      +'<span class="cam-mer" onclick="event.stopPropagation();openArkiv()">bildarkiv</span>'
+      +'<span class="cam-mer" style="margin-left:10px">detaljer</span></div>';
     initIcons(el);el.dataset.byggd='1';
     const im=$('cam-img');
     if(im){
@@ -4498,6 +4555,9 @@ function openKamera(){
       h+='<div class="dbtn-row"><button class="dbtn" onclick="kamBevakning('+(capOf(k,'motion_enabled')===true?'false':'true')+')">'
         +(capOf(k,'motion_enabled')===true?'Stäng av bevakning':'Slå på bevakning')+'</button></div>';
     const url=(credGet().kamera||'').trim(),hv=camHomeyVag();
+    h+=dSec('Bildarkiv')
+      +'<div class="setup-t" style="margin-top:0">Pi:n sparar en bild var 10:e sekund i sju dagar. Bl\u00e4ddra i dem med en tidslinje d\u00e4r r\u00f6relserna \u00e4r flaggade.</div>'
+      +'<div class="dbtn-row"><button class="dbtn pri" onclick="openArkiv()">\u00d6ppna bildarkivet</button></div>';
     h+=dSec('Bild')
       +'<div class="setup-t" style="margin-top:0">'+(hv
         ? 'Bilden h\u00e4mtas via Homey ('+esc(hv)+') med din token. Det fungerar ocks\u00e5 n\u00e4r du inte \u00e4r hemma, \u00f6ver molnv\u00e4gen, utan att n\u00e5got \u00f6ppnas mot internet.'
@@ -4606,6 +4666,468 @@ function kamBevakning(pa){
     if(DLG_OM.kam)DLG_OM.kam();
     setTimeout(load,900);
   }).catch(()=>toast('Kunde inte nå Homey'));
+}
+
+/* ---------- bildarkivet (v1.114.0) ----------
+   Pi:n i Göteborg (mawepi) sparar en kamerabild var 10:e sekund i sju dagar.
+   Här bläddrar man i dem med en tidslinje, och flaggorna visar när kameran
+   larmade för rörelse (orange) eller person (röd). Flaggorna kommer ur Homeys
+   insights för kamerans alarm_motion och alarm_person – samma token som resten
+   av sidan, och Homey sparar dem med millisekunder. Pi:n jämför dessutom varje
+   bild med den förra (/arkiv/rorelse); en sådan bildändring som kameran inte
+   larmade för blir en blå, lägre flagga.
+
+   Bilderna hämtas direkt från Pi:ns arkiv-API över https (Tailscale serve):
+     /arkiv/lista?fran=&till=  -> {bilder:[[t,"sökväg"],...]}, t = epoch s
+     /arkiv/dagar              -> {dagar:[{dag,antal,forsta,sista}]}
+     /arkiv/bild/<sökväg>      -> jpeg
+   Nyckeln skickas som ?k= eftersom en <img> inte kan skicka rubriker. En
+   http-adress fungerar inte: sidan är https och webbläsaren stoppar anropet. */
+const ARK_KEY='gbgarkiv_v1';
+const ARK_PER=[{id:'1h',lab:'1 tim',s:3600},{id:'3h',lab:'3 tim',s:10800},
+  {id:'12h',lab:'12 tim',s:43200},{id:'24h',lab:'24 tim',s:86400}];
+const ARK_FART=[2,5,10];
+/* Listan hämtas i bitar om högst 6 timmar (2 160 bilder), så att inget svar
+   blir för stort för Pi:n. */
+const ARK_BIT=6*3600;
+const ARK={per:'3h',dag:'',fran:0,till:0,bilder:[],i:-1,ror:[],dagar:null,spelar:false,fart:5,
+  tim:null,upd:null,lad:0,vis:0,visad:0,fel:'',laddar:false,mal:null,drar:false,inst:false};
+const ARK_SVG={
+  play:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l12.5-7.5z"/></svg>',
+  paus:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4.5v16H6zM13.5 4H18v16h-4.5z"/></svg>',
+  fore:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
+  nasta:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>',
+  rorF:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 4h2.4v16H5z"/><path d="M19.5 4.5v15L8.5 12z"/></svg>',
+  rorN:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M16.6 4H19v16h-2.4z"/><path d="M4.5 4.5v15L15.5 12z"/></svg>',
+  inst:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
+  stang:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>'};
+
+function arkCfg(){
+  try{const o=JSON.parse(localStorage.getItem(ARK_KEY)||'null')||{};
+    return {url:String(o.url||'').trim().replace(/\/+$/,''),k:String(o.k||'').trim()};}
+  catch(e){return {url:'',k:''};}}
+/* En hel adress med ?k=… går att klistra in i adressfältet i ett svep. */
+function arkCfgSatt(url,k){
+  url=String(url||'').trim();k=String(k||'').trim();
+  const m=url.match(/[?&]k=([^&#]+)/);if(m&&!k){try{k=decodeURIComponent(m[1]);}catch(e){k=m[1];}}
+  url=url.replace(/[?#].*$/,'').replace(/\/arkiv(\/.*)?$/,'').replace(/\/+$/,'');
+  if(url&&!/^https?:\/\//i.test(url))url='https://'+url;
+  try{localStorage.setItem(ARK_KEY,JSON.stringify({url:url,k:k}));}catch(e){}
+}
+function arkKlar(){const c=arkCfg();return DEMO||!!(c.url&&c.k);}
+function arkUrl(vag){const c=arkCfg();
+  return c.url+vag+(vag.indexOf('?')>=0?'&':'?')+'k='+encodeURIComponent(c.k);}
+async function arkJson(vag){
+  const t=withTimeout(15000);
+  try{
+    const r=await fetch(arkUrl(vag),{cache:'no-store',signal:t.signal});t.clear();
+    if(r.status===401||r.status===403)throw new Error('nyckel');
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    return await r.json();
+  }catch(e){t.clear();throw e;}
+}
+function arkBildUrl(b){
+  if(DEMO)return arkDemoBild(b[0]);
+  return arkUrl('/arkiv/bild/'+String(b[1]).split('/').map(encodeURIComponent).join('/'));}
+
+/* ----- tid ----- */
+function arkP2(n){return ('0'+n).slice(-2);}
+function arkKl(t,sek){const d=new Date(t*1000);
+  return arkP2(d.getHours())+':'+arkP2(d.getMinutes())+(sek?':'+arkP2(d.getSeconds()):'');}
+function arkMidnatt(t){const d=new Date(t*1000);return new Date(d.getFullYear(),d.getMonth(),d.getDate())/1000;}
+function arkDagTxt(t){
+  const idag=arkMidnatt(Date.now()/1000);
+  if(t>=idag)return 'idag';
+  if(t>=arkMidnatt(idag-3600))return 'igår';
+  const d=new Date(t*1000);
+  return ['sön','mån','tis','ons','tor','fre','lör'][d.getDay()]+' '+d.getDate()+'/'+(d.getMonth()+1);}
+function arkDagStart(dag){const p=String(dag).split('-').map(Number);
+  return {fran:new Date(p[0],p[1]-1,p[2])/1000,till:new Date(p[0],p[1]-1,p[2]+1)/1000};}
+
+/* ----- rörelser ur Homey -----
+   Larmet går till true och tillbaka några sekunder senare. Larm med mindre än
+   en minut emellan slås ihop till en flagga; en flagga blir röd om kameran
+   också såg en person under tiden. */
+let _arkRor=null,_arkRorAt=0;
+async function arkRorelser(){
+  if(DEMO)return arkDemoRor();
+  if(_arkRor&&Date.now()-_arkRorAt<60000)return _arkRor;
+  const uri='homey:device:'+DEV.kamera;
+  const hamta=async id=>{
+    const e=await homeyGet('/api/manager/insights/log/'+uri+'/'+id+'/entry?resolution=last7Days');
+    return (e&&Array.isArray(e.data))?e.data:null;};
+  const [m,p]=await Promise.all([hamta('alarm_motion'),hamta('alarm_person')]);
+  if(!m&&!p)return _arkRor||[];
+  const perioder=lista=>{
+    const ut=[];let start=null;
+    (lista||[]).map(x=>({t:Date.parse(x.t)/1000,v:x.v===true||(typeof x.v==='number'&&x.v>0)}))
+      .filter(x=>isFinite(x.t)).sort((a,b)=>a.t-b.t)
+      .forEach(x=>{
+        if(x.v&&start==null)start=x.t;
+        else if(!x.v&&start!=null){ut.push([start,Math.max(x.t,start+1)]);start=null;}});
+    if(start!=null)ut.push([start,start+10]);
+    return ut;};
+  const pm=perioder(m),pp=perioder(p);
+  const alla=pm.map(x=>({t0:x[0],t1:x[1],p:false})).concat(pp.map(x=>({t0:x[0],t1:x[1],p:true})))
+    .sort((a,b)=>a.t0-b.t0);
+  const ut=[];
+  alla.forEach(x=>{
+    const s=ut[ut.length-1];
+    if(s&&x.t0-s.t1<60){s.t1=Math.max(s.t1,x.t1);s.p=s.p||x.p;}
+    else ut.push({t0:x.t0,t1:x.t1,p:x.p});});
+  _arkRor=ut;_arkRorAt=Date.now();
+  return ut;
+}
+
+async function arkPiRor(fran,till){
+  if(DEMO)return arkDemoRor().filter(r=>r.b).map(r=>({start:r.t0,slut:r.t1}));
+  try{const j=await arkJson('/arkiv/rorelse?fran='+fran+'&till='+till);
+    return (j&&Array.isArray(j.handelser))?j.handelser:[];}catch(e){return [];}
+}
+/* Kamerans larm går först. Pi:ns bildändringar läggs bara till där kameran
+   inte larmade inom en halv minut. */
+function arkSlaIhop(homey,pi){
+  const ut=homey.filter(r=>!r.b).map(r=>({t0:r.t0,t1:r.t1,p:!!r.p}));
+  (pi||[]).forEach(h=>{
+    const t0=Number(h.start),t1=Number(h.slut!=null?h.slut:h.start);
+    if(!isFinite(t0))return;
+    if(ut.some(r=>!r.b&&t0<=r.t1+30&&t1>=r.t0-30))return;
+    ut.push({t0:t0,t1:Math.max(t0,isFinite(t1)?t1:t0),p:false,b:true});});
+  return ut.sort((a,b)=>a.t0-b.t0);
+}
+
+/* ----- demoläget: påhittade bilder och rörelser ----- */
+let _arkDemoRor=null;const _arkDemoBilder=new Map();
+function arkDemoRor(){
+  if(_arkDemoRor)return _arkDemoRor;
+  const nu=Math.floor(Date.now()/1000),ut=[];
+  let s=4711;const r=()=>{s=(s*16807)%2147483647;return s/2147483647;};
+  for(let t=nu-7*86400+900;t<nu-120;t+=1500+Math.floor(r()*12000)){
+    const len=4+Math.floor(r()*70),x=r();ut.push({t0:t,t1:t+len,p:x<0.3,b:x>0.8});}
+  ut.push({t0:nu-400,t1:nu-372,p:true});
+  return (_arkDemoRor=ut);
+}
+function arkDemoLista(fran,till){
+  const nu=Math.floor(Date.now()/1000),ut=[];
+  const a=Math.ceil(Math.max(fran,nu-7*86400)/10)*10,b=Math.min(till,nu);
+  for(let t=a;t<=b;t+=10){if(Math.floor(t/600)%97===0)continue;ut.push([t,'demo']);}
+  return {bilder:ut};
+}
+function arkDemoBild(t){
+  if(_arkDemoBilder.has(t))return _arkDemoBilder.get(t);
+  const c=document.createElement('canvas');c.width=640;c.height=360;
+  const g=c.getContext('2d'),d=new Date(t*1000),h=d.getHours()+d.getMinutes()/60;
+  const ljus=Math.max(0,Math.min(1,(Math.min(h-7.5,16-h))/1.5));
+  const bg=Math.round(20+ljus*120);
+  g.fillStyle='rgb('+bg+','+(bg+6)+','+(bg+14)+')';g.fillRect(0,0,640,360);
+  g.fillStyle='rgba(255,255,255,'+(0.05+ljus*0.15)+')';
+  g.beginPath();g.moveTo(0,360);g.lineTo(160,220);g.lineTo(480,220);g.lineTo(640,360);g.fill();
+  g.fillStyle='rgba(0,0,0,.35)';g.fillRect(280,110,80,110);
+  const ev=(_arkDemoRor||arkDemoRor()).find(e=>t>=e.t0-2&&t<=e.t1+2);
+  if(ev){
+    const f=Math.min(1,(t-ev.t0)/Math.max(10,ev.t1-ev.t0)),x=180+f*280;
+    g.fillStyle=ev.p?'#e0a07a':'#9aa4b5';
+    g.beginPath();g.arc(x,180,16,0,7);g.fill();g.fillRect(x-17,198,34,62);
+  }
+  g.font='bold 18px monospace';g.fillStyle='#fff';
+  g.fillText(d.getFullYear()+'-'+arkP2(d.getMonth()+1)+'-'+arkP2(d.getDate())+' '+arkKl(t,true),360,345);
+  g.fillText('DEMO',16,30);
+  const u=c.toDataURL('image/jpeg',0.7);
+  if(_arkDemoBilder.size>400)_arkDemoBilder.delete(_arkDemoBilder.keys().next().value);
+  _arkDemoBilder.set(t,u);
+  return u;
+}
+
+/* ----- öppna och stäng ----- */
+function openArkiv(t){
+  try{stangDlg();}catch(e){}
+  const el=$('ark');if(!el)return;
+  el.innerHTML='<div class="ark-h"><span class="ic-slot" data-ic="camera"></span><span>Bildarkiv</span>'
+    +'<span class="ark-sp"></span>'
+    +'<button class="ark-ib" onclick="arkInst()" aria-label="inställningar">'+ARK_SVG.inst+'</button>'
+    +'<button class="ark-ib" onclick="arkStang()" aria-label="stäng">'+ARK_SVG.stang+'</button></div>'
+    +'<div class="ark-bild" id="ark-bild"><img id="ark-img" alt="kamerabild" hidden>'
+    +'<div class="ark-msg" id="ark-msg"></div></div>'
+    +'<div id="ark-nere"><div class="ark-info"><span class="ark-tid" id="ark-tid" hidden></span></div>'
+    +'<div class="ark-ev" id="ark-ev"></div>'
+    +'<div class="ark-tl" id="ark-tl"></div>'
+    +'<div class="ark-ctrl" style="margin-top:8px">'
+    +'<button class="ark-ib" onclick="arkRorHopp(-1)" aria-label="föregående rörelse">'+ARK_SVG.rorF+'</button>'
+    +'<button class="ark-ib" onclick="arkSteg(-1)" aria-label="föregående bild">'+ARK_SVG.fore+'</button>'
+    +'<button class="ark-ib pri" id="ark-spela" onclick="arkSpela()" aria-label="spela">'+ARK_SVG.play+'</button>'
+    +'<button class="ark-ib" onclick="arkSteg(1)" aria-label="nästa bild">'+ARK_SVG.nasta+'</button>'
+    +'<button class="ark-ib" onclick="arkRorHopp(1)" aria-label="nästa rörelse">'+ARK_SVG.rorN+'</button>'
+    +'<button class="ark-fart" id="ark-fart" onclick="arkFart()"></button></div>'
+    +'<div class="ark-per" id="ark-per" style="margin-top:8px"></div></div>';
+  initIcons(el);
+  el.classList.add('open');
+  arkTlBind();
+  document.addEventListener('keydown',arkTangent);
+  clearInterval(ARK.upd);ARK.upd=setInterval(arkUppdatera,30000);
+  arkFartRita();
+  if(!arkKlar()){arkInst();return;}
+  if(t){ARK.dag='';ARK.per='24h';ARK.mal=t;
+    const p=ARK_PER.find(x=>x.s>=Date.now()/1000-t+600);if(p)ARK.per=p.id;}
+  arkDagarHamta();
+  arkLadda();
+}
+function arkStang(){
+  arkStopp();ARK.inst=false;clearInterval(ARK.upd);ARK.upd=null;
+  document.removeEventListener('keydown',arkTangent);
+  const el=$('ark');if(el){el.classList.remove('open');el.innerHTML='';}
+}
+function arkOppen(){const el=$('ark');return !!(el&&el.classList.contains('open'));}
+/* Står man på senaste bilden följer vyn med när nya bilder kommer. */
+function arkUppdatera(){
+  if(!arkOppen()||ARK.dag||ARK.spelar||ARK.drar||ARK.laddar)return;
+  if(ARK.bilder.length&&ARK.i<ARK.bilder.length-1)return;
+  arkLadda(true);
+}
+
+/* ----- inställningar ----- */
+function arkInst(){
+  arkStopp();ARK.inst=true;
+  const c=arkCfg(),m=$('ark-msg'),n=$('ark-nere'),im=$('ark-img'),tid=$('ark-tid');
+  if(!m)return;
+  ARK.vis++;   /* en bild som är på väg ska inte lägga sig över rutan */
+  if(im)im.hidden=true;if(tid)tid.hidden=true;if(n)n.hidden=true;
+  m.hidden=false;m.style.textAlign='left';
+  m.innerHTML='<div class="ark-inst"><div class="setup-h">Bildarkivet på Pi:n</div>'
+    +'<div class="setup-s">Pi:n i Göteborg sparar en kamerabild var 10:e sekund i sju dagar. '
+    +'Adressen ska börja med https:// (Tailscale-namnet, t.ex. https://mawepi.….ts.net). En http-adress till 192.168.50.140 stoppas av webbläsaren, '
+    +'eftersom dashboarden ligger på https. Utanför hemmet behöver enheten Tailscale påslaget.</div>'
+    +'<label class="setup-l">Adress</label>'
+    +'<input class="setup-i" id="ark-in-url" spellcheck="false" autocapitalize="off" placeholder="https://mawepi.xxxx.ts.net" value="'+esc(c.url)+'">'
+    +'<label class="setup-l">Nyckel</label>'
+    +'<input class="setup-i" id="ark-in-k" spellcheck="false" autocapitalize="off" type="password" placeholder="från Pi:n" value="'+esc(c.k)+'">'
+    +'<div class="dbtn-row"><button class="dbtn pri" onclick="arkInstSpara()">Spara</button>'
+    +(arkKlar()?'<button class="dbtn" onclick="arkInstTillbaka()">Avbryt</button>':'')+'</div>'
+    +'<div class="setup-t" id="ark-in-fel" style="color:var(--warm)"></div></div>';
+}
+function arkInstSpara(){
+  const u=($('ark-in-url')||{}).value||'',k=($('ark-in-k')||{}).value||'';
+  arkCfgSatt(u,k);
+  const c=arkCfg(),fel=$('ark-in-fel');
+  if(!c.url||!c.k){if(fel)fel.textContent='Fyll i både adress och nyckel.';return;}
+  if(location.protocol==='https:'&&/^http:/i.test(c.url)){
+    if(fel)fel.textContent='Adressen måste börja med https:// – en http-adress stoppas av webbläsaren.';return;}
+  toast('Bildarkivet sparat');
+  ARK.dagar=null;arkInstTillbaka();
+}
+function arkInstTillbaka(){
+  ARK.inst=false;
+  const m=$('ark-msg'),n=$('ark-nere');
+  if(m){m.innerHTML='';m.style.textAlign='';}
+  if(n)n.hidden=false;
+  arkDagarHamta();arkLadda();
+}
+
+/* ----- data ----- */
+async function arkDagarHamta(){
+  if(ARK.dagar)return arkPerRita();
+  if(DEMO){
+    const ut=[],idag=arkMidnatt(Date.now()/1000);
+    for(let i=0;i<7;i++){const d=new Date((idag-i*86400+43200)*1000);
+      ut.push({dag:d.getFullYear()+'-'+arkP2(d.getMonth()+1)+'-'+arkP2(d.getDate())});}
+    ARK.dagar=ut;return arkPerRita();
+  }
+  arkPerRita();
+  try{const j=await arkJson('/arkiv/dagar');
+    ARK.dagar=(j&&Array.isArray(j.dagar))?j.dagar.slice().sort((a,b)=>a.dag<b.dag?1:-1):[];}
+  catch(e){ARK.dagar=null;}
+  arkPerRita();
+}
+async function arkLista(fran,till){
+  if(DEMO)return arkDemoLista(fran,till).bilder.filter(x=>x[0]<till);
+  const bitar=[];
+  for(let a=fran;a<till;a+=ARK_BIT)bitar.push([a,Math.min(till,a+ARK_BIT)]);
+  const svar=await Promise.all(bitar.map(b=>arkJson('/arkiv/lista?fran='+b[0]+'&till='+b[1])));
+  const ut=[];let sist=-1;
+  svar.forEach(j=>((j&&j.bilder)||[]).forEach(x=>{
+    const t=Number(x[0]);if(isFinite(t)&&t>sist&&t>=fran&&t<till){ut.push([t,x[1]]);sist=t;}}));
+  return ut;
+}
+async function arkLadda(tyst){
+  const nu=Math.floor(Date.now()/1000);
+  if(ARK.dag){const d=arkDagStart(ARK.dag);ARK.fran=d.fran;ARK.till=d.till;}
+  else{const p=ARK_PER.find(x=>x.id===ARK.per)||ARK_PER[1];ARK.till=nu;ARK.fran=nu-p.s;}
+  const n=++ARK.lad,folj=tyst&&ARK.bilder.length&&ARK.i===ARK.bilder.length-1;
+  const forraT=ARK.bilder[ARK.i]?ARK.bilder[ARK.i][0]:null;
+  ARK.laddar=true;ARK.fel='';
+  if(!tyst){arkPerRita();arkMsg('Hämtar bilder…');}
+  try{
+    const [lista,ror,pi]=await Promise.all([arkLista(ARK.fran,ARK.till),
+      arkRorelser().catch(()=>[]),arkPiRor(ARK.fran,ARK.till)]);
+    if(n!==ARK.lad)return;
+    ARK.bilder=lista;
+    ARK.ror=arkSlaIhop(ror,pi).filter(r=>r.t1>=ARK.fran&&r.t0<=ARK.till);
+    if(ARK.mal!=null){ARK.i=arkNarmast(ARK.mal);ARK.mal=null;}
+    /* En hel dag spelas från början; en period bakåt från nu står på senaste bilden. */
+    else if(!tyst&&ARK.dag)ARK.i=lista.length?0:-1;
+    else if(folj||forraT==null||!tyst)ARK.i=lista.length-1;
+    else ARK.i=arkNarmast(forraT);
+  }catch(e){
+    if(n!==ARK.lad)return;
+    if(tyst){ARK.laddar=false;return;}
+    ARK.bilder=[];ARK.i=-1;
+    ARK.fel=(e&&e.message==='nyckel')
+      ? 'Pi:n godtog inte nyckeln. Kontrollera den under kugghjulet.'
+      : 'Når inte bildarkivet på Pi:n'+(e&&/^HTTP/.test(e.message)?(' ('+esc(e.message)+')'):'')
+        +'. Är Tailscale påslaget på den här enheten?';
+  }
+  ARK.laddar=false;
+  arkTlRita();arkEvRita();arkVisa();
+}
+function arkNarmast(t){
+  const b=ARK.bilder;if(!b.length)return -1;
+  let lo=0,hi=b.length-1;
+  while(lo<hi){const mid=(lo+hi)>>1;if(b[mid][0]<t)lo=mid+1;else hi=mid;}
+  if(lo>0&&Math.abs(b[lo-1][0]-t)<=Math.abs(b[lo][0]-t))lo--;
+  return lo;
+}
+
+/* ----- ritning ----- */
+function arkMsg(txt){
+  if(ARK.inst)return;
+  const m=$('ark-msg'),im=$('ark-img'),tid=$('ark-tid');
+  if(m){m.innerHTML=txt||'';m.hidden=!txt;}
+  if(txt){if(im)im.hidden=true;if(tid)tid.hidden=true;}
+}
+function arkPerRita(){
+  const el=$('ark-per');if(!el)return;
+  let h=ARK_PER.map(p=>'<button class="'+(!ARK.dag&&ARK.per===p.id?'on':'')+'" onclick="arkValjPer(\''+p.id+'\')">'+p.lab+'</button>').join('');
+  (ARK.dagar||[]).forEach(d=>{
+    const s=arkDagStart(d.dag);
+    h+='<button class="'+(ARK.dag===d.dag?'on':'')+'" onclick="arkValjDag(\''+esc(d.dag)+'\')">'+esc(arkDagTxt(s.fran+3600))+'</button>';});
+  el.innerHTML=h;
+}
+function arkValjPer(id){arkStopp();ARK.per=id;ARK.dag='';arkLadda();}
+function arkValjDag(dag){arkStopp();ARK.dag=dag;arkLadda();}
+function arkX(t){const s=ARK.till-ARK.fran;return s>0?Math.max(0,Math.min(100,(t-ARK.fran)/s*100)):0;}
+function arkTlRita(){
+  const el=$('ark-tl');if(!el)return;
+  const span=ARK.till-ARK.fran;
+  const steg=span<=3600?600:(span<=10800?1800:(span<=43200?7200:10800));
+  const tz=new Date(ARK.fran*1000).getTimezoneOffset()*60;
+  let h='';
+  for(let t=Math.ceil((ARK.fran-tz)/steg)*steg+tz;t<ARK.till;t+=steg){
+    const x=arkX(t);h+='<span class="tk" style="left:'+x+'%"></span>';
+    if(x>4&&x<96)h+='<span class="tl" style="left:'+x+'%">'+arkKl(t)+'</span>';}
+  /* Täckningen: där det finns bilder. Glapp syns som luckor. */
+  const b=ARK.bilder;let a=null,f=null;
+  const seg=(s,e)=>{h+='<span class="tc" style="left:'+arkX(s)+'%;width:'+Math.max(0.3,arkX(e+10)-arkX(s))+'%"></span>';};
+  for(let i=0;i<b.length;i++){const t=b[i][0];
+    if(a==null){a=t;f=t;continue;}
+    if(t-f>35){seg(a,f);a=t;}f=t;}
+  if(a!=null)seg(a,f);
+  ARK.ror.forEach((r,i)=>{h+='<span class="fl'+(r.p?' p':(r.b?' b':''))+'" style="left:'+arkX(r.t0)+'%" data-i="'+i+'"></span>';});
+  h+='<span class="cur" id="ark-cur" hidden></span>';
+  el.innerHTML=h;
+}
+function arkEvRita(){
+  const el=$('ark-ev');if(!el)return;
+  if(!ARK.ror.length){el.innerHTML='<span class="tom">'+(ARK.fel?'':'Ingen rörelse under perioden')+'</span>';return;}
+  /* Dagen skrivs bara ut när perioden går över midnatt. */
+  const idag=arkMidnatt(Date.now()/1000);
+  const flerDagar=!ARK.dag&&arkMidnatt(ARK.fran)!==arkMidnatt(ARK.till-1);
+  el.innerHTML=ARK.ror.map((r,i)=>'<button class="'+(r.p?'p':(r.b?'b':''))+'" data-i="'+i+'" onclick="arkTillRor('+i+')"><i></i>'
+    +(flerDagar&&r.t0<idag?esc(arkDagTxt(r.t0))+' ':'')+arkKl(r.t0)+' · '+(r.p?'person':(r.b?'bildändring':'rörelse'))+'</button>').join('');
+}
+function arkRorVid(t){for(const r of ARK.ror)if(t>=r.t0-5&&t<=r.t1+5)return r;return null;}
+function arkVisa(){
+  if(ARK.inst)return;
+  const b=ARK.bilder[ARK.i];
+  const cur=$('ark-cur'),tid=$('ark-tid'),im=$('ark-img');
+  if(!b){
+    if(cur)cur.hidden=true;
+    arkMsg(ARK.fel||(ARK.laddar?'Hämtar bilder…':'Inga bilder under perioden.'));
+    return;}
+  arkMsg('');
+  const t=b[0],r=arkRorVid(t);
+  if(cur){cur.hidden=false;cur.style.left=arkX(t)+'%';}
+  if(tid){tid.hidden=false;tid.className='ark-tid'+(r?(r.p?' pers':(r.b?' bild':' ror')):'');
+    tid.textContent=arkDagTxt(t)+' '+arkKl(t,true)+(r?(' · '+(r.p?'person':(r.b?'bildändring':'rörelse'))):'');}
+  const ev=$('ark-ev');
+  if(ev)ev.querySelectorAll('button').forEach(x=>{
+    const on=r&&ARK.ror[Number(x.dataset.i)]===r;
+    if(on&&!x.classList.contains('on')){x.classList.add('on');
+      try{x.scrollIntoView({block:'nearest',inline:'center'});}catch(e){}}
+    else if(!on)x.classList.remove('on');});
+  /* Dubbelbuffring: den gamla bilden står kvar tills den nya är laddad, och en
+     bild som kommer fram efter en nyare visas aldrig. */
+  const u=arkBildUrl(b),n=++ARK.vis;
+  const pre=new Image();
+  pre.onload=()=>{if(n>ARK.visad&&im&&!ARK.inst){ARK.visad=n;im.src=u;im.hidden=false;}};
+  pre.onerror=()=>{if(n===ARK.vis){ARK.visad=n;if(im)im.hidden=true;arkMsg('Bilden kunde inte hämtas.');if(tid)tid.hidden=false;}};
+  pre.src=u;
+  if(ARK.spelar)for(let k=1;k<=4;k++){const nb=ARK.bilder[ARK.i+k];if(nb){const p=new Image();p.src=arkBildUrl(nb);}}
+}
+
+/* ----- styrning ----- */
+function arkSteg(d){arkStopp();if(!ARK.bilder.length)return;
+  ARK.i=Math.max(0,Math.min(ARK.bilder.length-1,ARK.i+d));arkVisa();}
+function arkGaTill(t){if(!ARK.bilder.length)return;const i=arkNarmast(t);if(i!==ARK.i){ARK.i=i;arkVisa();}}
+/* Till en rörelse: 15 s före, så att man ser vad som ledde fram till larmet. */
+function arkTillRor(i){const r=ARK.ror[i];if(!r)return;arkStopp();arkGaTill(r.t0-15);}
+function arkRorHopp(d){
+  const b=ARK.bilder[ARK.i];if(!b||!ARK.ror.length)return;
+  const t=b[0];let mal=null;
+  if(d>0){for(let i=0;i<ARK.ror.length;i++)if(ARK.ror[i].t0-15>t+1){mal=i;break;}}
+  else{for(let i=ARK.ror.length-1;i>=0;i--)if(ARK.ror[i].t0-15<t-1){mal=i;break;}}
+  if(mal==null){toast(d>0?'Ingen senare rörelse':'Ingen tidigare rörelse');return;}
+  arkTillRor(mal);
+}
+function arkSpela(){
+  if(ARK.spelar){arkStopp();return;}
+  if(!ARK.bilder.length)return;
+  if(ARK.i>=ARK.bilder.length-1)ARK.i=Math.max(0,ARK.bilder.length-1-30);
+  ARK.spelar=true;arkSpelaRita();
+  clearInterval(ARK.tim);
+  ARK.tim=setInterval(()=>{
+    if(ARK.visad<ARK.vis)return;   /* vänta in bilden i stället för att rusa förbi */
+    if(ARK.i>=ARK.bilder.length-1){arkStopp();return;}
+    ARK.i++;arkVisa();
+  },Math.round(1000/ARK.fart));
+  arkVisa();
+}
+function arkStopp(){clearInterval(ARK.tim);ARK.tim=null;if(ARK.spelar){ARK.spelar=false;arkSpelaRita();}}
+function arkSpelaRita(){const k=$('ark-spela');if(k){k.innerHTML=ARK.spelar?ARK_SVG.paus:ARK_SVG.play;
+  k.setAttribute('aria-label',ARK.spelar?'paus':'spela');}}
+function arkFart(){const i=ARK_FART.indexOf(ARK.fart);ARK.fart=ARK_FART[(i+1)%ARK_FART.length];arkFartRita();
+  if(ARK.spelar){arkStopp();arkSpela();}}
+/* Fem bilder i sekunden = 50 gånger verklig tid. */
+function arkFartRita(){const k=$('ark-fart');if(k)k.textContent=(ARK.fart*10)+'×';}
+function arkTlBind(){
+  const el=$('ark-tl');if(!el)return;
+  const tidAv=ev=>{const r=el.getBoundingClientRect();
+    const f=Math.min(1,Math.max(0,(ev.clientX-r.left)/Math.max(1,r.width)));
+    return {t:ARK.fran+f*(ARK.till-ARK.fran),x:ev.clientX-r.left,w:r.width};};
+  el.addEventListener('pointerdown',ev=>{
+    if(!ARK.bilder.length)return;
+    arkStopp();ARK.drar=true;
+    try{el.setPointerCapture(ev.pointerId);}catch(e){}
+    const p=tidAv(ev);
+    /* Nära en flagga (12 px): gå till rörelsen i stället för exakt dit man tryckte. */
+    let bast=-1,avst=13;
+    ARK.ror.forEach((r,i)=>{const d=Math.abs(arkX(r.t0)/100*p.w-p.x);if(d<avst){avst=d;bast=i;}});
+    if(bast>=0&&ev.clientY-el.getBoundingClientRect().top<32){arkTillRor(bast);return;}
+    arkGaTill(p.t);
+  });
+  el.addEventListener('pointermove',ev=>{if(ARK.drar)arkGaTill(tidAv(ev).t);});
+  const slapp=()=>{ARK.drar=false;};
+  el.addEventListener('pointerup',slapp);el.addEventListener('pointercancel',slapp);
+}
+function arkTangent(ev){
+  if(!arkOppen())return;
+  const tg=ev.target&&ev.target.tagName;if(tg==='INPUT'||tg==='TEXTAREA')return;
+  if(ev.key==='Escape'){arkStang();}
+  else if(ev.key==='ArrowLeft'){arkSteg(ev.shiftKey?-6:-1);}
+  else if(ev.key==='ArrowRight'){arkSteg(ev.shiftKey?6:1);}
+  else if(ev.key===' '){arkSpela();}
+  else if(ev.key==='PageUp'){arkRorHopp(-1);}
+  else if(ev.key==='PageDown'){arkRorHopp(1);}
+  else return;
+  ev.preventDefault();
 }
 
 /* ---------- enheter ---------- */
@@ -7090,7 +7612,7 @@ async function gbgUppdKoll(){try{
   let h=0;for(let i=0;i<txt.length;i++){h=(h*31+txt.charCodeAt(i))|0;}
   const sig=h+':'+txt.length;
   if(_gbgSig==null){_gbgSig=sig;return;}
-  if(sig!==_gbgSig){const bk=$('dlg-back');if(bk&&bk.classList.contains('open'))return;location.reload();}
+  if(sig!==_gbgSig){const bk=$('dlg-back');if(bk&&bk.classList.contains('open'))return;if(arkOppen())return;location.reload();}
 }catch(e){}}
 /* v1.88.0: service workern (../sw.js, delad med Gottskär) registreras även
    härifrån. Bara på https och inte i en ram. */
