@@ -4684,6 +4684,9 @@ function kamBevakning(pa){
    Nyckeln skickas som ?k= eftersom en <img> inte kan skicka rubriker. En
    http-adress fungerar inte: sidan är https och webbläsaren stoppar anropet. */
 const ARK_KEY='gbgarkiv_v1';
+/* Pi:ns adress i tailnetet (tailscale serve, nås bara med Tailscale påslaget).
+   Nyckeln ligger inte här – sidan är publik – utan klistras in en gång. */
+const ARK_STD='https://mawepi.tail443e8f.ts.net';
 const ARK_PER=[{id:'1h',lab:'1 tim',s:3600},{id:'3h',lab:'3 tim',s:10800},
   {id:'12h',lab:'12 tim',s:43200},{id:'24h',lab:'24 tim',s:86400}];
 const ARK_FART=[2,5,10];
@@ -4704,7 +4707,7 @@ const ARK_SVG={
 
 function arkCfg(){
   try{const o=JSON.parse(localStorage.getItem(ARK_KEY)||'null')||{};
-    return {url:String(o.url||'').trim().replace(/\/+$/,''),k:String(o.k||'').trim()};}
+    return {url:String(o.url||ARK_STD).trim().replace(/\/+$/,''),k:String(o.k||'').trim()};}
   catch(e){return {url:'',k:''};}}
 /* En hel adress med ?k=… går att klistra in i adressfältet i ett svep. */
 function arkCfgSatt(url,k){
