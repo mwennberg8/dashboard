@@ -1354,7 +1354,7 @@ ICONS['close']='<path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,2
    Dashboard — Göteborg ("Markus's Homey")
    En enda fil. Ingen byggkedja, inga externa beroenden.
    ================================================================== */
-const APP_VERSION = 'v1.114.0';
+const APP_VERSION = 'v1.115.0';
 
 const CONFIG = {
   /* Token och Homey-id ligger INTE i filen. De matas in en gång och sparas i
@@ -4711,7 +4711,10 @@ function arkCfg(){
   catch(e){return {url:'',k:''};}}
 /* En hel adress med ?k=… går att klistra in i adressfältet i ett svep. */
 function arkCfgSatt(url,k){
-  url=String(url||'').trim();k=String(k||'').trim();
+  /* v1.115.0: bort med allt som inte kan vara en del av nyckeln – blanksteg,
+     radbrytningar, osynliga tecken och citat- eller kodtecken som följer med
+     när man kopierar ur en chatt. */
+  url=String(url||'').trim();k=String(k||'').replace(/[\s\u200b-\u200d\ufeff`'"<>]/g,'');
   const m=url.match(/[?&]k=([^&#]+)/);if(m&&!k){try{k=decodeURIComponent(m[1]);}catch(e){k=m[1];}}
   url=url.replace(/[?#].*$/,'').replace(/\/arkiv(\/.*)?$/,'').replace(/\/+$/,'');
   if(url&&!/^https?:\/\//i.test(url))url='https://'+url;
@@ -4724,7 +4727,7 @@ async function arkJson(vag){
   const t=withTimeout(15000);
   try{
     const r=await fetch(arkUrl(vag),{cache:'no-store',signal:t.signal});t.clear();
-    if(r.status===401||r.status===403)throw new Error('nyckel');
+    if(r.status===401||r.status===403){const e=new Error('nyckel');e.status=r.status;throw e;}
     if(!r.ok)throw new Error('HTTP '+r.status);
     return await r.json();
   }catch(e){t.clear();throw e;}
@@ -4902,7 +4905,7 @@ function arkInst(){
     +'<label class="setup-l">Adress</label>'
     +'<input class="setup-i" id="ark-in-url" spellcheck="false" autocapitalize="off" placeholder="https://mawepi.xxxx.ts.net" value="'+esc(c.url)+'">'
     +'<label class="setup-l">Nyckel</label>'
-    +'<input class="setup-i" id="ark-in-k" spellcheck="false" autocapitalize="off" type="password" placeholder="från Pi:n" value="'+esc(c.k)+'">'
+    +'<input class="setup-i" id="ark-in-k" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" data-lpignore="true" placeholder="från Pi:n" value="'+esc(c.k)+'">'
     +'<div class="dbtn-row"><button class="dbtn pri" onclick="arkInstSpara()">Spara</button>'
     +(arkKlar()?'<button class="dbtn" onclick="arkInstTillbaka()">Avbryt</button>':'')+'</div>'
     +'<div class="setup-t" id="ark-in-fel" style="color:var(--warm)"></div></div>';
@@ -4974,7 +4977,8 @@ async function arkLadda(tyst){
     if(tyst){ARK.laddar=false;return;}
     ARK.bilder=[];ARK.i=-1;
     ARK.fel=(e&&e.message==='nyckel')
-      ? 'Pi:n godtog inte nyckeln. Kontrollera den under kugghjulet.'
+      ? 'Pi:n godtog inte nyckeln (HTTP '+(e.status||'?')+'). Nyckeln som skickades har '+arkCfg().k.length
+        +' tecken och b\u00f6rjar med \u201d'+esc(arkCfg().k.slice(0,4))+'\u201d. Kontrollera den under kugghjulet.'
       : 'Når inte bildarkivet på Pi:n'+(e&&/^HTTP/.test(e.message)?(' ('+esc(e.message)+')'):'')
         +'. Är Tailscale påslaget på den här enheten?';
   }
