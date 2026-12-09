@@ -539,6 +539,9 @@ body .lamna .warn:last-child{padding-bottom:0}
 .chip.on{background:rgba(163,190,140,.15);color:var(--ok-t)}
 .chip.off{background:rgba(166,173,200,.14);color:var(--dim)}
 .chip.warn{background:rgba(208,135,112,.16);color:var(--warm-t)}
+/* v1.117.0: .warn (varningsraderna) gav chippet display:flex, utfyllnad och
+   en linje – "ja" i kamerans och sensorernas rutor blev en smal stapel. */
+.chip.warn{display:inline-block;padding:3px 10px;gap:0;border-bottom:0;font-size:11px}
 .chip.crit{background:rgba(191,97,106,.16);color:var(--hot-t)}
 
 /* ===== bil ===== */
@@ -1032,6 +1035,7 @@ body.mobile .flikrad .en-top{max-width:540px}
 /* Vädret: värdet som etikett, ikonen i sin egen färg. */
 .flikrad .wxi b{font-size:10.5px;font-weight:700;color:var(--ink)}
 .flikrad .wxi{cursor:default}
+.flik.wx-flik .ic-slot{color:var(--gold)}
 /* Statusen: pricken som ikon, texten som etikett. Tiden sedan senaste
    hämtningen ryms inte och göms. */
 .flikrad .en-status{text-transform:uppercase;letter-spacing:.04em}
@@ -1134,9 +1138,49 @@ body:not(.dator) .h3-red{display:none}
 /* v1.96.0: LÄGENHETEN I 3D. v1.99.0: ingen ram – bilden ligger direkt på
    sidan, överst, och tonar ut nedåt bakom avsnittet under (som ligger ovanpå
    med negativ marginal), så att de flyter ihop. */
-.hus3d{position:relative;padding:0;margin:-4px -6px -44px;overflow:visible;z-index:0;background:none;border:0}
-.hus3d .h3-yta{-webkit-mask-image:linear-gradient(180deg,#000 0,#000 72%,transparent 100%);mask-image:linear-gradient(180deg,#000 0,#000 72%,transparent 100%)}
+/* v1.117.0: SOM GOTTSKÄRS HUSBILD. Modellen ligger i ett eget kort med
+   rundade hörn, vädret i ett glasfält uppe till vänster och nyckeltalen i en
+   rad längst ned (renderHusInfo). Måtten i cqw följer kortets bredd, som i
+   Gottskär; max() håller texten läsbar på telefonen. */
+.hus3d{position:relative;margin:0 0 var(--pg-gap-y);overflow:hidden;z-index:0;border-radius:22px;border:1px solid var(--line);
+  background:radial-gradient(120% 90% at 50% 40%,var(--panel-a),var(--panel-b));box-shadow:inset 0 1px 0 var(--panel-inset),var(--panel-shadow);
+  container-type:inline-size}
+.hus3d.har-info{padding:clamp(46px,11cqw,64px) 0 clamp(66px,14cqw,104px)}
+.hus3d .h3-svg{max-height:min(56vh,520px)}
 .wrap>section:not(.hus3d){position:relative;z-index:1}
+.g-over{position:absolute;inset:0;pointer-events:none;z-index:2}
+.g-over>*{pointer-events:auto}
+.g-falt{appearance:none;-webkit-appearance:none;margin:0;font-family:inherit;text-align:left;position:absolute;
+  background:rgba(255,255,255,.72);-webkit-backdrop-filter:blur(7px) saturate(1.25);backdrop-filter:blur(7px) saturate(1.25);
+  color:#2e3440;border:1px solid rgba(46,52,64,.10);box-shadow:0 1cqw 2.6cqw -1.4cqw rgba(30,35,45,.5);border-radius:max(2.6cqw,13px)}
+:root:not([data-theme="light"]) .g-falt{background:rgba(26,31,40,.58);color:#eceff4;border-color:rgba(236,239,244,.10);box-shadow:0 1cqw 3cqw -1.2cqw rgba(0,0,0,.75)}
+/* Vädret: temperatur | vind med en avdelare, molnen och "känns" under. */
+.g-vader{top:max(1.6cqw,8px);left:max(1.6cqw,8px);display:flex;flex-direction:column;gap:max(.5cqw,3px);cursor:pointer;
+  padding:max(1.2cqw,7px) max(2cqw,11px) max(1.1cqw,6px);max-width:62%}
+.g-vader:active,.gb-h:active{transform:scale(.98)}
+.gv-rad{display:flex;align-items:center;gap:max(1.4cqw,8px)}
+.gv-kol{display:flex;align-items:center;gap:max(.6cqw,4px);white-space:nowrap}
+.gv-ic{width:max(4.2cqw,20px);height:max(4.2cqw,20px);color:var(--gold)}
+.gv-pil{width:max(3.4cqw,16px);height:max(3.4cqw,16px);color:var(--wind);transition:transform .3s}
+.gv-ic .ic,.gv-pil .ic{width:100%;height:100%}
+.gv-t{font:800 max(4.2cqw,20px)/1 var(--sans);letter-spacing:-.035em;font-variant-numeric:tabular-nums}
+.gv-t small{font-size:.48em;font-weight:750;letter-spacing:0;opacity:.62;margin-left:.15em}
+.gv-av{align-self:stretch;width:1px;background:currentColor;opacity:.16;margin:2px 0}
+.gv-sub{font:650 max(1.9cqw,10.5px)/1.2 var(--sans);opacity:.72;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* Nyckeltalen: lika breda fält med färgad list, tunna linjer emellan. */
+.g-band{left:max(1.6cqw,8px);right:max(1.6cqw,8px);bottom:max(1.6cqw,8px);display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));
+  padding:max(1.2cqw,7px) max(.8cqw,4px)}
+.gb-h{appearance:none;-webkit-appearance:none;margin:0;border:0;background:none;color:inherit;font-family:inherit;text-align:left;cursor:pointer;
+  position:relative;display:flex;flex-direction:column;justify-content:center;gap:max(.2cqw,1px);min-width:0;padding:0 max(1cqw,6px) 0 max(2.2cqw,13px)}
+.gb-h::before{content:"";position:absolute;left:max(.8cqw,5px);top:max(.3cqw,2px);bottom:max(.3cqw,2px);width:max(.55cqw,3px);border-radius:3px;background:var(--f)}
+.gb-h:not(:last-child){border-right:1px solid rgba(46,52,64,.14)}
+:root:not([data-theme="light"]) .gb-h:not(:last-child){border-right-color:rgba(236,239,244,.14)}
+.gb-h .rub{font:750 max(1.85cqw,10px)/1.25 var(--sans);color:var(--f);color:color-mix(in srgb,var(--f) 78%,#2e3440);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+:root:not([data-theme="light"]) .gb-h .rub{color:color-mix(in srgb,var(--f) 70%,#ffffff)}
+.gb-h .v{font:800 max(4.4cqw,21px)/1.05 var(--sans);letter-spacing:-.03em;white-space:nowrap;font-variant-numeric:tabular-nums}
+.gb-h .v small{font-size:max(2.1cqw,10.5px);font-weight:700;letter-spacing:0;opacity:.62}
+.gb-h .u{font:650 max(1.7cqw,9.5px)/1.3 var(--sans);opacity:.72;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gb-h.noll .v{opacity:.45}
 .h3-svg{display:block;width:100%;height:auto;max-height:min(62vh,560px);margin:0 auto;user-select:none;-webkit-user-select:none}
 .h3-klick{cursor:pointer}
 .h3-ljus{pointer-events:none;mix-blend-mode:screen}
@@ -1170,6 +1214,7 @@ body.dator .wrap>#hus3d{grid-column:1;grid-row:1 / span 40;position:sticky;top:1
   display:flex;flex-direction:column;box-sizing:border-box;padding:8px;border-radius:var(--r,24px);border:1px solid var(--line);
   background:radial-gradient(120% 90% at 50% 40%,var(--panel-a),var(--panel-b))}
 body.dator #hus3d .h3-yta{flex:1 1 auto;min-height:0;-webkit-mask-image:none;mask-image:none}
+body.dator #hus3d.har-info{padding:max(9cqw,64px) 8px max(11cqw,84px)}
 body.dator #hus3d .h3-svg{width:100%;height:100%;max-height:none;aspect-ratio:auto}
 body.dator #hus3d .h3-knappar{top:14px;right:14px}
 body.dator .foot{padding-bottom:6px}
@@ -1193,6 +1238,7 @@ body.dator .dlg.dlg-spalt .dlg-body{column-count:2;column-gap:32px}
 body.dator .dlg.dlg-spalt .dlg-body>*{break-inside:avoid}
 body.dator .dlg.dlg-spalt .dlg-body>.dsec,body.dator .dlg.dlg-spalt .dlg-body>.setup-t,body.dator .dlg.dlg-spalt .dlg-body>.dv-row{break-after:avoid}
 body.dator .dlg.dlg-spalt .dlg-body>.rum-master{column-span:all;margin-bottom:12px}
+body.dator .dlg.dlg-spalt .dlg-body>.zk-hero{column-span:all;margin-bottom:12px}
 /* Musen: tydlig hovring. */
 body.dator .room:hover,body.dator .ctl:hover{border-color:var(--blue)}
 /* v1.112.0: SKISSEN (som Gottskärs v852). Innan sidan hunnit hämta från Homey
@@ -1200,6 +1246,69 @@ body.dator .room:hover,body.dator .ctl:hover{border-color:var(--blue)}
    osynlig under tiden. Tas bort när första svaret kommit (skissDolj). */
 body.har-skiss .wrap:not(#skiss){visibility:hidden}
 #skiss{position:absolute;left:0;right:0;top:0;filter:blur(5px) saturate(.75);opacity:.7;pointer-events:none}
+
+/* ===== v1.117.0: POPUPERNA I GOTTSKÄRS STIL (v959–v966 där) =====
+   Allt under #dlg.zkpop, som popStilFor sätter för enhets- och rumspopuperna
+   (POP_ACC). Inställningarna ser ut som förut. --acc är popupens färgton.
+   Rubriken till vänster med ikonen i en tonad ruta, huvudvärdet stort överst
+   (popHero) med en jämn rad fält under som aldrig bryts, rubriker i vanlig
+   fet text och raderna samlade i kort. */
+#dlg.zkpop{--zk-kort:color-mix(in srgb,var(--panel-a) 50%,var(--inset));--zk-skugga:none;
+  background:radial-gradient(110% 340px at 0% 0%,color-mix(in srgb,var(--acc) 20%,transparent),transparent 70%),linear-gradient(180deg,var(--panel-a),var(--panel-b))}
+:root[data-theme="light"] #dlg.zkpop{--zk-kort:#fff;--zk-skugga:0 1px 2px rgba(46,52,64,.07)}
+#dlg.zkpop .dlg-h{justify-content:flex-start;font-size:18px;font-weight:780;margin:0 44px 8px 0;gap:11px}
+#dlg.zkpop:has(.dlg-tb:not([hidden])) .dlg-h{margin-left:44px}
+#dlg.zkpop .dlg-ic{width:36px;height:36px;padding:8px;box-sizing:border-box;border-radius:12px;flex:none;
+  background:color-mix(in srgb,var(--acc) 22%,transparent);color:var(--acc)}
+.zk-hero{margin:4px 0 6px}
+.zk-big{display:flex;align-items:flex-end;gap:14px}
+.zk-big .zk-t{flex:none}
+.zk-t{font-size:56px;font-weight:780;letter-spacing:-.045em;line-height:.92;font-variant-numeric:tabular-nums}
+.zk-t sup{font-size:.4em;font-weight:650;letter-spacing:0;color:var(--dim);vertical-align:top;position:relative;top:.15em;margin-left:2px}
+.zk-lab{display:flex;flex-direction:column;padding-bottom:5px;min-width:0;font-size:13px;color:var(--dim);line-height:1.38;font-weight:560}
+.zk-lab b{color:var(--ink);font-size:14.5px;font-weight:760}
+.zk-lab span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.zk-mat{height:8px;border-radius:5px;background:color-mix(in srgb,var(--ink) 10%,transparent);margin-top:12px;overflow:hidden}
+.zk-mat i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,color-mix(in srgb,var(--acc) 55%,transparent),var(--acc))}
+.zk-chips{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);margin-top:16px;border-radius:14px;overflow:hidden;
+  background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.zk-chip{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:9px 12px;min-width:0}
+.zk-chip+.zk-chip{box-shadow:inset 1px 0 0 var(--line)}
+.zk-chip small{display:flex;align-items:center;gap:5px;max-width:100%;font-size:11px;font-weight:620;line-height:1.3;color:var(--faint);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.zk-chip small::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:var(--c,var(--faint))}
+.zk-chip b{max-width:100%;font-size:14px;font-weight:760;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.zk-chip.pa{background:color-mix(in srgb,var(--c) 16%,transparent)}
+.zk-chip.pa small::before{box-shadow:0 0 6px var(--c)}
+/* Rubrikerna: vanlig fet text i stället för små grå versaler med streck under. */
+#dlg.zkpop .dlg-body .dsec{text-transform:none;letter-spacing:0;font-size:14px;font-weight:760;color:var(--ink);opacity:1;
+  border-bottom:0;padding:18px 2px 8px;margin:0}
+#dlg.zkpop .dlg-body>.dsec:first-child{padding-top:6px}
+/* RADERNA I KORT. Rader som står i följd (uppgifter, enheter, reglage under
+   en tänd lampa) blir ett kort: första och sista får rundade hörn, linjerna
+   emellan är kvar. Byggarna behöver inte ändras för det. */
+#dlg.zkpop .dlg-body>:is(.drow,.dv-row,.dv-dim){background:var(--zk-kort);box-shadow:var(--zk-skugga);
+  border-left:1px solid var(--line);border-right:1px solid var(--line);padding-left:14px;padding-right:14px}
+#dlg.zkpop .dlg-body>:is(.drow,.dv-row,.dv-dim):not(:is(.drow,.dv-row,.dv-dim)+*){border-top:1px solid var(--line);border-top-left-radius:16px;border-top-right-radius:16px}
+#dlg.zkpop .dlg-body>:is(.drow,.dv-row,.dv-dim):not(:has(+:is(.drow,.dv-row,.dv-dim))){border-bottom:1px solid var(--line);border-bottom-left-radius:16px;border-bottom-right-radius:16px}
+#dlg.zkpop .dlg-body>.drow{padding-top:10px;padding-bottom:10px}
+#dlg.zkpop .dlg-body>.dv-row{padding-top:9px;padding-bottom:9px}
+#dlg.zkpop .dlg-body>.dv-row:has(+.dv-dim){border-bottom:0}
+#dlg.zkpop .dlg-body>.dv-dim{width:auto;margin:0;padding-left:54px;padding-bottom:4px;border-bottom:1px solid var(--line-soft)}
+#dlg.zkpop .dv-ic{width:30px;height:30px;border-radius:50%;background:color-mix(in srgb,var(--ink) 7%,transparent);color:var(--faint)}
+#dlg.zkpop .dv-row.on .dv-ic{background:var(--gold);color:#2e3440;box-shadow:0 0 12px color-mix(in srgb,var(--gold) 50%,transparent)}
+#dlg.zkpop .dv-row.on .dv-n small{color:var(--gold)}
+/* Huvudraden (alla lampor) och gardinerna: egna kort. */
+#dlg.zkpop .rum-master{background:var(--zk-kort);border-radius:16px;box-shadow:var(--zk-skugga)}
+#dlg.zkpop .rum-master.on{background:linear-gradient(160deg,color-mix(in srgb,var(--gold) 22%,var(--zk-kort)),var(--zk-kort));border-color:color-mix(in srgb,var(--gold) 45%,transparent)}
+#dlg.zkpop .gd{background:var(--zk-kort);border:1px solid var(--line);border-radius:16px;padding:2px 12px;margin-bottom:8px;box-shadow:var(--zk-skugga)}
+#dlg.zkpop .gd .dv-row{border-bottom:0;padding-right:0}
+#dlg.zkpop .gd-l,#dlg.zkpop .gd-v{border-radius:10px}
+#dlg.zkpop .dbtn{border-radius:14px;min-height:42px;font-weight:750}
+#dlg.zkpop .dbtn.pri{background:var(--acc);border-color:var(--acc);color:#2e3440}
+#dlg.zkpop .tv-b,#dlg.zkpop .tv-k{background:var(--zk-kort);box-shadow:var(--zk-skugga)}
+#dlg.zkpop .tv-ok{background:color-mix(in srgb,var(--acc) 20%,transparent);border-color:var(--acc);color:var(--acc)}
+#dlg.zkpop .setup-t{padding:0 2px}
 </style>
 </head>
 <body>
@@ -1371,7 +1480,7 @@ ICONS['close']='<path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,2
    Dashboard — Göteborg ("Markus's Homey")
    En enda fil. Ingen byggkedja, inga externa beroenden.
    ================================================================== */
-const APP_VERSION = 'v1.116.0';
+const APP_VERSION = 'v1.117.0';
 
 const CONFIG = {
   /* Token och Homey-id ligger INTE i filen. De matas in en gång och sparas i
@@ -2103,7 +2212,7 @@ async function fetchSmhi(){
     const r=await fetch(smhiUrl(),{signal:t.signal});t.clear();
     if(!r.ok){SMHI_ST={at:Date.now(),ok:false,fel:r.status+' '+r.statusText,punkter:0};return;}
     const j=await r.json(),out=parseSmhi(j);
-    if(out){FORECAST=out;SMHI_ST={at:Date.now(),ok:true,fel:null,punkter:out.length};renderTopWx();}
+    if(out){FORECAST=out;SMHI_ST={at:Date.now(),ok:true,fel:null,punkter:out.length};renderTopWx();try{renderHusInfo();}catch(e){}}
     /* Svaret kom fram men gick inte att tolka — nästan alltid en omlagd
        datastruktur, inte ett nätfel. Skillnaden ska synas i texten. */
     else SMHI_ST={at:Date.now(),ok:false,punkter:0,fel:'svaret kunde inte tolkas'+(j&&j.timeSeries?'':' (ingen timeSeries)')};
@@ -2155,6 +2264,7 @@ function render(){
   try{renderTVtopp();}catch(e){}
 
   try{renderHus3d();}catch(e){}
+  try{renderHusInfo();}catch(e){}
   try{if(!_plAuto&&/[?&]placera=1/.test(location.search)&&Object.keys(DATA).length){_plAuto=true;h3PlacOppna();}}catch(e){}
   try{renderControls();}catch(e){}
   try{renderRooms();}catch(e){}
@@ -2170,24 +2280,77 @@ function render(){
 }
 
 /* ---------- väder ---------- */
-/* renderVader är borttagen tillsammans med väder- och vindrutorna —
-   uppgifterna visas nu i toppraden, se renderTopWx. */
-function renderTopWx(){
-  const el=$('en-wx');if(!el)return;
-  const f=fcNu(),inne=innetemp();
+/* v1.117.0: SOM I GOTTSKÄR. Vädret och innetemperaturen har flyttat från
+   menyraden in i lägenhetsbilden (renderHusInfo). Menyn har i stället en flik
+   Väder med dagens vädersymbol, som öppnar vädret. */
+function gNatt(){
   const d=new Date(),h=d.getHours()+d.getMinutes()/60;
   const sc=solar(d,CONFIG.LAT,CONFIG.LON,-d.getTimezoneOffset());
-  const natt=!(sc.sunrise!=null&&h>=sc.sunrise&&h<sc.sunset);
-  let ut='';
-  if(f&&f.temp!=null)
-    ut+='<span class="wxi wxi-ute"><span class="ic-slot ute" data-ic="'+wxIcon(f.tcc,f.p,natt)+'"></span><b>'+num(f.temp,1)+'\u00b0</b></span>';
-  if(f&&f.ws!=null){
+  return !(sc.sunrise!=null&&h>=sc.sunrise&&h<sc.sunset);
+}
+function renderTopWx(){
+  const el=$('en-wx');if(!el)return;
+  const f=fcNu();
+  const ic=f?wxIcon(f.tcc,f.p,gNatt()):'cloud-sun';
+  el.innerHTML='<button type="button" class="flik wx-flik" onclick="openVader()"><span class="ic-slot" data-ic="'+ic+'"></span><span>Väder</span></button>';
+  initIcons(el);
+}
+/* v1.117.0: LÄGENHETSBILDEN SOM GOTTSKÄRS HUSBILD. Ett glasfält med vädret
+   uppe till vänster (som Gottskärs väderkort) och en rad nyckeltal längst ned
+   (som elrutan där): Inne, Lampor och Bil, var och en med en färgad list och
+   ett tryck till sin ruta. Ligger i #hus3d men utanför det renderHus3d ritar
+   om, så modellen kan vridas utan att fälten blinkar. */
+function renderHusInfo(){
+  const el=$('hus3d');if(!el)return;
+  let ov=el.querySelector('.g-over');
+  if(!ov){ov=document.createElement('div');ov.className='g-over';el.appendChild(ov);}
+  let h='';
+  const f=fcNu();
+  if(f&&f.temp!=null){
+    const kn=kannsSom(f.temp,f.ws,f.rh),moln=molnText(f.tcc);
     const rot=(f.wd==null)?0:((((f.wd+180-135)%360)+360)%360);
-    ut+='<span class="wxi wxi-vind"><span class="ic-slot pil" style="transform:rotate('+rot.toFixed(0)+'deg)" data-ic="navigation-arrow"></span><b>'+num(f.ws,1)+'</b></span>';
+    const sub=[];
+    if(moln)sub.push(moln.charAt(0).toUpperCase()+moln.slice(1));
+    if(kn!=null&&isFinite(kn))sub.push('känns '+num(kn,0)+'°');
+    h+='<button type="button" class="g-falt g-vader" onclick="openVader()">'
+      +'<span class="gv-rad"><span class="gv-kol"><span class="gv-ic ic-slot" data-ic="'+wxIcon(f.tcc,f.p,gNatt())+'"></span>'
+      +'<b class="gv-t">'+num(f.temp,1)+'°</b></span>'
+      +(f.ws!=null?('<i class="gv-av"></i><span class="gv-kol"><span class="gv-pil ic-slot" style="transform:rotate('+rot.toFixed(0)+'deg)" data-ic="navigation-arrow"></span>'
+        +'<b class="gv-t">'+num(f.ws,0)+'<small>m/s</small></b></span>'):'')
+      +'</span>'+(sub.length?('<span class="gv-sub">'+esc(sub.join(' · '))+'</span>'):'')+'</button>';
   }
-  if(inne!=null)
-    ut+='<span class="wxi wxi-inne"><span class="ic-slot inne" data-ic="thermometer"></span><b>'+num(inne,1)+'\u00b0</b></span>';
-  el.innerHTML=ut;initIcons(el);
+  const fl=[];
+  const inne=innetemp(),fukt=cap(DEV.sensVard,'measure_humidity'),sv=DATA[DEV.sensVard];
+  if(inne!=null)fl.push({f:'warm',rub:'Inne',v:num(inne,1)+'°',
+    u:(fukt!=null&&isFinite(fukt))?('fukt '+num(fukt,0)+' %'):(sv&&zonNamn(sv.zone)?esc(zonNamn(sv.zone)):''),
+    on:sv&&sv.zone?("openRum('"+sv.zone+"')"):''});
+  const alla=alltLampor(),pa=alla.filter(d=>capOf(d,'onoff')===true);
+  if(alla.length){
+    const rum=[];rumsZoner().forEach(z=>{if(ljusIZon(z.id).some(d=>capOf(d,'onoff')===true))rum.push(z.name);});
+    fl.push({f:'gold',rub:'Lampor',v:pa.length+'<small> av '+alla.length+'</small>',
+      u:pa.length?esc(rum.slice(0,2).join(', ')+(rum.length>2?(' +'+(rum.length-2)):'')):'allt släckt',
+      on:'gLampor()',noll:!pa.length});
+  }
+  const b=DATA[DEV.car];
+  if(b){
+    const soc=capOf(b,'measure_battery'),rng=capOf(b,'range_battery');
+    const laddar=(capOf(b,'ev_charging_state')||'')==='plugged_in_charging'||(capOf(b,'charging_system_status')||'')==='CHARGING';
+    fl.push({f:'ok',rub:'C40',v:(soc==null?'–':num(soc,0))+'<small> %</small>',
+      u:[rng!=null?(num(rng,0)+' km'):'',laddar?'laddar':''].filter(Boolean).join(' · ')||(bilOffline(b)?'offline':''),
+      on:'openBil()'});
+  }
+  if(fl.length){
+    h+='<div class="g-falt g-band" style="--n:'+fl.length+'">'+fl.map(x=>
+      '<button type="button" class="gb-h'+(x.noll?' noll':'')+'" style="--f:var(--'+x.f+')"'+(x.on?(' onclick="'+x.on+'"'):'')+'>'
+      +'<span class="rub">'+x.rub+'</span><span class="v">'+x.v+'</span>'+(x.u?('<span class="u">'+x.u+'</span>'):'')+'</button>').join('')+'</div>';
+  }
+  ov.innerHTML=h;initIcons(ov);
+  el.classList.toggle('har-info',!!h);
+}
+/* Lampfältet: fäll ut rumslistan och skrolla dit. */
+function gLampor(){
+  try{if(rumKomp())rumKompVaxla();}catch(e){}
+  const r=$('rooms');if(r&&r.scrollIntoView)setTimeout(function(){r.scrollIntoView({behavior:'smooth',block:'start'});},30);
 }
 /* Skriver den just nu? Samma prövning som enhetsrutan använder: framsteg under
    100 % OCH ett varmt munstycke. Bara procenten duger inte — den står kvar på
@@ -2880,7 +3043,8 @@ function rumKompRad(zs,ut){
    Koordinater i meter: x åt höger, y nedåt, origo i planens övre vänstra
    hörn (utsidan). Planen är "inte skalenlig" – måtten är tagna ur ritningens
    måttlinjer och bilden, på ett par decimeter när.
-   Vyn kan vridas i steg om 45° (knappen i hörnet); valet sparas per skärm. */
+   Vyn kan vridas i steg om 45° (knappen i hörnet). Sedan v1.117.0 öppnas den
+   alltid i hemläget (H3_STD) och går tillbaka dit efter en stunds vila. */
 const H3_KEY='gbghus3d_v1';
 /* v1.100.0: väggarna i full höjd (2,4 m) – skalenligt. v1.101.0: de som
    vetter mot betraktaren skärs ned efter vinkeln (se hojd i renderHus3d). */
@@ -3084,20 +3248,28 @@ function h3LjusFarg(d,egen){
 function h3TypFarg(F,t){return ({t:F.vit,l:F.vit,v:F.vit,b:F.tra,L:F.ljustra,m:F.tyg,q:F.sang,x:F.svart,y:F.gra,r:F.rod})[t]||F.inred;}
 /* v1.97.0: VYN GÅR ATT VRIDA, LUTA, ZOOMA OCH FLYTTA.
    _h3V = {yaw (°), tilt (° över horisonten), zoom, px, py (förskjutning i
-   ritningens enheter)}. Sparas per skärm. Mus: dra = vrid och luta, högerklick
+   ritningens enheter)}. Sparas inte sedan v1.117.0 (hemläget). Mus: dra = vrid och luta, högerklick
    eller skift + dra = flytta, hjulet = zooma. Pekskärm: dra i sidled = vrid;
    med Utforska på (knappen) vrider och lutar ett finger, och två fingrar zoomar
    och flyttar – annars ska sidan gå att skrolla förbi vyn som vanligt. */
 const H3_STD={yaw:257,tilt:42,zoom:1,px:0,py:0};   /* v1.102.0: fasaden närmast, vardagsrummet till vänster */
 let _h3V=null,_h3Fri=true,_h3Drog=0,_h3Pek={},_h3Ges=null,_h3Raf=0,_h3SparT=null;
+/* v1.117.0: HEMLÄGET ALLTID. Modellen öppnas i startvyn (H3_STD) i stället
+   för den vy som sparades sist, och glider tillbaka dit av sig själv när
+   ingen rört den på H3_HEM_MS, och när sidan visas igen efter att ha legat i
+   bakgrunden. Den gamla sparade vyn (H3_KEY) rensas bort. */
+const H3_HEM_MS=90000;
+let _h3HemT=null;
+try{localStorage.removeItem(H3_KEY);}catch(e){}
 function h3Vy(){
   if(_h3V)return _h3V;
-  let v=Object.assign({},H3_STD);
-  try{const r=localStorage.getItem(H3_KEY);
-    if(r!=null&&r!==''){if(/^-?\d+(\.\d+)?$/.test(r))v.yaw=Number(r);   /* v1.96.0 sparade bara vinkeln */
-      else{const o=JSON.parse(r);['yaw','tilt','zoom','px','py'].forEach(k=>{if(o&&isFinite(o[k]))v[k]=Number(o[k]);});}}}catch(e){}
-  return (_h3V=h3Klamp(v));
+  return (_h3V=h3Klamp(Object.assign({},H3_STD)));
 }
+function h3ArHem(){const v=h3Vy();return ['yaw','tilt','zoom','px','py'].every(k=>Math.abs(v[k]-H3_STD[k])<1e-6);}
+function h3HemSnart(){clearTimeout(_h3HemT);_h3HemT=setTimeout(function(){
+  if(Object.keys(_h3Pek).length){h3HemSnart();return;}   /* ett finger ligger kvar */
+  if(!h3ArHem())h3Aterstall();},H3_HEM_MS);}
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&_h3V&&!h3ArHem())h3Aterstall();});
 function h3Klamp(v){
   v.yaw=((v.yaw%360)+360)%360;
   v.tilt=Math.max(15,Math.min(88,v.tilt));
@@ -3105,7 +3277,8 @@ function h3Klamp(v){
   const g=650;v.px=Math.max(-g,Math.min(g,v.px));v.py=Math.max(-g,Math.min(g,v.py));
   return v;
 }
-function h3Spara(){clearTimeout(_h3SparT);_h3SparT=setTimeout(function(){try{localStorage.setItem(H3_KEY,JSON.stringify(_h3V));}catch(e){}},400);}
+/* v1.117.0: vyn sparas inte längre – i stället räknas tiden till hemlägget om. */
+function h3Spara(){h3HemSnart();}
 function h3Andra(f){const v=h3Vy();f(v);h3Klamp(v);h3Spara();
   if(!_h3Raf)_h3Raf=requestAnimationFrame(function(){_h3Raf=0;renderHus3d(true,true);});}
 function h3Zooma(k){h3Andra(v=>{v.zoom*=k;});}
@@ -3473,6 +3646,7 @@ function renderHus3d(tvinga,baraVy,mal){
   /* Under en dragning byts bara bilden – knapparna står kvar. */
   const yta=el.querySelector('.h3-yta');
   if(baraVy&&yta){yta.innerHTML=s;return;}
+  const over=el.querySelector('.g-over');   /* v1.117.0: väder och nyckeltal ligger kvar */
   const ik=function(d){return '<svg viewBox="0 0 24 24"><path d="'+d+'" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';};
   /* v1.100.0: dra och nyp gäller alltid; bara knappen för startvyn finns kvar. */
   el.innerHTML='<div class="h3-yta">'+s+'</div><div class="h3-knappar">'
@@ -3480,6 +3654,7 @@ function renderHus3d(tvinga,baraVy,mal){
     /* v1.105.0: pennan öppnar redigeraren (bara på datorn, se CSS). */
     +'<button type="button" class="h3-k h3-red" onclick="h3eOppna()" title="Redigera enheter och möbler">'+ik('M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4')+'</button>'
     +'</div>';
+  if(over)el.appendChild(over);
 }
 
 /* ===== ENHETERNAS PLATSER I 3D (v1.102.0) =====
@@ -5554,12 +5729,41 @@ function dlgDatorPassa(){
   if(var2)d.classList.remove('dlg-spalt');
   if(b.scrollHeight>560)d.classList.add('dlg-spalt');
 }
+/* ===== v1.117.0: POPUPERNA I GOTTSKÄRS STIL =====
+   Samma byggstenar som Gottskärs js/sol.js (popHero, zkChip) och samma CSS
+   (#dlg.zkpop). Vilka popuper som får stilen och deras färgton står i POP_ACC;
+   rummen får en ton per rum (ZON_ACC). Övriga (inställningar, knappar, flows)
+   ser ut som förut. */
+const POP_ACC={farg:'gold',gard:'blue',uttag:'ok',tv:'violet',damm:'cyan',bambu:'warm',bil:'ok',sens:'cyan',batt:'ok',vader:'blue',kam:'violet'};
+const ZON_ACC={'Vardagsrum':'gold','Kök':'warm','Sovrum':'violet','Hall':'blue','Badrum':'cyan','Klädkammare':'ok'};
+function popAcc(key){
+  if(!key)return null;
+  if(key==='rum')return ZON_ACC[zonNamn(_rumId)]||'blue';
+  if(key.indexOf('lamp')===0)return 'gold';
+  return POP_ACC[key]||null;
+}
+function popStilFor(key){try{const d=$('dlg');if(!d||!d.classList)return;
+  const acc=popAcc(key);
+  if(acc){d.classList.add('zkpop');d.style.setProperty('--acc','var(--'+acc+')');}
+  else{d.classList.remove('zkpop');d.style.removeProperty('--acc');}}catch(e){}}
+/* Huvudvärdet överst: {tal, enhet, lab, sub, mat (0–100, stapel), falt:
+   [[rubrik, värde, färg, på], …]} – högst tre fält, som aldrig bryts. */
+function popHero(o){
+  const tal=(o.tal==null||o.tal==='')?'–':String(o.tal);
+  const f=(o.falt||[]).filter(x=>x&&x[1]!=null&&x[1]!=='').slice(0,3);
+  return '<div class="zk-hero"><div class="zk-big"><div class="zk-t">'+tal+(tal!=='–'&&o.enhet?'<sup>'+o.enhet+'</sup>':'')+'</div>'
+    +'<div class="zk-lab"><b>'+esc(o.lab||'')+'</b>'+(o.sub?'<span>'+o.sub+'</span>':'')+'</div></div>'
+    +(o.mat!=null&&isFinite(o.mat)?'<div class="zk-mat"><i style="width:'+Math.max(0,Math.min(100,o.mat))+'%"></i></div>':'')
+    +(f.length?'<div class="zk-chips">'+f.map(x=>zkChip(x[0],x[1],x[2]||'blue',!!x[3])).join('')+'</div>':'')+'</div>';}
+function zkChip(lab,val,farg,pa){return '<span class="zk-chip'+(pa?' pa':'')+'" style="--c:var(--'+farg+')"><small>'+lab+'</small><b>'+val+'</b></span>';}
+function storBokstav(t){t=String(t||'');return t?t.charAt(0).toUpperCase()+t.slice(1):'';}
 function openDlg(titel,ic,html,key){
   _dlgKey=key||'';
   /* Ny ruta = ingen väg tillbaka, om inte fargOppna sätter en efteråt. */
   _dlgForra=null;{const tb=$('dlg-tb');if(tb)tb.hidden=true;}
   setT('dlg-title',titel);
   const i=$('dlg-ic');if(i)i.innerHTML=icon(ic||'house');
+  popStilFor(_dlgKey);
   const b=$('dlg-body');if(b){b.innerHTML=html;initIcons(b);try{knBind();}catch(e){}}
   const back=$('dlg-back');if(back)back.classList.add('open');
   dlgDatorPassa();
@@ -5900,7 +6104,7 @@ function dlgTillbaka(){
   _dlgForra=null;_fargId='';
   const tb=$('dlg-tb');if(tb)tb.hidden=true;
   if(!f||!DLG_OM[f.key]){stangDlg();return;}
-  _dlgKey=f.key;
+  _dlgKey=f.key;popStilFor(_dlgKey);
   setT('dlg-title',f.titel);
   const ic=$('dlg-ic');if(ic)ic.innerHTML=f.ic;
   DLG_OM[f.key]();
@@ -5972,11 +6176,11 @@ function rumHTML(){
   /* Rummet som master: samma radform som lamporna under, men tydligt upphöjd —
      egen ram, kraftigare text och en strecklinje ner mot listan den styr. */
   const nagonPa=pa.length>0;
-  let h='<div class="rum-master'+(nagonPa?' on':'')+(bekraftVantar('zon'+zid)?' vantar':'')+'" data-bekr="zon'+zid+'">'
+  let h=rumHero(zid,lj,pa);
+  h+='<div class="rum-master'+(nagonPa?' on':'')+(bekraftVantar('zon'+zid)?' vantar':'')+'" data-bekr="zon'+zid+'">'
     +'<div class="dv-row">'
     +'<span class="dv-ic">'+icon(nagonPa?'lightbulb':'lightbulb-off')+'</span>'
-    +'<span class="dv-n">Alla lampor<small>'+pa.length+' av '+lj.length+' tända'
-      +(bekraftVantar('zon'+zid)?' · tryck igen':'')+'</small></span>'
+    +'<span class="dv-n">Alla lampor<small>'+(bekraftVantar('zon'+zid)?'tryck igen':(nagonPa?'släck hela rummet':'tänd hela rummet'))+'</small></span>'
     +'<button class="dv-sw'+(nagonPa?' on':'')+'" onclick="zonAlla(\''+zid+'\','+(nagonPa?'false':'true')+')" aria-label="alla på eller av"><i></i></button>'
     +'</div>';
   if(lj.some(d=>har(d,'dim'))){
@@ -5984,8 +6188,7 @@ function rumHTML(){
       +slxHTML(zid,medel,'zonDim');
   }
   h+='</div>';
-  h+=dSec('Lampor ('+pa.length+' av '+lj.length+' tända)');
-  h+=lj.map(devRad).join('');
+  if(lj.length){h+=dSec('Lampor');h+=lj.map(devRad).join('');}
   const gard=devsIZon(zid).filter(d=>['curtain','windowcoverings','blinds'].indexOf(klass(d))>=0
     &&!gardMedlem(d.id));
   if(gard.length){h+=dSec('Gardiner');h+=gard.map(d=>gardRad(d,false)).join('');}
@@ -6003,6 +6206,26 @@ function rumHTML(){
       h+=dRow(namn(d),esc(bit.join(' · ')||'–'));});
   }
   return h;}
+/* v1.117.0: RUMMETS HUVUDVÄRDE, som Gottskärs rumspopuper: temperaturen
+   stort om rummet har en givare (fukten bredvid), annars hur många lampor som
+   lyser. Fälten under: lamporna, rörelse, ljus och gardiner – inget som redan
+   står i huvudvärdet. */
+function rumHero(zid,lj,pa){
+  const ds=devsIZon(zid);
+  const forsta=c=>{for(const d of ds){const v=capOf(d,c);if(v!=null&&isFinite(v))return v;}return null;};
+  const t=forsta('measure_temperature'),rh=forsta('measure_humidity'),lux=forsta('measure_luminance');
+  const ror=ds.some(d=>har(d,'alarm_motion')),rorNu=ds.some(d=>capOf(d,'alarm_motion')===true);
+  const gd=h3Gardin(zid);
+  const falt=[];
+  if(t!=null&&lj.length)falt.push(['Lampor',pa.length+' av '+lj.length+' tända','gold',pa.length>0]);
+  if(ror)falt.push(['Rörelse',rorNu?'just nu':'lugnt','warm',rorNu]);
+  if(gd!=null)falt.push(['Gardiner',Math.round((1-gd)*100)+' % öppna','blue',false]);
+  if(lux!=null)falt.push(['Ljus',num(lux,0)+' lux','gold',false]);
+  if(t!=null)return popHero({tal:num(t,1),enhet:'°',lab:'Temperatur',sub:rh!=null?('fukt '+num(rh,0)+' %'):'',falt:falt});
+  if(!lj.length)return falt.length?popHero({tal:'',lab:'',falt:falt}):'';
+  return popHero({tal:String(pa.length),lab:'av '+lj.length+(lj.length===1?' lampa tänd':' lampor tända'),
+    sub:pa.length?esc(pa.slice(0,2).map(d=>namn(d)).join(', ')+(pa.length>2?(' +'+(pa.length-2)):'')):'',falt:falt});
+}
 async function zonAlla(zid,pa){
   const lj=ljusIZon(zid);
   try{
@@ -6348,10 +6571,10 @@ function openTV(){
 function openDammsug(){
   const g=()=>{
     const d=DATA[DEV.dammsug];if(!d)return 'Ingen dammsugare.';
-    let h=dRow('Läge',esc(dammText(capOf(d,'vacuumcleaner_state'))))
-      +dRow('Batteri',num(capOf(d,'measure_battery'),0)+' %');
-    if(capOf(d,'vacuum_dreame_fanspeed')!=null)h+=dRow('Sugstyrka',esc(String(capOf(d,'vacuum_dreame_fanspeed'))));
-    if(capOf(d,'vacuum_dreame_mop_intensity')!=null)h+=dRow('Moppning',esc(String(capOf(d,'vacuum_dreame_mop_intensity'))));
+    /* v1.117.0: batteriet stort överst med läget bredvid, sug och mopp under. */
+    const bt=capOf(d,'measure_battery'),fan=capOf(d,'vacuum_dreame_fanspeed'),mop=capOf(d,'vacuum_dreame_mop_intensity');
+    let h=popHero({tal:bt==null?'':num(bt,0),enhet:'%',lab:storBokstav(dammText(capOf(d,'vacuumcleaner_state'))),sub:'batteri',mat:bt,
+      falt:[['Sugstyrka',fan!=null?esc(String(fan)):'','cyan',false],['Moppning',mop!=null?esc(String(mop)):'','blue',false]]});
     const sen=dammSenast();
     h+=dSec('Senast städat');
     if(!sen){
@@ -6401,14 +6624,13 @@ function openBambu(){
         +'<div class="lm-knappar"><button class="lm-b pri" onclick="bambuStang()">Stäng av uttaget</button></div>'
         +'</div>';
     }
-    h+=dRow('Framsteg',num(capOf(d,'bambu_progress_percentage'),0)+' %')
-      +dRow('Lager',esc(String(capOf(d,'bambu_print_layers')||'–')))
-      +dRow('Kvar',(function(){
-          const t=capOf(d,'bambu_progress_time_remaining');
-          const kl=bambuKlarKl(t);
-          return esc(String(t||'–'))+(kl?(' <span style="opacity:.6">· klar '+kl+'</span>'):'');
-        })())
-      +dSec('Temperaturer')
+    /* v1.117.0: framsteget stort överst, tid kvar och lager i fälten under. */
+    const pr=capOf(d,'bambu_progress_percentage'),tk=capOf(d,'bambu_progress_time_remaining'),kl=bambuKlarKl(tk);
+    const skr=bambuSkriver(d);
+    h=popHero({tal:pr==null?'':num(pr,0),enhet:'%',lab:skr?'Skriver':(pr!=null&&pr>=100?'Klar':'Vilar'),
+        sub:(skr&&kl)?('klar '+kl):'',mat:pr,
+        falt:[['Kvar',skr&&tk?esc(String(tk)):'','warm',skr],['Lager',esc(String(capOf(d,'bambu_print_layers')||'')),'blue',false]]})+h;
+    h+=dSec('Temperaturer')
       +dRow('Munstycke',num(capOf(d,'measure_temperature.nozzle'),1)+' °C'
         +(capOf(d,'measure_temperature.nozzle_target')?(' <span style="opacity:.6">→ '+num(capOf(d,'measure_temperature.nozzle_target'),0)+'°</span>'):''))
       +dRow('Bädd',num(capOf(d,'measure_temperature.bed'),1)+' °C'
@@ -6433,16 +6655,20 @@ async function bambuLjus(){
 function openBil(){
   const g=()=>{
     const d=DATA[DEV.car];if(!d)return 'Ingen bil.';
-    let h=(bilOffline(d)?'<div class="car-off">'+icon('warning')+'Offline i Homey'+(d.unavailableMessage?' ('+esc(String(d.unavailableMessage))+')':'')+'. Värdena nedan är från '+esc(bilAlderText(d))+' och kan vara gamla.</div>':'')
-      +dRow('Batteri',num(capOf(d,'measure_battery'),0)+' %')
-      +dRow('Räckvidd',num(capOf(d,'range_battery'),0)+' km')
-      +dRow('Kabel',ladText(capOf(d,'ev_charging_state')))
-      +dRow('Laddning',esc(String(capOf(d,'charging_system_status')||'–')))
+    /* v1.117.0: batteriet stort överst, kabel, lås och avstånd i fälten under. */
+    const soc=capOf(d,'measure_battery'),rng=capOf(d,'range_battery'),kab=capOf(d,'ev_charging_state');
+    const last=capOf(d,'locked')===true,avst=capOf(d,'distance');
+    let h=popHero({tal:soc==null?'':num(soc,0),enhet:'%',lab:'Batteri',
+        sub:rng!=null?(num(rng,0)+' km räckvidd'):'',mat:soc,
+        falt:[['Kabel',ladText(kab),'ok',kab==='plugged_in_charging'],
+          ['Lås',last?'låst':'olåst',last?'ok':'hot',!last],
+          ['Avstånd',avst!=null&&avst!==''?esc(String(avst)):'','blue',false]]})
+      +(bilOffline(d)?'<div class="car-off">'+icon('warning')+'Offline i Homey'+(d.unavailableMessage?' ('+esc(String(d.unavailableMessage))+')':'')+'. Värdena nedan är från '+esc(bilAlderText(d))+' och kan vara gamla.</div>':'')
+      +dSec('Laddning')
+      +dRow('Status',esc(String(capOf(d,'charging_system_status')||'–')))
       +dRow('Strömgräns',capOf(d,'charging_current_limit')!=null?(num(capOf(d,'charging_current_limit'),0)+' A'):'–')
       +dSec('Läge')
       +dRow('Plats',esc(String(capOf(d,'location_human')||'–')))
-      +dRow('Avstånd',esc(String(capOf(d,'distance')||'–')))
-      +dRow('Lås',capOf(d,'locked')===true?'<span class="chip on">låst</span>':'<span class="chip crit">olåst</span>')
       +dRow('Motor',capOf(d,'engine')===true?'<span class="chip warn">igång</span>':'<span class="chip off">av</span>')
       +dRow('Mätarställning',num(capOf(d,'odometer'),0)+' km');
     h+='<div class="dbtn-row">'
@@ -6520,13 +6746,16 @@ function openVader(){
     let h='';
     const f=fcNu();
     if(f){
-      h+=dRow('Temperatur',num(f.temp,1)+' °C')
-        +dRow('Känns som',num(kannsSom(f.temp,f.ws,f.rh),0)+' °C')
-        +dRow('Vind',num(f.ws,1)+' m/s '+esc(vindNamn(f.wd))+' · '+esc(vindText(f.ws)))
+      /* v1.117.0: temperaturen stort överst, vind, nederbörd och fukt under. */
+      const kn=kannsSom(f.temp,f.ws,f.rh);
+      h+=popHero({tal:num(f.temp,1),enhet:'°',lab:storBokstav(molnText(f.tcc)||''),
+          sub:kn!=null&&isFinite(kn)?('känns som '+num(kn,0)+'°'):'',
+          falt:[['Vind',f.ws!=null?(num(f.ws,1)+' m/s '+esc(vindNamn(f.wd))):'','cyan',false],
+            ['Nederbörd',f.p!=null?(num(f.p,1)+' mm/h'):'','blue',f.p>0.1],
+            ['Fukt',f.rh!=null?(num(f.rh,0)+' %'):'','violet',false]]})
+        +dSec('Just nu')
+        +dRow('Vind',esc(storBokstav(vindText(f.ws))||'–'))
         +dRow('Byar',num(f.gust,1)+' m/s')
-        +dRow('Moln',esc(molnText(f.tcc)||'–'))
-        +dRow('Nederbörd',num(f.p,1)+' mm/h')
-        +dRow('Luftfuktighet',num(f.rh,0)+' %')
         +dRow('Lufttryck',num(f.msl,0)+' hPa');
     }
     h+=dSec('Kommande timmar');
