@@ -1145,7 +1145,15 @@ body:not(.dator) .h3-red{display:none}
 .hus3d{position:relative;margin:0 0 var(--pg-gap-y);overflow:hidden;z-index:0;border-radius:22px;border:1px solid var(--line);
   background:radial-gradient(120% 90% at 50% 40%,var(--panel-a),var(--panel-b));box-shadow:inset 0 1px 0 var(--panel-inset),var(--panel-shadow);
   container-type:inline-size}
-.hus3d.har-info{padding:clamp(46px,11cqw,64px) 0 clamp(66px,14cqw,104px)}
+.hus3d.har-info{padding:clamp(46px,11cqw,64px) 0 0}
+/* v1.118.0: SMÄLTER IHOP MED RADEN. Modellen går ned bakom nyckeltalsraden
+   (ingen utfyllnad under), golvet tonar ut mot kortets botten bakom raden, och
+   raden är tunnare glas utan egen skugga – så bilden och raden blir en yta. */
+.hus3d.har-info::after{content:"";position:absolute;left:0;right:0;bottom:0;height:clamp(70px,16cqw,150px);pointer-events:none;z-index:1;
+  background:linear-gradient(180deg,transparent,color-mix(in srgb,var(--panel-b) 70%,transparent) 55%,var(--panel-b))}
+.g-band{background:rgba(255,255,255,.5)!important;box-shadow:none!important;border-color:rgba(46,52,64,.08)!important;
+  -webkit-backdrop-filter:blur(10px) saturate(1.3);backdrop-filter:blur(10px) saturate(1.3)}
+:root:not([data-theme="light"]) .g-band{background:rgba(26,31,40,.36)!important;border-color:rgba(236,239,244,.08)!important}
 .hus3d .h3-svg{max-height:min(56vh,520px)}
 .wrap>section:not(.hus3d){position:relative;z-index:1}
 .g-over{position:absolute;inset:0;pointer-events:none;z-index:2}
@@ -1214,7 +1222,9 @@ body.dator .wrap>#hus3d{grid-column:1;grid-row:1 / span 40;position:sticky;top:1
   display:flex;flex-direction:column;box-sizing:border-box;padding:8px;border-radius:var(--r,24px);border:1px solid var(--line);
   background:radial-gradient(120% 90% at 50% 40%,var(--panel-a),var(--panel-b))}
 body.dator #hus3d .h3-yta{flex:1 1 auto;min-height:0;-webkit-mask-image:none;mask-image:none}
-body.dator #hus3d.har-info{padding:max(9cqw,64px) 8px max(11cqw,84px)}
+body.dator #hus3d.har-info{padding:max(9cqw,64px) 8px 8px}
+/* Datorn: bilden fyller höjden och modellen hamnar mitt i den – flytta ned den så att golvet når in bakom raden. */
+body.dator #hus3d.har-info .h3-svg{transform:translateY(12%)}
 body.dator #hus3d .h3-svg{width:100%;height:100%;max-height:none;aspect-ratio:auto}
 body.dator #hus3d .h3-knappar{top:14px;right:14px}
 body.dator .foot{padding-bottom:6px}
@@ -1480,7 +1490,7 @@ ICONS['close']='<path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,2
    Dashboard — Göteborg ("Markus's Homey")
    En enda fil. Ingen byggkedja, inga externa beroenden.
    ================================================================== */
-const APP_VERSION = 'v1.117.0';
+const APP_VERSION = 'v1.118.0';
 
 const CONFIG = {
   /* Token och Homey-id ligger INTE i filen. De matas in en gång och sparas i
