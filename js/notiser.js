@@ -61,9 +61,9 @@ function krNotisUppdatera(){
      Live-texten och lät notisantalet ligga kvar ovanpå. Låt knappen vara. */
   try{if(document.body.classList.contains('histmod'))return;}catch(e){}
   var o=krOlasta();
-  /* v968: röd prick när något står under Just nu. Det är ett läge och inte
-     något oläst, så den syns även på väggplattan och går över av sig själv. */
-  var akt=[];try{akt=notAktLista();}catch(e){}
+  /* v968: röd prick när något står under Just nu. Inte på väggplattan i
+     hallen (Markus) – där syns aldrig några prickar. */
+  var akt=[];try{if(notVisaNy())akt=notAktLista().filter(function(x){return x.niva!=='info';});}catch(e){}
   var nLarm=akt.filter(function(x){return x.niva==='larm';}).length;
   var alla=document.querySelectorAll('.en-notis');
   Array.prototype.forEach.call(alla,function(b){krNotisEn(b,o);
@@ -843,16 +843,16 @@ function notAktLista(){
       if(temp&&N){varTemp=true;
         sub=kall?('Lägst '+N.namn+' '+num(N.min,1)+' °C kl '+battKlAv(N.minT))
                 :('Högst '+N.namn+' '+num(N.max,1)+' °C kl '+battKlAv(N.maxT));}
-      ut.push({niva:w.niva,ic:ic(n),rubrik:Z.lab+': '+t,sub:sub,fn:"openDetail('"+k+"')"});});
+      ut.push({niva:w.niva,ic:ic(n),rubrik:Z.lab+': '+notMinus(t.replace(' – ',', ')),sub:notMinus(sub),fn:"openDetail('"+k+"')"});});
     /* Bra nu, men natten var kall eller varm. */
     if(!varTemp&&N&&N.visa){
       var nu=zkVarden(k).t,nuTxt=(nu!=null&&isFinite(nu))?(' · nu '+num(nu,1)+' °C'):'';
       if(g.tLagVarn!=null&&N.min<=g.tLagVarn)
         ut.push({niva:N.min<=g.tLagLarm?'varn':'info',ic:ic('thermometer-cold'),
-          rubrik:Z.lab+' var nere i '+num(N.min,1)+' °C '+N.namn,sub:'kl '+battKlAv(N.minT)+nuTxt,fn:"openDetail('"+k+"')"});
+          rubrik:notMinus(Z.lab+' var nere i '+num(N.min,1)+' °C '+N.namn),sub:notMinus('kl '+battKlAv(N.minT)+nuTxt),fn:"openDetail('"+k+"')"});
       else if(g.tHogVarn!=null&&N.max>=g.tHogVarn)
         ut.push({niva:N.max>=g.tHogLarm?'varn':'info',ic:ic('thermometer-hot'),
-          rubrik:Z.lab+' var uppe i '+num(N.max,1)+' °C '+N.namn,sub:'kl '+battKlAv(N.maxT)+nuTxt,fn:"openDetail('"+k+"')"});}
+          rubrik:notMinus(Z.lab+' var uppe i '+num(N.max,1)+' °C '+N.namn),sub:notMinus('kl '+battKlAv(N.maxT)+nuTxt),fn:"openDetail('"+k+"')"});}
   });}catch(e){}
   /* Batteriet och bilarna – samma varningar som På nu-raden visar. */
   try{paNuLista().forEach(function(x){
@@ -894,6 +894,8 @@ function notAktLista(){
   var rang={larm:0,varn:1,info:2};
   ut.sort(function(a,b){return (rang[a.niva]||0)-(rang[b.niva]||0);});
   return ut;}
+/* Minustecken i stället för bindestreck framför en siffra. */
+function notMinus(t){return String(t||'').replace(/(^|[\s(])-(?=\d)/g,'$1−');}
 /* NATTEN i ett rum: lägsta och högsta temperaturen mellan 21:00 och 08:00, ur
    samma dygnsserie som rummets graf (HIST, 24 timmar). Efter 21:00 gäller
    kvällen som pågår ("i kväll"), annars den senaste natten ("i natt"), som
@@ -913,13 +915,16 @@ function notNatt(k){
 /* Demoläget har inga fel – visa hur det ser ut när det finns några. */
 function notAktDemo(){
   return [
-    {niva:'larm',ic:'thermometer-cold',rubrik:'Snickarboa: Frostrisk – −0,4 °C',sub:'Lägst i natt −1,2 °C kl 05:40',fn:"openDetail('snickarboa')"},
+    {niva:'larm',ic:'thermometer-cold',rubrik:'Snickarboa: Frostrisk, −0,4 °C',sub:'Lägst i natt −1,2 °C kl 05:40',fn:"openDetail('snickarboa')"},
     {niva:'varn',ic:'warning',rubrik:'SMHI: Kuling (gul varning)',sub:'Hallands län',fn:'openVader()'},
     {niva:'varn',ic:'lightning',rubrik:'Säkringsvakten: strömmen sänkt till 10 A',sub:'kl 03:12 · se tidslinjen',fn:'tlOppna()'},
     {niva:'varn',ic:'battery-low',rubrik:'2 enheter har lågt batteri',sub:'Ytterdörr 9 %, Fönster sovrum 12 %'},
     {niva:'info',ic:'thermometer-cold',rubrik:'Uterum var nere i 4,1 °C i natt',sub:'kl 06:10 · nu 7,8 °C',fn:"openDetail('uterum')"}];}
 function notAktHTML(L){
-  if(!L||!L.length)return '';
+  /* Inget att se över: en lugn rad i stället för ett tomt hål, så man vet att
+     det är kollat och inte bara saknas. */
+  if(!L||!L.length)return '<div class="not-akt-h">Just nu</div><div class="not-lugn">'
+    +icon((typeof ICONS!=='undefined'&&ICONS['check-circle'])?'check-circle':'house')+'<span>Allt lugnt – inget att se över</span></div>';
   var h='<div class="not-akt-h">Just nu</div><div class="not-l not-akt">';
   L.forEach(function(x){
     h+='<div class="not-a '+(x.niva==='larm'?'larm':x.niva==='info'?'info':'varn')+'">'
@@ -1110,7 +1115,7 @@ function notListaHTML(){
   /* v968: det som är fel just nu, före sammanfattningarna. */
   var akt=notAktLista();_notAktSenast=notAktNyckel(akt);
   h+=notAktHTML(akt);
-  if(akt.length&&l.length)h+='<div class="not-akt-h">Sammanfattningar</div>';
+  if(l.length)h+='<div class="not-akt-h">Sammanfattningar</div>';
 
   if(!l.length){
     h+='<div class="ins-empty">Inga notiser. Sammanfattningen skrivs sista dagen i månaden.</div>';
