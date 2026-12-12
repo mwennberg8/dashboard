@@ -2429,14 +2429,15 @@ function demoKronika(){
   _kronAt=Date.now();
   var post=function(p,ar){
     return {period:p,ar:!!ar,
-      sol:{kwh:ar?19800:2615,basta:{datum:p+'-14',kwh:118},samsta:{datum:p+'-03',kwh:21},dygnOver100:9,perKwp:ar?1018:135},
+      sol:{kwh:ar?19800:2615,basta:{datum:p+'-14',kwh:118},samsta:{datum:p+'-03',kwh:21},dygnOver100:9,perKwp:ar?1018:135,
+        perDygn:ar?null:[62,88,21,74,95,101,66,83,90,79,104,99,57,118,92,71,64,88,96,102,77,58,69,84,91,73,66,80,94,87].map(function(v,i){return [i+1,v];})},
       el:{koptKwh:245,saltKwh:965,koptKr:312,saltKr:1140,netto:828,sjalv:78,
           dyrast:{datum:p+'-22',timme:18,pris:1.84},billigast:{datum:p+'-14',timme:3,pris:0.08}},
       vader:{max:{datum:p+'-04',temp:28.4},min:{datum:p+'-12',temp:9.1},medel:19.2,
              dygnOver25:7,nederbord:26.9,by:{datum:p+'-11',ms:21.7}},
       pool:{varmast:{datum:p+'-15',temp:28.9},dygnOver26:14},
       vin:{in:17,ut:6,varde:48250},bil:{kwh:310},
-      text:(ar?'🏡 Husets år ':'🏡 Husets ')+(ar?p:kronNamn(p))+'\n'
+      text:(ar?('🏡 Husets år '+p):'Månaden då taket gick för fullt')+'\n'
         +'Produktion 2 615 kWh — 6 % under föregående månad, men 12 % över samma månad i fjol.\n'
         +'💰 Elkostnad 312 kr, ersättning 1 140 kr → netto +828 kr.\n'
         +'🔋 Batteriet cyklade 118 kWh, snittdjup 62 %.\n'
@@ -2461,14 +2462,26 @@ function demoKronika(){
        {namn:'Solprognos',varde:'15 kWh',extra:'idag · osäker',ik:'sun',farg:'solar'}],
      text:'Snickarboa gick ner till −1,2 grader strax efter midnatt och har bara hämtat sig till 1,8. Verktygen klarar sig, men färgburkarna borde in.\n'
        +'💰 Billigaste timmen idag är 13–14 för 0,82 kr, så vänta med bilen dit.\n'
-       +'Taket har gett under en kilowattimme tre dagar i rad trots löften om femton, så räkna inte med solen idag.'},
+       +'Taket har gett under en kilowattimme tre dagar i rad trots löften om femton, så räkna inte med solen idag.',
+     /* v970: delarna som appen 2.69.0 skickar. */
+     tidning:{rubrik:'Frost i Snickarboa – och elen är dyr till lunch',
+       ingress:'Natten var den kallaste i veckan. Snickarboa tappade till −1,2 grader och har bara hämtat sig till 1,8.',
+       tre:[{fet:'Snickarboa −1,2° kl 01:00.',text:'Nu 1,8°. Färgburkarna borde in.'},
+         {fet:'Billigast 13–14 för 0,82 kr.',text:'Vänta med bilen dit.'},
+         {fet:'Räkna inte med solen.',text:'Taket har gett under 1 kWh tre dagar i rad.'}],
+       fyra:[1,2,4,5]}},
     {id:dk(t0-24*H)+'-k',nar:'kvall',at:t0-4*H,rubrik:'Kvällsrapport · '+new Date(t0-24*H).toLocaleDateString('sv-SE',{weekday:'long',day:'numeric',month:'long'}),
      kort:'En grå dag där nätet fick stå för det mesta, men natten blir billig.',
      rutor:[{namn:'Batteriet nu',varde:'1 %',extra:'laddas 02–05',ik:'battery-low',farg:'gold'},
        {namn:'Billigast i natt',varde:'0,61 kr',extra:'kl 02–05',ik:'lightning',farg:'ok'},
        {namn:'Varmast idag',varde:'0,1 °',extra:'kallast −3,4 °',ik:'thermometer-hot',farg:'gold'},
        {namn:'Solprognos',varde:'15 kWh',extra:'i morgon',ik:'sun',farg:'solar'}],
-     text:'En grå dag där nätet fick stå för det mesta, men natten blir billig.\n🔋 Batteriplanen fyller på 02–05 när priset ligger på 0,61 kr.\nMinusgraderna håller i sig, så Snickarboa är värd en blick i morgon bitti.'},
+     text:'En grå dag där nätet fick stå för det mesta, men natten blir billig.\n🔋 Batteriplanen fyller på 02–05 när priset ligger på 0,61 kr.\nMinusgraderna håller i sig, så Snickarboa är värd en blick i morgon bitti.',
+     tidning:{rubrik:'Grå dag, billig natt',ingress:'Nätet fick stå för det mesta, men natten blir billig.',
+       siffra:{tal:'0,7',enhet:'kWh från taket idag',text:'ungefär en timmes dammsugning'},
+       tre:[{fet:'Batteriet fylls 02–05.',text:'Priset ligger då på 0,61 kr.'},
+         {fet:'Minus 3,4 i natt.',text:'Snickarboa är värd en blick i morgon bitti.'}],
+       fyra:[0,1,2,3]}},
     {id:dk(t0-24*H)+'-m',nar:'morgon',at:t0-16*H,rubrik:'God morgon · '+new Date(t0-24*H).toLocaleDateString('sv-SE',{weekday:'long',day:'numeric',month:'long'}),
      kort:'En lugn natt utan överraskningar.',rutor:[{namn:'Poolen',varde:'26,8 °',ik:'swimming-pool',farg:'cyan'},{namn:'Kallast i natt',varde:'−3,4 °',ik:'thermometer-cold',farg:'blue'}],
      text:'En lugn natt utan överraskningar.'}]};

@@ -177,7 +177,7 @@ self.addEventListener('push', (e) => {
      sammanfattningarna. Notisen går att känna igen innan man läst den. */
   const slag = d.dag ? (/-k($|-)/.test(d.dag) ? 'kvall' : 'morgon') : 'sammanfattning';
   e.waitUntil(self.registration.showNotification(titel, {
-    body: d.prov ? 'Provnotis — allt fungerar.' : 'Tryck för att läsa.',
+    body: d.prov ? 'Provnotis — allt fungerar.' : (d.text ? String(d.text) : 'Tryck för att läsa.'),
     icon: `${bas}icon-${slag}.png`,
     /* BADGE är statusradsikonen, och Android maskar den till en silhuett: bara
        alfakanalen används, all färg kastas. Den färgglada appikonen blev därför

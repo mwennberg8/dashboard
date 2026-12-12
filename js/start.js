@@ -1523,13 +1523,13 @@ var DAG_STIL={
 
   /* Hur texten ska låta. */
   ton:
-    'Du skriver till någon som känner huset utan och innan och redan sett '
-    +'siffrorna i rutorna ovanför texten. Kommentera dem — upprepa dem inte. '
+    'Du skriver till någon som känner huset utan och innan. Säg vad siffrorna '
+    +'betyder och vad man kan göra, inte bara vad de är. '
     +'Kunnig vän med torr humor. Inga utrop, inget säljande, aldrig '
     +'"fantastiskt" eller "härligt".',
 
-  /* Hur texten ska se ut. Lämna tom för appens standardform, som är ett kort
-     stycke plus ett par fristående rader, omkring 350 tecken. Skriv något här
+  /* Hur texten ska se ut. Lämna tom för appens standardform, som sedan 2.69.0
+     är Morgontidningen: rubrik, ingress och tre saker. Skriv något här
      bara om du vill ha en helt annan form — texten ersätter hela FORM-stycket
      i prompten, inklusive emoji-reglerna. */
   form:'',
@@ -2749,7 +2749,7 @@ var _beType='dev',_beIcon=null,_beLabel=null,_beDev=null,_beAct=null,_beFlow=nul
 var _beIdx=null;
 
 /* ===== konfiguration (kugghjulet uppe till höger, sedan v675) ===== */
-const APP_VERSION='v969';
+const APP_VERSION='v970';
 const CFG_DEF={paNu:true,wxRubrik:true,wxRubrikPl:false,theme:'auto',scenario:0,glowmul:0.2,glowsharp:0.25,sharpV:2,night:0,nclock:'on',nclockOffset:0,krcOp:0.42,battkwh:24,showspot:true,sync:true,autoreload:true,
   priceGreen:0.20,priceRed:0.80,priceMoms:0,prisPaslag:0,shareLayout:true,
   /* Nollvärdena är de inställningar som visat sig fungera på plattan, inte
