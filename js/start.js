@@ -2227,11 +2227,13 @@ let _moods=null;
    När onoff blir sant ansluter minidatorn Nest Hub över Bluetooth
    (tjänsten bt-forstarkare lyssnar på Homeys MQTT), så Chromecast-knappen
    räcker för att ljudet från Huben ska gå till förstärkaren.
-   V.AUX: IR-enheten har ingen knapp som heter så – Input Line antas vara den
-   ingång minidatorns ljud sitter i. Byt fjärde fältet om det visar sig fel. */
-const MUSIK_AMP='4e423093-a69d-4bb3-8b01-f5fc1a1f2c4a';
+   v976: ny IR-enhet (Markus lade till den 2026-12-12) med förstärkarens
+   riktiga källknappar: V.AUX (minidatorn/Chromecast) och PHONO (skivspelaren).
+   Den gamla (4e423093-…) saknade båda. */
+const MUSIK_AMP='ebd1d761-f898-418f-86c3-c915b9de0cea';
 const MUSIK_SKIV='142c0c59-1942-49ca-afdf-46b8dc819638';
-const MUSIK_KALLOR=[['vaux','V.AUX','screencast','button.input_line'],
+const MUSIK_KALLOR=[['vaux','V.AUX','screencast','button.input_video_aux'],
+  ['phono','Phono','vinyl-record','button.input_phono'],
   ['cd','CD','disc','button.input_cd'],['tuner','Radio','radio','button.input_tuner']];
 const MUSIK_KALLA_KEY='musikKalla_v1';
 /* Väntan efter påslag innan källan väljs: förstärkaren tar inte emot IR
@@ -2779,7 +2781,7 @@ var _beType='dev',_beIcon=null,_beLabel=null,_beDev=null,_beAct=null,_beFlow=nul
 var _beIdx=null;
 
 /* ===== konfiguration (kugghjulet uppe till höger, sedan v675) ===== */
-const APP_VERSION='v974';
+const APP_VERSION='v976';
 const CFG_DEF={paNu:true,wxRubrik:true,wxRubrikPl:false,theme:'auto',scenario:0,glowmul:0.2,glowsharp:0.25,sharpV:2,night:0,nclock:'on',nclockOffset:0,krcOp:0.42,battkwh:24,showspot:true,sync:true,autoreload:true,
   priceGreen:0.20,priceRed:0.80,priceMoms:0,prisPaslag:0,shareLayout:true,
   /* Nollvärdena är de inställningar som visat sig fungera på plattan, inte
@@ -2906,7 +2908,7 @@ const DEMO={
 "129363f4-c7df-4128-b4a7-670c09a99075":{name:"V\u00e4rmefl\u00e4kt",class:"socket",zone:"5a349f9e-a371-44ec-bb9a-fbb8c555f9a3",capabilitiesObj:{"onoff":{value:false},"measure_power":{value:0},"meter_power":{value:11.43}}},
 "12dec91a-c4d4-4f61-9e70-883814b26491":{name:"k\u00f6k 1",class:"light",zone:"2ab5a003-0120-4c01-80f2-a237dcf4ba14",capabilitiesObj:{"onoff":{value:false},"dim":{value:1}}},
 "142c0c59-1942-49ca-afdf-46b8dc819638":{name:"Skivspelare",class:"socket",zone:"9eb2975d-49ea-4033-8db0-105a3e982117",capabilitiesObj:{"onoff":{value:false}}},
-"4e423093-a69d-4bb3-8b01-f5fc1a1f2c4a":{name:"F\u00f6rst\u00e4rkare",class:"other",zone:"9eb2975d-49ea-4033-8db0-105a3e982117",capabilitiesObj:{"onoff":{value:true},"volume_up":{value:null},"volume_down":{value:null},"button.mute_toggle":{value:null},"button.input_line":{value:null},"button.input_cd":{value:null},"button.input_tuner":{value:null}}},   /* v972: förstärkaren (IR) i demon */
+"ebd1d761-f898-418f-86c3-c915b9de0cea":{name:"F\u00f6rst\u00e4rkare",class:"other",zone:"9eb2975d-49ea-4033-8db0-105a3e982117",capabilitiesObj:{"onoff":{value:true},"volume_up":{value:null},"volume_down":{value:null},"button.mute_toggle":{value:null},"button.input_video_aux":{value:null},"button.input_phono":{value:null},"button.input_cd":{value:null},"button.input_tuner":{value:null}}},   /* v972: förstärkaren (IR) i demon */
 "14ad1c71-f502-4b97-a712-e32948e62926":{name:"V\u00e4rme",class:"socket",zone:"3f7e329d-97d7-4be5-83e3-94cc439b2f78",capabilitiesObj:{"onoff":{value:false}}},
 "15fdcee6-0d9d-479c-8692-db892747899a":{name:"Ambilight",class:"light",zone:"9eb2975d-49ea-4033-8db0-105a3e982117",capabilitiesObj:{"onoff":{value:false},"dim":{value:1}}},
 "193d9b83-d332-483d-9142-e3ad24e8a269":{name:"Vindm\u00e4tareNet",class:"sensor",zone:"a72f1f69-29a1-4ea7-9bc2-0ba940dc5274",capabilitiesObj:{"measure_wind_angle":{value:1},"measure_wind_strength":{value:7},"measure_gust_strength":{value:20},"measure_battery":{value:67}}},
