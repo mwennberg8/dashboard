@@ -113,7 +113,9 @@ function gridTiles(g){if(TILESTATE[g])return TILESTATE[g];const G=GRIDS[g];let a
    sparade, dygnshämtningen, en omstart) lade tillbaka den: "efter ett tag
    återgår det". syncPushSoon väntar 3 s, så flera ändringar blir en skrivning. */
 function saveGrid(g){try{localStorage.setItem(GRIDS[g].store,JSON.stringify(TILESTATE[g]));}catch(e){}
-  if(DELADE_KEYS.indexOf(GRIDS[g].store)>=0)deladAndrad();   /* v738: de sex rutorna delas */
+  /* v973: rutorna delas inte längre (egen layout per enhet). En ändring gör
+     att enheten slutar läsa mallen även om den inte hunnit hämta den. */
+  if(DELADE_KEYS.indexOf(GRIDS[g].store)>=0){try{localStorage.setItem(EGEN_KEY,'1');}catch(e){}}
   try{syncPushSoon();}catch(e){}}
 /* FASTA RUTOR MED PÅ NU (v695). Breveden, Diskmaskin och Belysning bär
    knapparna när knappavsnittet är gömt, så de får inte kunna försvinna. I

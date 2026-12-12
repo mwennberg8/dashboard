@@ -2588,6 +2588,8 @@ const LAYOUT_KEYS=['cfg_v1','cfg_base_v1','buttons_v1','tilesFlode_v5','tilesEne
 const DELADE_KEYS=['tilesFlode_v5'];
 const DELAD_TS_KEY='deladts';                 /* i kopian */
 const DELAD_LOKAL='delad_ts_v1', DELAD_SMUTS='delad_smutsig_v1', DELAD_INIT='delad_init_v1';
+/* v973: egen layout per enhet – se egenLayoutKlar i js/data.js. */
+const EGEN_KEY='egenlayout_v1';
 /* RUTORNA DIREKT FRÅN APPEN, högst en gång i minuten. syncFersk läser
    variabelkopian, och den skrivs alltid hel av den som sparar sist – sparar
    väggplattan strax efter telefonen har variabelkopian plattans äldre rutor
@@ -2777,7 +2779,7 @@ var _beType='dev',_beIcon=null,_beLabel=null,_beDev=null,_beAct=null,_beFlow=nul
 var _beIdx=null;
 
 /* ===== konfiguration (kugghjulet uppe till höger, sedan v675) ===== */
-const APP_VERSION='v972';
+const APP_VERSION='v973';
 const CFG_DEF={paNu:true,wxRubrik:true,wxRubrikPl:false,theme:'auto',scenario:0,glowmul:0.2,glowsharp:0.25,sharpV:2,night:0,nclock:'on',nclockOffset:0,krcOp:0.42,battkwh:24,showspot:true,sync:true,autoreload:true,
   priceGreen:0.20,priceRed:0.80,priceMoms:0,prisPaslag:0,shareLayout:true,
   /* Nollvärdena är de inställningar som visat sig fungera på plattan, inte
