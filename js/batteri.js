@@ -327,6 +327,8 @@ function regelHamta(tvinga){
       max:(r.battladd_max==null||r.battladd_max==='')?null:Number(r.battladd_max),
       /* v921: Auto – batteriplanen styr (batteriplan 1.3.0). */
       auto:Number(r.battplan_auto)===1,
+      /* v978: Musik-popupens senast valda källa, delad mellan skärmarna. */
+      musik:(function(){var m=/^([a-z]+)\|(\d+)$/.exec(String(r.musik_kalla||''));return m?{k:m[1],t:Number(m[2])}:null;})(),
       /* v945: batterivakten har sänkt laddeffekten: {w, skal, at} (energistyr 3.23.0). */
       bgrans:(function(){try{var b=JSON.parse(String(r.battladd_grans||'')||'null');return (b&&isFinite(Number(b.w)))?b:null;}catch(e){return null;}})(),
       at:Date.now()};

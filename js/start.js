@@ -1757,7 +1757,7 @@ try{window.addEventListener('resize',function(){try{datorPassa();}catch(e){}});}
    och batteriplanen sköter den i Homey). v933: laddregeln (förslagen,
    raden i energirutan och avsnittet i batteripopupen) är borttagen. */
 var BATT_AUTO_AV=true;
-var REGEL_VARS=['battplan','energi_tidslinje','battladd_kalla','billadd_typ','battladd_max','battladd_start','battladd_spara','battladd_stopp','energi_bil','billadd_bokad','billadd_strom','battplan_auto','battladd_grans'];   /* v921: battplan_auto */   /* v945: battladd_grans – batterivakten (energistyr 3.23.0) */
+var REGEL_VARS=['battplan','energi_tidslinje','battladd_kalla','billadd_typ','battladd_max','battladd_start','battladd_spara','battladd_stopp','energi_bil','billadd_bokad','billadd_strom','battplan_auto','battladd_grans','musik_kalla'];   /* v921: battplan_auto */   /* v945: battladd_grans – batterivakten (energistyr 3.23.0) */
 var _regel=null,_regelAt=0,_regelLaddar=false,_regelFel='';
 var SAKVAKT={
   max:{v:'sakring_max_a',std:23,min:10,max:35,steg:1,enh:' A',namn:'gränsen'},   /* v918: taken som i energistyr */
@@ -2236,6 +2236,12 @@ const MUSIK_KALLOR=[['vaux','V.AUX','screencast','button.input_video_aux'],
   ['phono','Phono','vinyl-record','button.input_phono'],
   ['cd','CD','disc','button.input_cd'],['tuner','Radio','radio','button.input_tuner']];
 const MUSIK_KALLA_KEY='musikKalla_v1';
+/* v978: källan delas mellan skärmarna via Logic-variabeln musik_kalla
+   ("vaux|1797…", källa och klockslag i ms). Den nyaste av den och enhetens
+   eget minne gäller. */
+const MUSIK_KALLA_VAR='musik_kalla';
+/* v978: ett tryck på + eller − är så här många steg (Markus: för många tryck). */
+const MUSIK_VOL_STEG=3;
 /* Väntan efter påslag innan källan väljs: förstärkaren tar inte emot IR
    medan den startar. */
 const MUSIK_UPPSTART_MS=3000;
@@ -2782,7 +2788,7 @@ var _beType='dev',_beIcon=null,_beLabel=null,_beDev=null,_beAct=null,_beFlow=nul
 var _beIdx=null;
 
 /* ===== konfiguration (kugghjulet uppe till höger, sedan v675) ===== */
-const APP_VERSION='v977';
+const APP_VERSION='v978';
 const CFG_DEF={paNu:true,wxRubrik:true,wxRubrikPl:false,theme:'auto',scenario:0,glowmul:0.2,glowsharp:0.25,sharpV:2,night:0,nclock:'on',nclockOffset:0,krcOp:0.42,battkwh:24,showspot:true,sync:true,autoreload:true,
   priceGreen:0.20,priceRed:0.80,priceMoms:0,prisPaslag:0,shareLayout:true,
   /* Nollvärdena är de inställningar som visat sig fungera på plattan, inte
