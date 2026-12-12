@@ -831,7 +831,7 @@ function musikRuta(){
   if(!d&&!DATA[MUSIK_SKIV])return {label:'Musik',icon:'music-notes',icc:'var(--faint)',v:'–',sub:'ingen kontakt',meta:'ingen kontakt',det:'musik'};
   var sub;
   if(vt)sub=vt;
-  else if(pa)sub=(k?musikKallaNamn(k.k):'förstärkaren på')+(sk?' · skivspelaren':'');
+  else if(pa)sub=(sk&&k&&k.k==='phono')?'skivspelaren':(k?musikKallaNamn(k.k):'förstärkaren på')+(sk?' · skivspelaren':'');
   else sub=sk?'skivspelaren på':'avstängd';
   return {label:'Musik',icon:'music-notes',icc:(pa||sk)?'var(--violet)':'',
     v:pa?'På':'Av',sub:esc(sub),meta:sub,det:'musik',on:pa};}
@@ -855,9 +855,9 @@ function musikPopHTML(){
     +'<button class="mu-stor'+(cc?' pa':'')+'"'+(_musikUpptagen?' disabled':'')+' onclick="musikChromecast()">'
       +'<span class="mu-ic">'+icon('screencast')+'</span><b>Chromecast</b>'
       +'<small>'+(cc?'Spelar via V.AUX':'Slår på och väljer V.AUX')+'</small></button>'
-    +(DATA[MUSIK_SKIV]?'<button class="mu-stor'+(sk?' pa':'')+'" onclick="musikSkivspelare()">'
+    +(DATA[MUSIK_SKIV]?'<button class="mu-stor'+(sk?' pa':'')+'"'+(_musikUpptagen?' disabled':'')+' onclick="musikSkivspelare()">'
       +'<span class="mu-ic">'+icon('vinyl-record')+'</span><b>Skivspelare</b>'
-      +'<small>'+(sk?'På · tryck för av':'Av · tryck för på')+'</small></button>':'')
+      +'<small>'+(sk?'På · tryck för av':'Slår på och väljer PHONO')+'</small></button>':'')
     +'</div>';
   if(!d)return h;
   /* FÖRSTÄRKAREN: på/av, volym och tysta. Håll in + eller − för fler steg. */
@@ -918,11 +918,28 @@ async function musikKallaVal(k){
     musikKallaSpara(k);rumToast('Källa: '+x[1]);
   }catch(e){musikFel(e);}
   finally{_musikUpptagen=false;_musikVanta=null;musikOm();}}
+/* v976: SKIVSPELAREN PÅ slår också på förstärkaren och väljer PHONO (Markus).
+   Av stänger bara av skivspelaren – förstärkaren kan spela något annat. */
 async function musikSkivspelare(){
+  if(_musikUpptagen)return;
   var ny=!musikSkivPa();_musikFel=null;
-  try{await musikSkriv(MUSIK_SKIV,'onoff',ny);rumToast(ny?'Skivspelaren på':'Skivspelaren av');}
-  catch(e){musikFel(e);}
-  musikOm();if(!isDemo())setTimeout(load,900);}
+  if(!ny){
+    try{await musikSkriv(MUSIK_SKIV,'onoff',false);rumToast('Skivspelaren av');}catch(e){musikFel(e);}
+    musikOm();if(!isDemo())setTimeout(load,900);return;}
+  var varPa=musikAmpPa(),ph=musikKallaDef('phono');
+  _musikUpptagen=true;_musikVanta={t:Date.now(),txt:'Slår på skivspelaren…'};musikOm();
+  try{
+    await musikSkriv(MUSIK_SKIV,'onoff',true);
+    if(musikAmp()&&ph){
+      _musikVanta={t:Date.now(),txt:'Slår på förstärkaren…'};musikOm();
+      await musikSkriv(MUSIK_AMP,'onoff',true);
+      if(!isDemo())await musikSov(varPa?800:MUSIK_UPPSTART_MS);
+      _musikVanta={t:Date.now(),txt:'Väljer PHONO…'};musikOm();
+      await musikSkriv(MUSIK_AMP,ph[3],true);
+      musikKallaSpara('phono');}
+    rumToast('Skivspelaren på, PHONO');
+  }catch(e){musikFel(e);}
+  finally{_musikUpptagen=false;_musikVanta=null;musikOm();if(!isDemo())setTimeout(load,900);}}
 function musikVol(upp){
   return musikSkriv(MUSIK_AMP,upp?'volume_up':'volume_down',true).catch(function(e){musikVolStopp();musikFel(e);musikOm();});}
 function musikMute(){musikSkriv(MUSIK_AMP,'button.mute_toggle',true).then(function(){rumToast('Tysta av/på');},function(e){musikFel(e);musikOm();});}
