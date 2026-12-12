@@ -1864,6 +1864,48 @@ body.mobile #rum-toast,body.mobile .sync-note{bottom:calc(78px + env(safe-area-i
 .dn-sida .dn-t{margin-top:12px;padding:6px 14px 8px;border-top:0;border-radius:14px;
   background:color-mix(in srgb,var(--inset) 55%,transparent);border:1px solid var(--line-soft)}
 .dn-sida .dn-r.forst{padding-top:9px}
+/* v970: MORGONTIDNINGEN. Morgon och kväll som en liten tidningssida: dag och
+   tid i liten text, rubriken stort, ingressen, tre numrerade saker och en rad
+   med fyra små värden. Kvällen kan ha dagens siffra stort. Sammanfattningen
+   får ett omslag med samma rubrik, tre nyckeltal och solen dygn för dygn. */
+.nt-sida{--acc:var(--gold)}
+.nt-sida.kvall{--acc:var(--blue)}
+.nt-kick{font-size:11px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;
+  color:color-mix(in srgb,var(--acc,var(--gold)) 80%,var(--ink))}
+.nt-rub{font-size:25px;line-height:1.12;font-weight:850;margin:6px 0 8px;letter-spacing:-.01em;color:var(--ink);text-wrap:balance}
+.nt-ing{font-size:14.5px;line-height:1.5;color:var(--dim);margin:0 0 12px}
+.nt-siffra{display:flex;align-items:baseline;gap:10px;margin:2px 0 10px}
+.nt-siffra b{flex:none;font-size:46px;font-weight:900;letter-spacing:-.02em;line-height:1;
+  color:color-mix(in srgb,var(--solar) 85%,var(--ink))}
+.nt-siffra span{font-size:13px;color:var(--dim);line-height:1.35}
+.nt-tre{border-top:1px solid var(--line);padding-top:3px}
+.nt-rad{display:flex;gap:12px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--line-soft)}
+.nt-rad:last-child{border-bottom:0}
+.nt-nr{flex:none;width:26px;height:26px;border-radius:9px;display:flex;align-items:center;justify-content:center;
+  font-weight:850;font-size:13px;background:color-mix(in srgb,var(--c) 20%,transparent);color:color-mix(in srgb,var(--c) 85%,var(--ink))}
+.nt-rt{font-size:14px;line-height:1.45;color:var(--dim);padding-top:3px;min-width:0}
+.nt-rt>b{font-weight:800;color:var(--ink)}
+.nt-rt .kr-n2{font-weight:700;color:var(--ink)}
+.nt-rad.utan .nt-rt{padding-top:0}
+.nt-remsa{display:flex;gap:6px;margin-top:12px}
+.nt-chip{flex:1;min-width:0;padding:7px 9px;border-radius:11px;background:var(--inset);border:1px solid var(--line-soft);
+  display:flex;flex-direction:column;justify-content:space-between;gap:2px}
+.nt-chip.kan{cursor:pointer}
+.nt-chip small{font-size:11px;line-height:1.2;font-weight:650;color:var(--faint);overflow:hidden;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+.nt-chip b{display:block;font-size:14px;font-weight:800;color:var(--ink);white-space:nowrap;margin-top:1px}
+.nt-sida .dn-res{padding:8px 0 0 0}
+.kr-omslag{--acc:var(--gold);margin:0 0 12px;padding:16px 16px 14px;border-radius:18px;
+  background:linear-gradient(140deg,color-mix(in srgb,var(--gold) 22%,transparent),color-mix(in srgb,var(--blue) 10%,transparent))}
+.kr-omslag .nt-rub{font-size:26px}
+.kr-omslag .nt-ing{margin:0;font-size:14px}
+.kr-stat3{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:0 0 12px}
+.kr-stat3 div{background:var(--inset);border:1px solid var(--line-soft);border-radius:12px;padding:8px 10px}
+.kr-stat3 small{display:block;font-size:10.5px;font-weight:700;color:var(--faint)}
+.kr-stat3 b{display:block;font-size:16px;font-weight:850;color:var(--ink);margin-top:2px;white-space:nowrap}
+.kr-stapel{margin:0 0 14px}
+.kr-stapel svg{display:block}
+.kr-stapel-x{display:flex;justify-content:space-between;gap:8px;font-size:11px;color:var(--faint);margin-top:3px}
 .not-lugn{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;font-size:12.5px;font-weight:650;
   color:var(--dim);background:color-mix(in srgb,var(--ok) 8%,var(--inset));border:1px solid color-mix(in srgb,var(--ok) 20%,transparent)}
 .not-lugn .ic{width:18px;height:18px;color:var(--ok);flex:none}

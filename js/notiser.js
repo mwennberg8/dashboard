@@ -262,7 +262,7 @@ function krKort(t){return KR_KORT[t]||t;}
    flyttas ut i en egen kolumn så att alla rader börjar på samma ställe, och
    siffror med enhet får svagt tyngre stil så att blicken hittar dem. Inget
    innehåll ändras — bara hur det sätts. */
-function kronRapport(txt){
+function kronRapport(txt,utanHuvud){
   var rader=String(txt||'').split('\n').map(function(r){return r.trim();})
     .filter(function(r){return r.length;});
   if(!rader.length)return '';
@@ -277,12 +277,12 @@ function kronRapport(txt){
   rader.forEach(function(r,i){
     var m=r.match(/^([\u203C-\u3299\uD83C-\uDBFF\uDC00-\uDFFF\u2600-\u27BF\uFE0F\u2190-\u21FF]+)\s*(.*)$/);
     var ik=m?m[1]:'', txt2=m?m[2]:r;
-    if(i===0){
+    if(i===0&&!utanHuvud){
       h+='<div class="kr-rh">'+(ik?('<span class="kr-rhi">'+esc(ik)+'</span>'):'')
         +'<span>'+esc(txt2)+'</span></div>';
       return;
     }
-    if(i===1&&!ik){
+    if(i===1&&!ik&&!utanHuvud){
       h+='<p class="kr-ing">'+kronTal(esc(txt2))+'</p>';
       return;
     }
@@ -475,8 +475,8 @@ function kronDat(d){
   if(p.length>=3&&p[1]&&p[2])return Number(p[2])+'/'+Number(p[1]);
   if(p.length===2&&p[1])return 'den '+Number(p[1]);
   return String(d||'');}
-function kronRuta(o,max){
-  var r=[];
+function kronRuta(o,max,utan){
+  var r=[];utan=utan||{};
   /* Samma uppställning som rutorna på startsidan: ikon till vänster, texten i
      en egen kolumn till höger. Varje ruta har ALLTID en ikon — utan den blir
      rutnätet en vägg av versaler där ingenting går att hitta med blicken.
@@ -486,7 +486,7 @@ function kronRuta(o,max){
      och inte de sex som råkar komma först i objektet. */
   /* pop = vilken popup rutan öppnar. Utan nyckel är rutan bara en siffra. */
   var lagg=function(namn,varde,extra,ik,farg,prio,pop){
-    if(varde==null||varde==='–')return;
+    if(varde==null||varde==='–'||utan[namn])return;
     r.push({p:(prio||99),h:'<div class="kr-c'+(pop?' kan':'')+'"'
       +(pop?(' onclick="krPop(\''+pop+'\',\''+esc(o.period)+'\')"'):'')+'>'
       +'<span class="kr-ic" style="color:'+(farg||'var(--faint)')+'">'
@@ -818,7 +818,7 @@ function notLista(){
   var dagStart=(function(){var d=new Date();d.setHours(0,0,0,0);return d.getTime();})();
   if(_dag&&_dag.notiser)_dag.notiser.forEach(function(x){
     var fardsk=(x.at||0)>=dagStart;
-    ut.push({typ:'dag',ar:false,period:x.id,tid:x.at,rubrik:x.rubrik,
+    ut.push({typ:'dag',ar:false,period:x.id,tid:x.at,rubrik:x.rubrik,titel:(x.tidning&&x.tidning.rubrik)||null,
       sol:null,kort:x.kort,kvall:x.nar==='kvall',
       ny:fardsk&&kronArNy({period:x.id,raknad_at:x.at})});});
   return ut.filter(function(x){return !bort[x.period];})
@@ -1159,7 +1159,7 @@ function notRadHTML(x,kort){
         ?(x.kvall?'moon':'sun')
         :(x.ar?'clock-counter-clockwise':'house'))+'</span>'
       +'<span class="not-tx">'
-      +'<span class="not-h">'+esc(kort&&x.typ==='dag'?(x.kvall?'Kvällsrapport':'Morgon'):x.rubrik)+'</span>'
+      +'<span class="not-h">'+esc(x.titel?notMinus(x.titel):(kort&&x.typ==='dag'?(x.kvall?'Kvällsrapport':'Morgon'):x.rubrik))+'</span>'
       /* Tiden sist och ALLTID synlig: förhandsvisningen kortas i stället för att
          trycka ut den. "idag" utan klockslag går inte att skilja på morgon- och
          kvällsnotisen, och det är just den skillnaden man letar efter. */
@@ -1193,6 +1193,47 @@ function notNar(t){
   if(d<30)return d+' dagar sedan';
   try{return new Date(t).toLocaleDateString('sv-SE');}catch(e){return '';}}
 
+/* v970: sammanfattningens omslag. Appen 2.69.0 skriver en egen rubrik på
+   första raden ("Månaden då taket gick i ide"); äldre texter börjar med
+   "🏡 Husets november 2026" och får den som rubrik i stället. */
+function kronOmslag(o,ar){
+  var rader=String(o.text||'').split('\n').map(function(r){return r.trim();}).filter(function(r){return r.length;});
+  var emoji=/^[\u203C-\u3299\uD83C-\uDBFF\uDC00-\uDFFF\u2600-\u27BF\uFE0F\u2190-\u21FF]/;
+  var namn=ar?('Husets år '+o.period):('Husets '+kronNamn(o.period));
+  var rub=namn,ing='',rest=null;
+  if(rader.length){
+    var r1=rader[0];
+    rub=/^🏡|^Husets /i.test(r1)?r1.replace(/^🏡\s*/,''):r1.replace(/[.]$/,'');
+    var i2=1;
+    if(rader[1]&&!emoji.test(rader[1])){ing=rader[1];i2=2;}
+    rest=rader.slice(i2).join('\n');
+  }
+  var h='<div class="kr-omslag"><div class="nt-kick">'+esc(rub===namn?'Sammanfattning':namn)+'</div>'
+    +'<h2 class="nt-rub">'+esc(notMinus(rub))+'</h2>'
+    +(ing?('<p class="nt-ing">'+kronTal(esc(notMinus(ing)))+'</p>'):'')+'</div>';
+  var utan={},st=[];
+  var sol=o.sol||{},el=o.el||{};
+  if(sol.kwh!=null){st.push(['Sol',num(sol.kwh,0)+' kWh']);utan.Sol=1;}
+  if(el.netto!=null)st.push(['Netto',(el.netto>=0?'+':'−')+num(Math.abs(el.netto),0)+' kr']);
+  if(el.sjalv!=null){st.push(['Egen el',Math.round(el.sjalv)+' %']);utan['Självförsörjning']=1;}
+  if(st.length)h+='<div class="kr-stat3">'+st.map(function(x){return '<div><small>'+esc(x[0])+'</small><b>'+esc(x[1])+'</b></div>';}).join('')+'</div>';
+  /* Staplarna. Bästa dygnet i full solfärg, resten svagare. */
+  var pd=Array.isArray(sol.perDygn)?sol.perDygn.filter(function(x){return x&&x[1]!=null;}):[];
+  if(pd.length>=5){
+    var mx=Math.max.apply(null,pd.map(function(x){return x[1];}))||1;
+    var bi=0;pd.forEach(function(x,i){if(x[1]>pd[bi][1])bi=i;});
+    var mn=String(o.period).slice(5,7),mnK=['jan','feb','mar','apr','maj','jun','jul','aug','sep','okt','nov','dec'][(+mn)-1]||'';
+    var dag=new Date(+String(o.period).slice(0,4),+mn,0).getDate()||31,W=334,w=W/dag,svg='';
+    pd.forEach(function(x,i){
+      var hh=Math.max(1.5,x[1]/mx*62);
+      svg+='<rect x="'+((x[0]-1)*w+1).toFixed(1)+'" y="'+(66-hh).toFixed(1)+'" width="'+(w-2.5).toFixed(1)+'" height="'+hh.toFixed(1)+'" rx="2" fill="'
+        +(i===bi?'var(--solar)':'color-mix(in srgb,var(--solar) 45%,transparent)')+'"/>';
+    });
+    h+='<div class="kr-stapel"><svg viewBox="0 0 '+W+' 70" preserveAspectRatio="none" width="100%" height="70">'+svg+'</svg>'
+      +'<div class="kr-stapel-x"><span>1 '+mnK+'</span><span>bästa dagen '+pd[bi][0]+' '+mnK+' · '+num(pd[bi][1],0)+' kWh</span><span>'+pd[pd.length-1][0]+' '+mnK+'</span></div></div>';
+  }
+  return {html:h,utan:utan,rest:rest};}
+
 function notDetaljHTML(p){
   /* Dagsnotis? De ligger i _dag, inte i _kronPost, och har färdiga rutor. */
   var dn=(_dag&&_dag.notiser)?_dag.notiser.filter(function(x){return x.id===p;})[0]:null;
@@ -1204,9 +1245,14 @@ function notDetaljHTML(p){
   if(!o)return h+'<div class="ins-empty">Hämtar…</div></section>';
   /* Sex rutor for en manad, tolv for ett ar — alltid samma antal, sa sidan ser
      likadan ut varje gang och man vet var man ska titta. */
-  h+=kronRuta(o,ar?12:8);
+  /* v970: omslaget – rubrik, ingress, tre nyckeltal och solen dygn för dygn.
+     Nyckeltalen står inte igen bland rutorna. */
+  var om=kronOmslag(o,ar);
+  h+=om.html;
+  h+=kronRuta(o,ar?12:8,om.utan);
   h+=kronJmf(o);
-  if(o.text)h+='<div class="kr-t">'+kronRapport(o.text)+'</div>';
+  if(o.text&&om.rest!=null){if(om.rest)h+='<div class="kr-t">'+kronRapport(om.rest,true)+'</div>';}
+  else if(o.text)h+='<div class="kr-t">'+kronRapport(o.text)+'</div>';
   else h+='<div class="kr-t saknas">Ingen text skriven för den här perioden.</div>';
   h+=kronKulHTML(o,ar);
   return h+'</section>';}
@@ -1342,7 +1388,72 @@ function dagTal(t){
     .replace(/(\d[\d\s\u00a0]*(?:[.,]\d+)?)\s?(kWh|kW|W|kr|öre|mm|m\/s|°C|°|%|grader|timmar|h\b|min\b|dygn|st\b)/g,
       function(hel,tal,enh){return '<b class="kr-n2">'+tal.trim()+' '+enh+'</b>';});}
 
+/* v970: MORGONTIDNINGEN. Appen 2.69.0 skickar notisen i delar (n.tidning):
+   rubrik, ingress, tre saker, vilka fyra rutor som ska stå som små värden och
+   på kvällen dagens siffra. Sidan sätts som en liten tidningssida: dag och tid
+   i liten text, rubriken stort, ingressen, de tre sakerna numrerade och sist
+   en rad med fyra värden som öppnar samma popupper som rutorna gjorde.
+   Notiser från äldre appversioner har inga delar och visas som förut. */
 function notDagHTML(n){
+  var tg=n.tidning;
+  if(!tg||!tg.rubrik)return notDagGammal(n);
+  var kv=n.nar==='kvall',rub=String(n.rubrik||''),del=rub.split(' · ');
+  var dag=del.length>1?del[1]:'';
+  var kick=(dag?(dag+' · '):'')+(kv?'kväll':'morgon')+(n.at?(' · kl '+battKlAv(n.at)):'');
+  var R=n.rutor||[];
+  var h='<section class="panel nt-sida '+(kv?'kvall':'morgon')+'">';
+  h+='<div class="nt-kick">'+esc(kick)+'</div>';
+  h+='<h2 class="nt-rub">'+esc(notMinus(tg.rubrik))+'</h2>';
+  if(tg.ingress)h+='<p class="nt-ing">'+esc(notMinus(tg.ingress))+'</p>';
+  if(tg.siffra&&tg.siffra.tal){
+    h+='<div class="nt-siffra"><b>'+esc(notMinus(tg.siffra.tal))+'</b><span>'
+      +esc(tg.siffra.enhet||'')+(tg.siffra.text?(' – '+esc(tg.siffra.text)):'')+'</span></div>';
+  }
+  /* Färg per sak: rött när saken gäller ett rum som larmar, annars samma tre
+     färger i tur och ordning – dagens färg, grönt och solgult. */
+  var larmRum=R.filter(function(x){return x.farg==='hot'||(x.pop&&x.pop.typ==='rum');})
+    .map(function(x){return x.namn;});
+  var farger=[kv?'blue':'gold','ok','solar'];
+  var tre=(tg.tre||[]).filter(function(x){return x&&(x.fet||x.text);});
+  if(tre.length){
+    h+='<div class="nt-tre">';
+    tre.forEach(function(x,i){
+      var hel=(x.fet||'')+' '+(x.text||'');
+      var c=larmRum.some(function(nm){return nm&&hel.indexOf(nm)>=0;})?'hot':farger[i%3];
+      h+='<div class="nt-rad" style="--c:var(--'+c+')"><span class="nt-nr">'+(i+1)+'</span><span class="nt-rt">'
+        +(x.fet?('<b>'+esc(notMinus(x.fet))+'</b> '):'')+dagTal(esc(notMinus(x.text||'')))+'</span></div>';
+    });
+    h+='</div>';
+  } else if(n.text){
+    /* Texten kom inte i delar (äldre svar): raderna som de är, utan nummer. */
+    var rr=String(n.text).replace(/\s\*$/,'').split('\n').map(function(x){return x.trim();})
+      .filter(function(x){return x.length&&x!=='*';});
+    h+='<div class="nt-tre">'+rr.map(function(t){
+      return '<div class="nt-rad utan"><span class="nt-rt">'+dagTal(esc(notMinus(t)))+'</span></div>';}).join('')+'</div>';
+  }
+  /* Fyra små värden. Appens val först, sedan fylls det på i rutornas ordning.
+     Långa värden (husets spådom i ord) får inte plats i en liten ruta. */
+  var val=[],kand=(tg.fyra||[]).concat(R.map(function(x,i){return i;}));
+  kand.forEach(function(i){
+    var x=R[i];
+    if(val.length>=4||val.indexOf(i)>=0||!x)return;
+    if(String(x.varde||'').length>9)return;
+    /* Ett rum som redan står bland de tre sakerna visas inte igen. */
+    if(x.pop&&x.pop.typ==='rum'&&((tg.fyra||[]).indexOf(i)<0||tre.some(function(t){return ((t.fet||'')+' '+(t.text||'')).indexOf(x.namn)>=0;})))return;
+    if(x.farg==='hot'&&tre.some(function(t){return ((t.fet||'')+' '+(t.text||'')).indexOf(x.namn)>=0;}))return;
+    val.push(i);
+  });
+  if(val.length){
+    h+='<div class="nt-remsa">'+val.map(function(i){
+      var x=R[i];
+      return '<span class="nt-chip'+(x.pop?' kan':'')+'"'
+        +(x.pop?(' onclick="dagPop(\''+esc(n.id)+'\','+i+')"'):'')+'>'
+        +'<small>'+esc(x.namn)+'</small><b>'+esc(notMinus(x.varde))+'</b></span>';}).join('')+'</div>';
+  }
+  if(tg.reserv||/\s\*$/.test(String(n.text||'')))h+='<div class="dn-res" title="Skriven utan AI">*</div>';
+  return h+'</section>';}
+
+function notDagGammal(n){
   /* v969: rubriken som ett huvud i popupstil – ikonen i en tonad ruta, dagen
      stort och klockslaget under. Morgonen guld, kvällen blå. */
   var kv=n.nar==='kvall',rub=String(n.rubrik||''),del=rub.split(' · ');
