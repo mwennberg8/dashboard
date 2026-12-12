@@ -2682,13 +2682,14 @@ var ANDRAD_TS='lokal_andrad_ts';
    och därför ärvde plattorna aldrig telefonens knappar och layout.
    Här stämplas bara det användaren faktiskt ändrar: knappar, storlekar,
    avsnitt, brickor och inställningar. */
+var _skissTvinga=false;   /* v975: layouten ändrad sedan skissen togs (js/sidan.js) */
 var ANDR_KEYS=['cfg_v1','cfg_base_v1','buttons_v1','secOrder_v1','secScale_v1','secDold_v1',
   'tilesFlode_v5','tilesEnergy_v1','tilesWeather_v1','demoov_v1'];
 (function(){
   try{
     var raw=localStorage.setItem.bind(localStorage);
     localStorage.setItem=function(k,v){
-      try{if(ANDR_KEYS.indexOf(k)>=0)raw(ANDRAD_TS,String(Date.now()));}catch(e){}
+      try{if(ANDR_KEYS.indexOf(k)>=0){raw(ANDRAD_TS,String(Date.now()));_skissTvinga=true;}}catch(e){}   /* v975: ny skiss */
       return raw(k,v);
     };
   }catch(e){}
@@ -2781,7 +2782,7 @@ var _beType='dev',_beIcon=null,_beLabel=null,_beDev=null,_beAct=null,_beFlow=nul
 var _beIdx=null;
 
 /* ===== konfiguration (kugghjulet uppe till höger, sedan v675) ===== */
-const APP_VERSION='v976';
+const APP_VERSION='v977';
 const CFG_DEF={paNu:true,wxRubrik:true,wxRubrikPl:false,theme:'auto',scenario:0,glowmul:0.2,glowsharp:0.25,sharpV:2,night:0,nclock:'on',nclockOffset:0,krcOp:0.42,battkwh:24,showspot:true,sync:true,autoreload:true,
   priceGreen:0.20,priceRed:0.80,priceMoms:0,prisPaslag:0,shareLayout:true,
   /* Nollvärdena är de inställningar som visat sig fungera på plattan, inte
@@ -3250,6 +3251,8 @@ setInterval(function(){
 },60000);
 try{
   document.addEventListener('visibilitychange',function(){
+    /* v975: bilden av sidan när den lämnas blir nästa starts skiss. */
+    if(document.hidden){try{skissSpara(true);}catch(e){}}
     if(!document.hidden){
       /* Tillbaka i förgrunden: kolla direkt, men inte oftare än en gång i
          minuten om man växlar app fram och tillbaka. */
