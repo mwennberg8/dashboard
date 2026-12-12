@@ -1007,7 +1007,7 @@ function openKrEdit(g,i){
   h+='<div class="te-sec">Styrka <span class="kre-val">'+Math.round(op*100)+' %</span></div>';
   h+='<input class="kre-range" type="range" min="10" max="85" step="5" value="'+Math.round(op*100)+'" oninput="krSet(\''+g+'\','+i+',\'op\',this.value)">';
   h+='<div class="cfg-btns" style="margin-top:14px"><button class="te-alt" onclick="krReset(\''+g+'\','+i+')">Återställ</button></div>';
-  if(g==='flode'){h+='<div class="te-sec">Lägg till / ta bort</div><div class="te-move"><button onclick="addTile(\''+g+'\','+i+')"'+(arr.length>=12?' disabled':'')+'>+ Ny ruta</button><button class="te-alt" onclick="removeTile(\''+g+'\','+i+')"'+(arr.length<=1?' disabled':'')+'>Ta bort denna</button></div>';}
+  if(g==='flode'){h+='<div class="te-sec">Lägg till / ta bort</div><div class="te-move"><button onclick="addTile(\''+g+'\','+i+')"'+(rutAntal(arr)>=12?' disabled':'')+'>+ Ny ruta</button><button class="te-alt" onclick="removeTile(\''+g+'\','+i+')"'+(arr.length<=1?' disabled':'')+'>Ta bort denna</button></div>';}
   h+='</div>';
   var dlg=$('dlg');if(dlg&&dlg.classList){dlg.classList.remove('wide');dlg.classList.add('edit');}
   setT('dlg-title','Köpt / sålt');setIcon('dlg-ic','coins');
@@ -1147,7 +1147,7 @@ function openTileEdit(g,i){const arr=gridTiles(g),cur=arr[i];
     +(cur.stik!==false?'Ikon på':'Ikon av')+'</button>'
     +'<button class="te-glow gr'+(cur.graph!==false?' on':'')+'" onclick="toggleTileGraph(\''+g+'\','+i+')">'+(cur.graph!==false?'Graf på':'Graf av')+'</button><button class="te-glow'+(cur.trend===true?' on':'')+'" onclick="toggleTileTrend(\''+g+'\','+i+')">'+(cur.trend===true?'Trendpil ▲▼ på':'Trendpil av')+'</button></div>';
   h+='<div class="te-sec">Flytta ruta</div><div class="te-move"><button onclick="moveTile(\''+g+'\','+i+',-1)"'+(i<=0?' disabled':'')+'>'+icon('arrow-fat-up')+' Upp</button><button onclick="moveTile(\''+g+'\','+i+',1)"'+(i>=arr.length-1?' disabled':'')+'>'+icon('arrow-fat-up','flip')+' Ner</button></div>';
-  if(g==='flode'){h+='<div class="te-sec">Lägg till / ta bort</div><div class="te-move"><button onclick="addTile(\''+g+'\','+i+')"'+(arr.length>=12?' disabled':'')+'>+ Ny ruta</button><button class="te-alt" onclick="removeTile(\''+g+'\','+i+')"'+(arr.length<=1?' disabled':'')+'>Ta bort denna</button></div>';}
+  if(g==='flode'){h+='<div class="te-sec">Lägg till / ta bort</div><div class="te-move"><button onclick="addTile(\''+g+'\','+i+')"'+(rutAntal(arr)>=12?' disabled':'')+'>+ Ny ruta</button><button class="te-alt" onclick="removeTile(\''+g+'\','+i+')"'+(arr.length<=1?' disabled':'')+'>Ta bort denna</button></div>';}
   h+='</div>';
   const dlg=$('dlg');if(dlg&&dlg.classList){dlg.classList.add('wide');dlg.classList.add('edit');}
   setT('dlg-title','Anpassa ruta');setIcon('dlg-ic','gauge');
@@ -1190,7 +1190,7 @@ function teUse(g,i){const dv=$('te-dev'),cp=$('te-cap');if(!dv||!cp||!dv.value||
   gridTiles(g)[i]={type:'sensor',device:dv.value,cap:cp.value,label:(DATA[dv.value]&&DATA[dv.value].name)||'Värde',icon:inferIcon(cp.value),unit:inferUnit(cp.value),dec:inferDec(cp.value)};
   saveGrid(g);renderTiles(g);openTileEdit(g,i);}
 function moveTile(g,i,d){const arr=gridTiles(g),j=i+d;if(j<0||j>=arr.length)return;const t=arr[i];arr[i]=arr[j];arr[j]=t;saveGrid(g);renderTiles(g);openTileEdit(g,j);}
-function addTile(g,i){const arr=gridTiles(g);if(arr.length>=12)return;arr.splice(i+1,0,{type:'computed',key:'house'});saveGrid(g);renderTiles(g);if(typeof setTimeout==='function')setTimeout(fitScreen,40);openTileEdit(g,i+1);}
+function addTile(g,i){const arr=gridTiles(g);if(rutAntal(arr)>=12)return;arr.splice(i+1,0,{type:'computed',key:'house'});saveGrid(g);renderTiles(g);if(typeof setTimeout==='function')setTimeout(fitScreen,40);openTileEdit(g,i+1);}
 function removeTile(g,i){const arr=gridTiles(g);if(arr.length<=1)return;
   /* v732: Breveden, Diskmaskin och Belysning läggs annars tillbaka av fastaRutor.
      En dold markör i layouten säger att du tagit bort den med flit. Lägg till den

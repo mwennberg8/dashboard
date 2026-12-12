@@ -95,13 +95,35 @@ function priceColor(frac){
   var c=[0,1,2].map(function(k){return Math.round(a[1][k]+(b[1][k]-a[1][k])*t);});
   return 'rgb('+c[0]+','+c[1]+','+c[2]+')';}
 function krcSz(cfg){return 1;}   /* v727: fast textstorlek */
-function gridTiles(g){if(TILESTATE[g])return TILESTATE[g];const G=GRIDS[g];let a=null;const flex=(g==='flode');
+/* v972: dolda markörer (borttagna fasta rutor) syns inte och räknas inte mot
+   taket på tolv. Förut räknades de, och Markus layout med nio rutor och en
+   dold Diskmaskin hade bara plats för två till. */
+function rutAntal(a){return (a||[]).filter(function(x){return !(x&&x.dold);}).length;}
+/* v972: EN FJÄRDE RAD – tolv rutor (Markus). Musik och två till läggs sist
+   EN gång i en layout som har nio eller färre synliga rutor och saknar Musik.
+   Bara i en layout som redan sparats på enheten: en ny enhet med
+   standardrutorna ska inte skriva över den delade layouten. Ändringen sparas
+   som vilken rutändring som helst, så den delas med de andra enheterna; de
+   som redan fått Musik den vägen lägger inte till något. */
+function rad4Migrera(a){
+  try{
+    if(localStorage.getItem(RAD4_KEY))return false;
+    localStorage.setItem(RAD4_KEY,'1');
+    var har=function(k){return a.some(function(x){return x&&x.type==='computed'&&x.key===k;});};
+    if(har('musik')||rutAntal(a)>9)return false;
+    var n=0;
+    RAD4_RUTOR.forEach(function(k){if(rutAntal(a)<12&&!har(k)){a.push({type:'computed',key:k,glow:false});n++;}});
+    return n>0;
+  }catch(e){return false;}}
+function gridTiles(g){if(TILESTATE[g])return TILESTATE[g];const G=GRIDS[g];let a=null,fran=false;const flex=(g==='flode');
   try{const s=localStorage.getItem(G.store);if(s){const p=JSON.parse(s);if(Array.isArray(p)&&p.length>=1){
-    if(flex){if(p.length<=12)a=p;}
+    if(flex){if(rutAntal(p)<=12){a=p;fran=true;}}
     else if(g==='energy'){if(p.length===G.def.length)a=p;else if(p.length===4){const q=p.filter(t=>!(t&&t.type==='computed'&&t.key==='charger'));a=(q.length===3?q:p.slice(0,3));try{localStorage.setItem(G.store,JSON.stringify(a));}catch(e){}}}
     else if(p.length===G.def.length)a=p;}}}catch(e){}
   if(!a&&g==='flode'){try{const old=localStorage.getItem('tilesFlode_v4')||localStorage.getItem('tilesFlode_v3');if(old){let p=JSON.parse(old);if(Array.isArray(p)){let out=p.map(t=>(t&&t.type==='computed'&&t.key==='cars')?{type:'computed',key:'car1'}:t);if(out.length>=1){a=out;localStorage.setItem(G.store,JSON.stringify(out));}}}}catch(e){}}
-  if(!a)a=G.def.map(x=>Object.assign({},x));TILESTATE[g]=a;return a;}
+  if(!a)a=G.def.map(x=>Object.assign({},x));TILESTATE[g]=a;
+  if(flex&&fran&&rad4Migrera(a))setTimeout(function(){try{saveGrid(g);renderTiles(g);}catch(e){}},0);
+  return a;}
 /* v732: RUTÄNDRINGAR SKICKAS TILL HOMEY DIREKT, som knappar och avsnittsordning.
    Förut sparades de bara lokalt (localStorage) och nådde Homey först vid
    dygnsbackupen – eller aldrig, på en enhet som inte är huvudenhet. Under tiden
@@ -138,7 +160,7 @@ function fastaTillLayout(g,slot){
   if(g!=='flode')return;
   var arr=gridTiles(g),f=fastaRutor(arr),bas=arr.length,mal=slot-bas;
   if(mal<0||mal>=f.length)return;
-  if(bas+f.length>12){openTileEdit(g,Math.min(slot,arr.length-1));return;}
+  if(rutAntal(arr)+f.length>12){openTileEdit(g,Math.min(slot,arr.length-1));return;}
   f.forEach(function(t){arr.push({type:'computed',key:t.key,glow:false});});
   saveGrid(g);renderTiles(g);
   openTileEdit(g,bas+mal);}
@@ -669,14 +691,16 @@ function computeMetric(cfg){
         v:(temp!=null)?num(temp,1)+' <small>°C</small>':'–',
         meta:meta,det:'breveden',on:on,dim:dim};}
     case 'bvp':return bvpRuta();   /* v967: bergvärmepumpen (js/enheter.js) */
+    case 'musik':return musikRuta();   /* v972: förstärkaren och skivspelaren (js/enheter.js) */
     case 'poolheat':{const ph=cap(DEV.poolheat,'onoff'),on=(ph==='on'||ph===true);return {label:'Poolvärme',icon:'swimming-pool',v:on?'På':'Av',meta:on?'värmer poolen':'avstängd',det:'pool'};}
     case 'hem':{
-      /* BELYSNING (v692, nyckeln heter fortfarande 'hem'). Rutan gör det
-         Tänd/Släck-knappen gjorde: ett tryck tänder eller släcker, och rutan
-         visar hur många av moodets lampor som lyser. Auto, Skivspelare och
-         resten ligger kvar i popupen bakom knappen ⋯ i hörnet. */
+      /* BELYSNING (v692, nyckeln heter fortfarande 'hem'). Rutan visar hur
+         många av moodets lampor som lyser. Sedan v972 öppnar ett tryck
+         belysningspopupen (hemPopup) med Tänd/Släck allt och lamporna rum för
+         rum; förut tände eller släckte trycket direkt och ⋯ i hörnet öppnade
+         Auto och Skivspelare. */
       var li=ljusKnapp(),lb=(li>=0)?CONFIG.BUTTONS[li]:null;
-      if(!lb)return {label:'Hem',icon:'house',v:'–',meta:'ingen ljusknapp',det:'hem',mer:true};
+      if(!lb)return {label:'Belysning',icon:'lightbulb',v:'–',meta:'ingen ljusknapp',det:'hem'};
       /* Lamporna räknas bara för ett mood — då är det samma lampor som avgör
          knappens läge, så "Tänt" och "x av y tända" kan inte säga emot varandra. */
       var pa=btnState(lb),ids=[];try{if(lb.type==='moodtoggle')ids=moodLightIds(lb)||[];}catch(e){}
@@ -684,12 +708,13 @@ function computeMetric(cfg){
       var meta;
       var vt=(_ljusVanta&&Date.now()-_ljusVanta.t<12000)?_ljusVanta:null;
       if(vt&&vt.pa===pa)vt=null;            /* läget har redan slagit om */
-      if(armed.i===li&&Date.now()-armed.t<4000)meta='tryck igen för att '+(pa?'släcka':'tända');
-      else if(vt)meta=vt.pa?'tänder…':'släcker…';
+      if(vt)meta=vt.pa?'tänder…':'släcker…';
       else if(ids.length)meta=tanda?(tanda+' av '+ids.length+' lampor tända'):'allt släckt';
       else meta=pa?'tänt':'släckt';
+      /* v972: ett tryck öppnar belysningspopupen (Markus). ⋯-menyn med Auto och
+         Skivspelare är borta – skivspelaren ligger i Musik, Auto i popupen. */
       return {label:'Belysning',icon:'lightbulb',icc:pa?'var(--gold)':'var(--faint)',v:pa?'Tänt':'Släckt',
-        meta:meta,det:'hem',on:pa,mer:true,tryck:'ljus'};}
+        meta:meta,det:'hem',on:pa};}
     case 'poolrum':{
       /* v740: värdet är POOLVATTNET. Underraden som Pooltemp-rutan: trenden och
          "värms" – utom när rummet varnar, då står varningen där. */

@@ -59,6 +59,14 @@ const ICONS={
 'speaker-high':'<path d="M80,88v80H32a8,8,0,0,1-8-8V96a8,8,0,0,1,8-8Z" opacity="0.2"/><path d="M155.51,24.81a8,8,0,0,0-8.42.88L77.25,80H32A16,16,0,0,0,16,96v64a16,16,0,0,0,16,16H77.25l69.84,54.31A8,8,0,0,0,160,224V32A8,8,0,0,0,155.51,24.81ZM32,96H72v64H32ZM144,207.64,88,164.09V91.91l56-43.55Zm54-106.08a40,40,0,0,1,0,52.88,8,8,0,0,1-12-10.58,24,24,0,0,0,0-31.72,8,8,0,0,1,12-10.58ZM248,128a79.9,79.9,0,0,1-20.37,53.34,8,8,0,0,1-11.92-10.67,64,64,0,0,0,0-85.33,8,8,0,1,1,11.92-10.67A79.83,79.83,0,0,1,248,128Z"/>',
 'speaker-none':'<path d="M80,88v80H32a8,8,0,0,1-8-8V96a8,8,0,0,1,8-8Z" opacity="0.2"/><path d="M155.51,24.81a8,8,0,0,0-8.42.88L77.25,80H32A16,16,0,0,0,16,96v64a16,16,0,0,0,16,16H77.25l69.84,54.31A8,8,0,0,0,160,224V32A8,8,0,0,0,155.51,24.81ZM32,96H72v64H32ZM144,207.64,88,164.07V91.94l56-43.58Z"/>',
 'music-note':'<path d="M128,184a40,40,0,1,1-40-40A40,40,0,0,1,128,184Z" opacity="0.2"/><path d="M210.3,56.34l-80-24A8,8,0,0,0,120,40V148.26A48,48,0,1,0,136,184V98.75l69.7,20.91A8,8,0,0,0,216,112V64A8,8,0,0,0,210.3,56.34ZM88,216a32,32,0,1,1,32-32A32,32,0,0,1,88,216ZM200,101.25l-64-19.2V50.75L200,70Z"/>',
+/* v972: Musik-rutan och dess popup (Phosphor duotone). */
+'music-notes':'<path d="M208,164a28,28,0,1,1-28-28A28,28,0,0,1,208,164ZM52,168a28,28,0,1,0,28,28A28,28,0,0,0,52,168Z" opacity="0.2"/><path d="M212.92,17.69a8,8,0,0,0-6.86-1.45l-128,32A8,8,0,0,0,72,56V166.08A36,36,0,1,0,88,196V110.25l112-28v51.83A36,36,0,1,0,216,164V24A8,8,0,0,0,212.92,17.69ZM52,216a20,20,0,1,1,20-20A20,20,0,0,1,52,216ZM88,93.75V62.25l112-28v31.5ZM180,184a20,20,0,1,1,20-20A20,20,0,0,1,180,184Z"/>',
+'screencast':'<path d="M224,56V200a8,8,0,0,1-8,8H48a16,16,0,0,0-16-16V56a8,8,0,0,1,8-8H216A8,8,0,0,1,224,56Z" opacity="0.2"/><path d="M232,56V200a16,16,0,0,1-16,16H144a8,8,0,0,1,0-16h72V56H40V96a8,8,0,0,1-16,0V56A16,16,0,0,1,40,40H216A16,16,0,0,1,232,56ZM32,184a8,8,0,0,0,0,16,8,8,0,0,1,8,8,8,8,0,0,0,16,0A24,24,0,0,0,32,184Zm0-32a8,8,0,0,0,0,16,40,40,0,0,1,40,40,8,8,0,0,0,16,0A56.06,56.06,0,0,0,32,152Zm0-32a8,8,0,0,0,0,16,72.08,72.08,0,0,1,72,72,8,8,0,0,0,16,0A88.1,88.1,0,0,0,32,120Z"/>',
+'vinyl-record':'<path d="M128,32a96,96,0,1,0,96,96A96,96,0,0,0,128,32Zm0,120a24,24,0,1,1,24-24A24,24,0,0,1,128,152Z" opacity="0.2"/><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm0-144a56.06,56.06,0,0,0-56,56,8,8,0,0,1-16,0,72.08,72.08,0,0,1,72-72,8,8,0,0,1,0,16Zm72,56a72.08,72.08,0,0,1-72,72,8,8,0,0,1,0-16,56.06,56.06,0,0,0,56-56,8,8,0,0,1,16,0Zm-40,0a32,32,0,1,0-32,32A32,32,0,0,0,160,128Zm-48,0a16,16,0,1,1,16,16A16,16,0,0,1,112,128Z"/>',
+'radio':'<path d="M216,72H32V192a8,8,0,0,0,8,8H216a8,8,0,0,0,8-8V80A8,8,0,0,0,216,72Zm-56,96a32,32,0,1,1,32-32A32,32,0,0,1,160,168Z" opacity="0.2"/><path d="M104,168a8,8,0,0,1-8,8H64a8,8,0,0,1,0-16H96A8,8,0,0,1,104,168Zm-8-40H64a8,8,0,0,0,0,16H96a8,8,0,0,0,0-16Zm0-32H64a8,8,0,0,0,0,16H96a8,8,0,0,0,0-16ZM232,80V192a16,16,0,0,1-16,16H40a16,16,0,0,1-16-16V72a8,8,0,0,1,5.7-7.66l160-48a8,8,0,0,1,4.6,15.33L86.51,64H216A16,16,0,0,1,232,80ZM216,192V80H40V192H216Zm-16-56a40,40,0,1,1-40-40A40,40,0,0,1,200,136Zm-16,0a24,24,0,1,0-24,24A24,24,0,0,0,184,136Z"/>',
+'disc':'<path d="M224,128a96,96,0,1,1-28.12-67.88l-45.25,45.25h0A32,32,0,1,0,160,128Z" opacity="0.2"/><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm39.2,96a39.77,39.77,0,0,0-5.84-14l34.23-34.24a87.54,87.54,0,0,1,20,48.28ZM152,128a24,24,0,1,1-24-24A24,24,0,0,1,152,128Zm-24,88A88,88,0,1,1,184.28,60.4L150,94.64A40,40,0,1,0,167.2,136h48.43A88.11,88.11,0,0,1,128,216Z"/>',
+'speaker-low':'<path d="M80,88v80H32a8,8,0,0,1-8-8V96a8,8,0,0,1,8-8Z" opacity="0.2"/><path d="M155.51,24.81a8,8,0,0,0-8.42.88L77.25,80H32A16,16,0,0,0,16,96v64a16,16,0,0,0,16,16H77.25l69.84,54.31A8,8,0,0,0,160,224V32A8,8,0,0,0,155.51,24.81ZM32,96H72v64H32ZM144,207.64,88,164.09V91.91l56-43.55ZM208,128a39.93,39.93,0,0,1-10,26.46,8,8,0,0,1-12-10.58,24,24,0,0,0,0-31.72,8,8,0,1,1,12-10.58A40,40,0,0,1,208,128Z"/>',
+'speaker-x':'<path d="M80,88v80H32a8,8,0,0,1-8-8V96a8,8,0,0,1,8-8Z" opacity="0.2"/><path d="M155.51,24.81a8,8,0,0,0-8.42.88L77.25,80H32A16,16,0,0,0,16,96v64a16,16,0,0,0,16,16H77.25l69.84,54.31A8,8,0,0,0,160,224V32A8,8,0,0,0,155.51,24.81ZM32,96H72v64H32ZM144,207.64,88,164.07V91.94l56-43.58Zm101.66-61.3a8,8,0,0,1-11.32,11.32L216,139.31l-18.34,18.35a8,8,0,0,1-11.32-11.32L204.69,128l-18.35-18.34a8,8,0,0,1,11.32-11.32L216,116.69l18.34-18.35a8,8,0,0,1,11.32,11.32L227.31,128Z"/>',
 'game-controller':'<path d="M216.86,207.57a28,28,0,0,1-24.66-7.77L150.09,152H172a51.94,51.94,0,0,0,51.2-61h0l16.36,84.17A28,28,0,0,1,216.86,207.57Z" opacity="0.2"/><path d="M176,112H152a8,8,0,0,1,0-16h24a8,8,0,0,1,0,16ZM104,96H96V88a8,8,0,0,0-16,0v8H72a8,8,0,0,0,0,16h8v8a8,8,0,0,0,16,0v-8h8a8,8,0,0,0,0-16ZM241.48,200.65a36,36,0,0,1-54.94,4.81c-.12-.12-.24-.24-.35-.37L146.48,160h-37L69.81,205.09l-.35.37A36.08,36.08,0,0,1,44,216,36,36,0,0,1,8.56,173.75a.68.68,0,0,1,0-.14L24.93,89.52A59.88,59.88,0,0,1,83.89,40H172a60.08,60.08,0,0,1,59,49.25c0,.06,0,.12,0,.18l16.37,84.17a.68.68,0,0,1,0,.14A35.74,35.74,0,0,1,241.48,200.65ZM172,144a44,44,0,0,0,0-88H83.89A43.9,43.9,0,0,0,40.68,92.37l0,.13L24.3,176.59A20,20,0,0,0,58,194.3l41.92-47.59a8,8,0,0,1,6-2.71Zm59.7,32.59-8.74-45A60,60,0,0,1,172,160h-4.2L198,194.31a20.09,20.09,0,0,0,17.46,5.39,20,20,0,0,0,16.23-23.11Z"/>',
 'desktop':'<path d="M224,64v88H32V64A16,16,0,0,1,48,48H208A16,16,0,0,1,224,64Z" opacity="0.2"/><path d="M208,40H48A24,24,0,0,0,24,64V176a24,24,0,0,0,24,24h72v16H96a8,8,0,0,0,0,16h64a8,8,0,0,0,0-16H136V200h72a24,24,0,0,0,24-24V64A24,24,0,0,0,208,40ZM48,56H208a8,8,0,0,1,8,8v80H40V64A8,8,0,0,1,48,56ZM208,184H48a8,8,0,0,1-8-8V160H216v16A8,8,0,0,1,208,184Z"/>',
 'laptop':'<path d="M216,72V176H40V72A16,16,0,0,1,56,56H200A16,16,0,0,1,216,72Z" opacity="0.2"/><path d="M232,168h-8V72a24,24,0,0,0-24-24H56A24,24,0,0,0,32,72v96H24a8,8,0,0,0-8,8v16a24,24,0,0,0,24,24H216a24,24,0,0,0,24-24V176A8,8,0,0,0,232,168ZM48,72a8,8,0,0,1,8-8H200a8,8,0,0,1,8,8v96H48ZM224,192a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8v-8H224ZM152,88a8,8,0,0,1-8,8H112a8,8,0,0,1,0-16h32A8,8,0,0,1,152,88Z"/>',
@@ -1879,6 +1887,10 @@ const GRIDS={
     {type:'computed',key:'pressure',glow:false,trend:true}]}
 };
 const TILESTATE={};
+/* v972: den fjärde raden (rad4Migrera i js/rutor.js). Musik först; Bilar och
+   Kostnad idag är förslag som går att byta genom att hålla inne på rutan. */
+const RAD4_KEY='rad4_v1';
+const RAD4_RUTOR=['musik','cars','cost'];
 /* Kopt mot salt som en tvafargad stapel - brickan SJALV ar stapeln. Storst varde
    fyller mest. Tryck cyklar perioden, langtryck redigerar som vanligt.
    krcmp = 1x1, krcmp2 = 1x2 (hela raden). */
@@ -1922,6 +1934,7 @@ const CAT=[
   {type:'computed',key:'tv',g:'Hus'},
   {type:'computed',key:'uterum',g:'Hus'},{type:'computed',key:'snickarboa',g:'Hus'},{type:'computed',key:'poolrum',g:'Hus'},{type:'computed',key:'vardagsrum',g:'Hus'},{type:'computed',key:'kok',g:'Hus'},
   {type:'computed',key:'bvp',g:'Hus'},   /* v967: bergvärmepumpen */
+  {type:'computed',key:'musik',g:'Hus'},   /* v972: förstärkaren och skivspelaren */
   {type:'computed',key:'gridnow',g:'Nät'},
   {type:'sensor',g:'Hus',device:DEV.pooltemp,cap:'measure_temperature',label:'Pooltemp',icon:'swimming-pool',unit:'°C',dec:1},
   {type:'sensor',g:'Väder',device:DEV.outdoor,cap:'measure_temperature',label:'Utetemp',icon:'thermometer-simple',unit:'°C',dec:1},
@@ -2210,6 +2223,25 @@ const MOODS_FALLBACK=[{id:'5fc13540-469e-4c91-9435-28062bfec4ba',name:'PÅ'},{id
 let _moods=null;
 
 /* ---------- [enheter.js] ---------- */
+
+/* v972: MUSIK. Förstärkaren är en IR-enhet i Homey (virtuell IR-drivrutin):
+   onoff slår på och av, knapparna skickar en IR-signal per skrivning. Homey
+   kan inte läsa av volymen eller vilken källa som är vald, så källan här är
+   den som senast valdes från dashboarden (MUSIK_KALLA_KEY, per enhet).
+   När onoff blir sant ansluter minidatorn Nest Hub över Bluetooth
+   (tjänsten bt-forstarkare lyssnar på Homeys MQTT), så Chromecast-knappen
+   räcker för att ljudet från Huben ska gå till förstärkaren.
+   V.AUX: IR-enheten har ingen knapp som heter så – Input Line antas vara den
+   ingång minidatorns ljud sitter i. Byt fjärde fältet om det visar sig fel. */
+const MUSIK_AMP='4e423093-a69d-4bb3-8b01-f5fc1a1f2c4a';
+const MUSIK_SKIV='142c0c59-1942-49ca-afdf-46b8dc819638';
+const MUSIK_KALLOR=[['vaux','V.AUX','screencast','button.input_line'],
+  ['cd','CD','disc','button.input_cd'],['tuner','Radio','radio','button.input_tuner']];
+const MUSIK_KALLA_KEY='musikKalla_v1';
+/* Väntan efter påslag innan källan väljs: förstärkaren tar inte emot IR
+   medan den startar. */
+const MUSIK_UPPSTART_MS=3000;
+var _musikVanta=null,_musikFel=null,_musikUpptagen=false,_musikVolT=null,_musikVolN=0;
 
 /* SNABBVALEN.
    Alla fyra ställer enheten direkt — vilket den kan och inte kan syns i
@@ -2749,7 +2781,7 @@ var _beType='dev',_beIcon=null,_beLabel=null,_beDev=null,_beAct=null,_beFlow=nul
 var _beIdx=null;
 
 /* ===== konfiguration (kugghjulet uppe till höger, sedan v675) ===== */
-const APP_VERSION='v971';
+const APP_VERSION='v972';
 const CFG_DEF={paNu:true,wxRubrik:true,wxRubrikPl:false,theme:'auto',scenario:0,glowmul:0.2,glowsharp:0.25,sharpV:2,night:0,nclock:'on',nclockOffset:0,krcOp:0.42,battkwh:24,showspot:true,sync:true,autoreload:true,
   priceGreen:0.20,priceRed:0.80,priceMoms:0,prisPaslag:0,shareLayout:true,
   /* Nollvärdena är de inställningar som visat sig fungera på plattan, inte
@@ -2876,6 +2908,7 @@ const DEMO={
 "129363f4-c7df-4128-b4a7-670c09a99075":{name:"V\u00e4rmefl\u00e4kt",class:"socket",zone:"5a349f9e-a371-44ec-bb9a-fbb8c555f9a3",capabilitiesObj:{"onoff":{value:false},"measure_power":{value:0},"meter_power":{value:11.43}}},
 "12dec91a-c4d4-4f61-9e70-883814b26491":{name:"k\u00f6k 1",class:"light",zone:"2ab5a003-0120-4c01-80f2-a237dcf4ba14",capabilitiesObj:{"onoff":{value:false},"dim":{value:1}}},
 "142c0c59-1942-49ca-afdf-46b8dc819638":{name:"Skivspelare",class:"socket",zone:"9eb2975d-49ea-4033-8db0-105a3e982117",capabilitiesObj:{"onoff":{value:false}}},
+"4e423093-a69d-4bb3-8b01-f5fc1a1f2c4a":{name:"F\u00f6rst\u00e4rkare",class:"other",zone:"9eb2975d-49ea-4033-8db0-105a3e982117",capabilitiesObj:{"onoff":{value:true},"volume_up":{value:null},"volume_down":{value:null},"button.mute_toggle":{value:null},"button.input_line":{value:null},"button.input_cd":{value:null},"button.input_tuner":{value:null}}},   /* v972: förstärkaren (IR) i demon */
 "14ad1c71-f502-4b97-a712-e32948e62926":{name:"V\u00e4rme",class:"socket",zone:"3f7e329d-97d7-4be5-83e3-94cc439b2f78",capabilitiesObj:{"onoff":{value:false}}},
 "15fdcee6-0d9d-479c-8692-db892747899a":{name:"Ambilight",class:"light",zone:"9eb2975d-49ea-4033-8db0-105a3e982117",capabilitiesObj:{"onoff":{value:false},"dim":{value:1}}},
 "193d9b83-d332-483d-9142-e3ad24e8a269":{name:"Vindm\u00e4tareNet",class:"sensor",zone:"a72f1f69-29a1-4ea7-9bc2-0ba940dc5274",capabilitiesObj:{"measure_wind_angle":{value:1},"measure_wind_strength":{value:7},"measure_gust_strength":{value:20},"measure_battery":{value:67}}},
