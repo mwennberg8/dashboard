@@ -61,8 +61,16 @@ function krNotisUppdatera(){
      Live-texten och lät notisantalet ligga kvar ovanpå. Låt knappen vara. */
   try{if(document.body.classList.contains('histmod'))return;}catch(e){}
   var o=krOlasta();
+  /* v968: röd prick när något står under Just nu. Det är ett läge och inte
+     något oläst, så den syns även på väggplattan och går över av sig själv. */
+  var akt=[];try{akt=notAktLista();}catch(e){}
+  var nLarm=akt.filter(function(x){return x.niva==='larm';}).length;
   var alla=document.querySelectorAll('.en-notis');
-  Array.prototype.forEach.call(alla,function(b){krNotisEn(b,o);});}
+  Array.prototype.forEach.call(alla,function(b){krNotisEn(b,o);
+    var pa=!!akt.length&&!_notOppen&&!(typeof _timeActive!=='undefined'&&_timeActive);
+    b.classList.toggle('akut',pa);
+    if(pa)b.title=(akt.length===1?akt[0].rubrik:(akt.length+' saker att se över'+(nLarm?' – '+nLarm+' larm':'')))
+      +(o.length?(' · '+o.length+' oläst'+(o.length>1?'a':'')):'');});}
 function krNotisEn(b,o){
   if(!b)return;
   /* HISTORIKLÄGET äger knappen. Här är den en LIVE-knapp med blixt och text —
@@ -811,6 +819,129 @@ function notLista(){
 /* Kvar som namn; räkningen ligger i krOlasta så det bara finns en väg. */
 function notOlasta(){return krOlasta();}
 
+/* ===== JUST NU (v968) =====
+   Det som är fel i huset JUST NU, överst i notisvyn: rummens varningar
+   (temperatur, luft, fukt, sensorbatteri), batteriets och bilarnas varningar
+   från På nu-raden, SMHI:s vädervarningar för Halland, säkringsvaktens och
+   automatikens varningar i tidslinjen det senaste halvdygnet, enheter som inte
+   svarar i Homey och enheter med lågt batteri. Ingenting här är "oläst" – en
+   rad försvinner av sig själv när felet är borta, och den kan inte sopas bort.
+   Allvarligast först: larm (röd), sedan varning (orange). */
+function notAktLista(){
+  if(typeof SOURCE!=='undefined'&&SOURCE==='demo-data')return notAktDemo();
+  var ut=[],ic=function(n){return (typeof ICONS!=='undefined'&&ICONS[n])?n:'warning';};
+  /* Rummen. Bara de som är värda att veta om: en varning nu, eller en natt
+     som gått under (eller över) rummets egna gränser. Temperaturvarningen får
+     nattens lägsta respektive högsta med klockslag under sig. */
+  try{Object.keys(ZK).forEach(function(k){
+    var Z=ZK[k],g=Z.gr,N=notNatt(k),varTemp=false;
+    zkVarningar(k).forEach(function(w){
+      var t=w.txt||'',kall=/kallt|frost/i.test(t),temp=kall||/varmt/i.test(t);
+      var n=/CO₂|luft/i.test(t)?'wind':/fukt/i.test(t)?'drop':/batteri/i.test(t)?'battery-low'
+        :kall?'thermometer-cold':'thermometer-hot';
+      var sub='';
+      if(temp&&N){varTemp=true;
+        sub=kall?('Lägst '+N.namn+' '+num(N.min,1)+' °C kl '+battKlAv(N.minT))
+                :('Högst '+N.namn+' '+num(N.max,1)+' °C kl '+battKlAv(N.maxT));}
+      ut.push({niva:w.niva,ic:ic(n),rubrik:Z.lab+': '+t,sub:sub,fn:"openDetail('"+k+"')"});});
+    /* Bra nu, men natten var kall eller varm. */
+    if(!varTemp&&N&&N.visa){
+      var nu=zkVarden(k).t,nuTxt=(nu!=null&&isFinite(nu))?(' · nu '+num(nu,1)+' °C'):'';
+      if(g.tLagVarn!=null&&N.min<=g.tLagVarn)
+        ut.push({niva:N.min<=g.tLagLarm?'varn':'info',ic:ic('thermometer-cold'),
+          rubrik:Z.lab+' var nere i '+num(N.min,1)+' °C '+N.namn,sub:'kl '+battKlAv(N.minT)+nuTxt,fn:"openDetail('"+k+"')"});
+      else if(g.tHogVarn!=null&&N.max>=g.tHogVarn)
+        ut.push({niva:N.max>=g.tHogLarm?'varn':'info',ic:ic('thermometer-hot'),
+          rubrik:Z.lab+' var uppe i '+num(N.max,1)+' °C '+N.namn,sub:'kl '+battKlAv(N.maxT)+nuTxt,fn:"openDetail('"+k+"')"});}
+  });}catch(e){}
+  /* Batteriet och bilarna – samma varningar som På nu-raden visar. */
+  try{paNuLista().forEach(function(x){
+    if(x.varn)ut.push({niva:'varn',ic:x.pop==='cars'?ic('car-profile'):ic('battery-warning'),rubrik:x.txt,fn:"openDetail('"+x.pop+"')"});});}catch(e){}
+  /* SMHI. Meddelanden (inte varningar) och nivå 0 hoppas över. */
+  try{(FEED.warnings||[]).forEach(function(w){
+    if(w.isMsg||!(w.sev>=1))return;
+    ut.push({niva:w.sev>=2?'larm':'varn',ic:ic('warning'),
+      rubrik:'SMHI: '+w.text+(w.level?' ('+w.level+' varning)':''),sub:w.desc||w.area||'',fn:'openVader()'});});}catch(e){}
+  /* Automatikens varningar (säkringsvakten m.fl.) de senaste tolv timmarna. */
+  try{var D=tlData(),gr=Date.now()-12*3600000;
+    ((D&&D.h)||[]).filter(function(x){return x[2]==='varn'&&x[0]>=gr;})
+      .sort(function(a,b){return b[0]-a[0];}).slice(0,3).forEach(function(x){
+        ut.push({niva:'varn',ic:ic('lightning'),rubrik:String(x[3]||'').replace(/^(\S+):\s*/,'$1: '),
+          sub:'kl '+battKlAv(x[0])+' · se tidslinjen',fn:'tlOppna()'});});}catch(e){}
+  /* Enheter som inte svarar och enheter med lågt batteri – en rad per slag,
+     med namnen under. Bilarna har egen rad ovan, och energibatterierna
+     (husbatteriet, bilar, solceller) har ett "batteri" som inte är ett
+     sensorbatteri. Rummens givare står redan under sitt rum. */
+  try{
+    var undan={},zkS={};
+    [DEV.car,DEV.car2,DEV.battery,BATT_HB,BATT_MB].forEach(function(id){if(id)undan[id]=1;});
+    Object.keys(ZK).forEach(function(k){try{var s=ZK[k].sensor();if(s)zkS[s]=1;}catch(e){}});
+    var dod=[],lag=[];
+    Object.keys(DATA||{}).forEach(function(id){
+      var d=DATA[id];if(!d||undan[id])return;
+      var kl=String(d.class||'');
+      if(d.available===false){dod.push(rNamn(d)||d.name||id);return;}
+      if(zkS[id]||/^(battery|car|solarpanel|evcharger|inverter)$/.test(kl))return;
+      var b=capOf(d,'measure_battery'),al=capOf(d,'alarm_battery');
+      if((b!=null&&isFinite(b)&&b<=ZK_BATT)||al===true)lag.push((rNamn(d)||d.name||id)+(b!=null&&isFinite(b)?' '+Math.round(b)+' %':''));});
+    if(dod.length)ut.push({niva:'varn',ic:ic('plugs'),
+      rubrik:dod.length===1?(dod[0]+' svarar inte'):(dod.length+' enheter svarar inte'),
+      sub:dod.length>1?dod.join(', '):'Otillgänglig i Homey'});
+    if(lag.length)ut.push({niva:'varn',ic:ic('battery-low'),
+      rubrik:lag.length===1?('Lågt batteri: '+lag[0]):(lag.length+' enheter har lågt batteri'),
+      sub:lag.length>1?lag.join(', '):'Byt snart'});
+  }catch(e){}
+  var rang={larm:0,varn:1,info:2};
+  ut.sort(function(a,b){return (rang[a.niva]||0)-(rang[b.niva]||0);});
+  return ut;}
+/* NATTEN i ett rum: lägsta och högsta temperaturen mellan 21:00 och 08:00, ur
+   samma dygnsserie som rummets graf (HIST, 24 timmar). Efter 21:00 gäller
+   kvällen som pågår ("i kväll"), annars den senaste natten ("i natt"), som
+   visas fram till 18:00 dagen efter. Färre än tre punkter räknas inte. */
+function notNatt(k){
+  var Z=ZK[k],a=(Z&&Z.ser&&typeof Z.ser.t==='string')?(HIST[Z.ser.t]||[]):[];
+  if(!a.length)return null;
+  var nu=new Date(),st=new Date(nu);st.setHours(21,0,0,0);
+  if(nu.getHours()<21)st.setDate(st.getDate()-1);
+  var t0=st.getTime(),t1=Math.min(Date.now(),t0+11*3600000),n=0,R={min:Infinity,max:-Infinity};
+  a.forEach(function(p){if(!p||p.t<t0||p.t>t1||p.v==null||!isFinite(p.v))return;n++;
+    if(p.v<R.min){R.min=p.v;R.minT=p.t;}if(p.v>R.max){R.max=p.v;R.maxT=p.t;}});
+  if(n<3)return null;
+  R.namn=nu.getHours()>=21?'i kväll':'i natt';
+  R.visa=Date.now()-t0<21*3600000;
+  return R;}
+/* Demoläget har inga fel – visa hur det ser ut när det finns några. */
+function notAktDemo(){
+  return [
+    {niva:'larm',ic:'thermometer-cold',rubrik:'Snickarboa: Frostrisk – −0,4 °C',sub:'Lägst i natt −1,2 °C kl 05:40',fn:"openDetail('snickarboa')"},
+    {niva:'varn',ic:'warning',rubrik:'SMHI: Kuling (gul varning)',sub:'Hallands län',fn:'openVader()'},
+    {niva:'varn',ic:'lightning',rubrik:'Säkringsvakten: strömmen sänkt till 10 A',sub:'kl 03:12 · se tidslinjen',fn:'tlOppna()'},
+    {niva:'varn',ic:'battery-low',rubrik:'2 enheter har lågt batteri',sub:'Ytterdörr 9 %, Fönster sovrum 12 %'},
+    {niva:'info',ic:'thermometer-cold',rubrik:'Uterum var nere i 4,1 °C i natt',sub:'kl 06:10 · nu 7,8 °C',fn:"openDetail('uterum')"}];}
+function notAktHTML(L){
+  if(!L||!L.length)return '';
+  var h='<div class="not-akt-h">Just nu</div><div class="not-l not-akt">';
+  L.forEach(function(x){
+    h+='<div class="not-a '+(x.niva==='larm'?'larm':x.niva==='info'?'info':'varn')+'">'
+      +'<div class="not-in"'+(x.fn?(' onclick="'+esc(x.fn)+'"'):' style="cursor:default"')+'>'
+      +'<span class="not-ic">'+icon(x.ic||'warning')+'</span>'
+      +'<span class="not-tx"><span class="not-h">'+esc(x.rubrik)+'</span>'
+      +(x.sub?('<span class="not-s"><span class="not-s-t">'+esc(x.sub)+'</span></span>'):'')+'</span>'
+      +'<span class="not-p">'+(x.fn?'›':'')+'</span></div></div>';});
+  return h+'</div>';}
+/* Ett fingeravtryck, så att minutkollen bara ritar om när något ändrats. */
+function notAktNyckel(L){return (L||[]).map(function(x){return x.niva+'|'+x.rubrik+'|'+(x.sub||'');}).join('§');}
+/* Minutkollen: klockans röda prick och, om notisvyn står öppen på listan,
+   avsnittet Just nu. */
+function notAktKoll(){
+  try{krNotisUppdatera();}catch(e){}
+  try{
+    var v=document.getElementById('view-notiser');
+    if(!v||v.classList.contains('hidden')||_notOppen||_tlOppen)return;
+    var k=notAktNyckel(notAktLista());
+    if(k!==_notAktSenast)renderNotiser();
+  }catch(e){}}
+
 function notMarkAlla(){
   notLista().forEach(function(x){kronLastSatt(x.period);});
   try{krNotisUppdatera();}catch(e){}
@@ -931,8 +1062,12 @@ function notListaHTML(){
   if(!notVisaNy())l=l.map(function(x){var y={};for(var k in x)y[k]=x[k];y.ny=false;return y;});
   var h='<section class="panel">'+tlKnapp()+cmpHeadHtml('Notiser',
     l.length?(l.length+' st'):null,
-    '<p style="margin:0 0 8px">Här samlas det som skrivits om huset. Just nu bara '
-    +'månads- och årssammanfattningar; fler slag kan tillkomma.</p>'
+    '<p style="margin:0 0 8px"><b>Just nu</b> överst är det som är fel i huset nu: rummens '
+    +'varningar, batteriet och bilarna, SMHI:s varningar för Halland, säkringsvakten det senaste '
+    +'halvdygnet, enheter som inte svarar och låga batterier. En rad försvinner när felet är borta. '
+    +'En röd prick på klockan betyder att något står där.</p>'
+    +'<p style="margin:0 0 8px">Under det samlas det som skrivits om huset: dagsnotiser och '
+    +'månads- och årssammanfattningar.</p>'
     +'<p style="margin:0 0 8px"><b>Läst och bortsopat gäller den här enheten.</b> Att du '
     +'läst på plattan säger ingenting om vad du sett i telefonen, och en notis du '
     +'sopat undan här finns kvar där.</p>'
@@ -971,6 +1106,11 @@ function notListaHTML(){
         +'</div>';
     }
   }
+
+  /* v968: det som är fel just nu, före sammanfattningarna. */
+  var akt=notAktLista();_notAktSenast=notAktNyckel(akt);
+  h+=notAktHTML(akt);
+  if(akt.length&&l.length)h+='<div class="not-akt-h">Sammanfattningar</div>';
 
   if(!l.length){
     h+='<div class="ins-empty">Inga notiser. Sammanfattningen skrivs sista dagen i månaden.</div>';
