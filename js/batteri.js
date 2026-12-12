@@ -226,13 +226,15 @@ function knappTill(b){
   if(b.type==='breveden'||/breveden/i.test(l))return 'breveden';
   if(b.type==='battladd')return 'batt';
   if(/pool/i.test(l))return 'pool';
+  /* v972: skivspelaren och förstärkaren styrs i Musik-popupen. */
+  if((typeof MUSIK_SKIV!=='undefined'&&(b.device===MUSIK_SKIV||b.device===MUSIK_AMP))||/skivspel|förstärk/i.test(l))return 'musik';
   return 'hem';
 }
-function popKnappar(dest){
+function popKnappar(dest,utom){
   var c=$('controls');if(!c||!c.querySelectorAll)return '';
   var ut=[];
   Array.prototype.forEach.call(c.querySelectorAll('.ctl[data-bi]'),function(b){
-    var i=+b.getAttribute('data-bi');if(knappTill(CONFIG.BUTTONS[i])===dest)ut.push(b.outerHTML);});
+    var i=+b.getAttribute('data-bi');if(i!==utom&&knappTill(CONFIG.BUTTONS[i])===dest)ut.push(b.outerHTML);});
   if(dest==='batt'){try{ut.push(battSparaKnapp());}catch(e){}try{ut.push(battAutoKnapp());}catch(e){}}   /* v708, v921 */
   if(!ut.length)return '';
   /* Högst fyra per rad. */
@@ -245,12 +247,55 @@ function popKnappar(dest){
    popupen saknar knappar – annars finns ingen knapp att hålla in.
    En knapp hamnar här så länge den inte hör till en annan ruta (disk, pool,
    Breveden, batteriet) – se knappTill. */
+/* v972: BELYSNINGSPOPUPEN (Markus: ⋯-menyn bort, rutan öppnar en popup där
+   man tänder och släcker). Överst läget och hur många lampor som lyser, sedan
+   Tänd/Släck allt (ljusknappens mood, samma som rutans tryck gjorde förut),
+   lamporna rum för rum som kort (samma som i rumspopuperna: vippan slår av och
+   på, tryck på en dimbar lampa visar reglaget) och sist övriga knappar som
+   hör till Hem, t.ex. Auto. Skivspelaren ligger i Musik. */
+function hemLampor(){
+  var ut=[];
+  try{Object.keys(ZONES||{}).forEach(function(k){
+    var z0=ZONES[k];if(!z0)return;var z={id:z0.id||k,name:z0.name||''};
+    var l=rLjusIZon(z.id).filter(function(d){return !zkDold(d.id);});
+    if(l.length)ut.push({z:z,l:l});});}catch(e){}
+  return ut.sort(function(a,b){return rumRang(a.z)-rumRang(b.z)||a.z.name.localeCompare(b.z.name,'sv');});}
 function hemPopup(){
-  var k=popKnappar('hem');
-  if(k)return k;
-  return '<div class="viz-empty">Inga knappar ännu.</div>'
-    +'<div class="hem-ny"><button type="button" class="te-alt" onclick="beAdd()">＋ Lägg till knapp</button></div>';
+  var h=popStil('gold');
+  var li=ljusKnapp(),lb=(li>=0)?CONFIG.BUTTONS[li]:null;
+  var rum=hemLampor(),alla=[];rum.forEach(function(r){alla=alla.concat(r.l);});
+  var tand=function(d){return capOf(d,'onoff')===true;};
+  var n=alla.filter(tand).length;
+  var pa=lb?btnState(lb):n>0;
+  var vt=(_ljusVanta&&Date.now()-_ljusVanta.t<12000&&_ljusVanta.pa!==pa)?_ljusVanta:null;
+  var rumNamn=rum.filter(function(r){return r.l.some(tand);}).map(function(r){return r.z.name;});
+  h+=popHero({tal:pa?'Tänt':'Släckt',lab:alla.length?(n?n+' av '+alla.length+' lampor tända':'Alla lampor släckta'):'Inga lampor hittades',
+    sub:vt?(vt.pa?'Tänder…':'Släcker…'):esc(rumNamn.slice(0,3).join(', ')+(rumNamn.length>3?' och '+(rumNamn.length-3)+' till':'')),
+    mat:alla.length?n/alla.length*100:null});
+  if(lb)h+='<div class="mu-stora"><button class="mu-stor bred'+(pa?' pa':'')+'" onclick="hemLjusTryck()">'
+    +'<span class="mu-ic">'+icon(pa?'lightbulb-off':'lightbulb')+'</span><b>'+(pa?'Släck allt':'Tänd allt')+'</b>'
+    +'<small>'+(pa?'Släcker':'Tänder')+' lamporna i huset</small></button></div>';
+  rum.forEach(function(r){
+    var p=r.l.filter(tand).length;
+    h+='<div class="dsec zk-sec"><span>'+esc(r.z.name||'')+'</span><span class="zk-cnt">'+p+' av '+r.l.length+' tända</span>'
+      +(p?'<button class="zk-slack" onclick="hemSlackRum(\''+r.z.id+'\')">Släck</button>':'')+'</div>';
+    h+=zkKortRutnat(r.l);});
+  setTimeout(zkHallInit,0);
+  var k=popKnappar('hem',li);
+  if(k)h+=dSec('Knappar')+k;
+  else if(!lb)h+='<div class="hem-ny"><button type="button" class="te-alt" onclick="beAdd()">＋ Lägg till knapp</button></div>';
+  return h;
 }
+function hemLjusTryck(){
+  ljusTryck();rumPopupUppdatera();
+  setTimeout(rumPopupUppdatera,1600);setTimeout(rumPopupUppdatera,4200);}
+async function hemSlackRum(zid){
+  var l=rLjusIZon(zid).filter(function(d){return capOf(d,'onoff')===true;});
+  if(!l.length)return;
+  try{await Promise.all(l.map(function(d){return isDemo()?(rSpegla(d.id,'onoff',false),true):rSatt(d.id,'onoff',false);}));
+    rumToast(l.length===1?'Släckte '+rNamn(l[0]):'Släckte '+l.length+' lampor');
+    rumRita();rumPopupUppdatera();if(!isDemo())setTimeout(load,900);}
+  catch(e){rumToast('Kunde inte nå Homey');}}
 function regelSpara(R){try{localStorage.setItem(REGEL_LS,JSON.stringify({start:R.start||0,spara:R.spara||0,stopp:R.stopp||0,
   max:(R.max==null?null:R.max),bilBokad:R.bilBokad||0,bilStrom:R.bilStrom||0,at:Date.now()}));}catch(e){}}
 function regelLasLokal(){
@@ -957,7 +1002,7 @@ function openDetailKarna(which){
   _dlgWhich=which;
   const tcfg=_tapCfg;_tapCfg=null;
   {const _d=$('dlg');if(_d&&_d.classList)_d.classList.remove('nohead');}
-  const icn={sun:'sun',grid:'lightning',fas:'lightning',batt:'battery-high',self:'leaf',cost:'coins',pool:'swimming-pool',cars:'car-profile',tv:'television',air:'wind',sold:'lightning',boughtyear:'plug',weather:'cloud-sun',humidity:'drop-half-bottom',rain:'cloud-rain',pressure:'gauge',wind:'wind',forecast:'cloud-sun',dish:'fork-knife',battladd:'battery-charging',billadd:'battery-charging',battspara:'lock-simple',el:'lightning',seatemp:'waves',indoor:'house',uterum:'uterum',snickarboa:'hammer',poolrum:'swimming-pool',vardagsrum:'couch',temps:'house',breveden:'stuga',ac:'snowflake',kok:'fork-knife',bvp:'thermometer-hot'}[which]||'gauge';let title='',body='';
+  const icn={sun:'sun',grid:'lightning',fas:'lightning',batt:'battery-high',self:'leaf',cost:'coins',pool:'swimming-pool',cars:'car-profile',tv:'television',air:'wind',sold:'lightning',boughtyear:'plug',weather:'cloud-sun',humidity:'drop-half-bottom',rain:'cloud-rain',pressure:'gauge',wind:'wind',forecast:'cloud-sun',dish:'fork-knife',hem:'lightbulb',musik:'music-notes',battladd:'battery-charging',billadd:'battery-charging',battspara:'lock-simple',el:'lightning',seatemp:'waves',indoor:'house',uterum:'uterum',snickarboa:'hammer',poolrum:'swimming-pool',vardagsrum:'couch',temps:'house',breveden:'stuga',ac:'snowflake',kok:'fork-knife',bvp:'thermometer-hot'}[which]||'gauge';let title='',body='';
   if(which==='sun'){title='Solpaneler';const perf=solPerfPct(),theo=solTheoW();
     /* GÅRDAGENS FAKTISKA LIGGER I SJUDYGNSSERIEN, och den hämtades bara när
        historikrutan öppnades. Öppnade man Solpaneler → Igår direkt var
@@ -1082,10 +1127,17 @@ function openDetailKarna(which){
     /* v713: samma innehåll som den gamla TV-rutans fjärrkontroll. */
     _popupRebuild=gtvHTML;
     body=gtvHTML();
-  }else if(which==='hem'){title='Hem';
-    /* (v692) Belysningsrutans ⋯ öppnar den här: Auto, Skivspelare och Tänd. */
+  }else if(which==='hem'){title='Belysning';
+    /* v972: belysningsrutan öppnar den här: Tänd/Släck allt, lamporna rum för
+       rum och knapparna som hör till Hem (Auto). Ritas om med rummen
+       (rumPopupUppdatera ser _zk). */
+    _popupRebuild=hemPopup;hemPopup._zk=true;_zkVald=null;_zkMeny=null;
     _grafOmRita=function(){var b=$('dlg-body');if(b)b.innerHTML=hemPopup();};
     body=hemPopup();
+  }else if(which==='musik'){title='Musik';
+    /* v972: förstärkaren och skivspelaren (js/enheter.js). */
+    _popupRebuild=musikPopHTML;musikPopHTML._zk=true;_musikFel=null;
+    body=musikPopHTML();
   }else if(which==='dish'){title='Diskmaskin';const lg=diskLage(),kor=(lg==='kor'),pr=parsePct(cap(DEV.dish,'bshc_string.progress')),rem=parseRemain(cap(DEV.dish,'bshc_string.remaining_time'));
     const bar=(kor&&pr!=null)?('<div class="pbar"><i style="width:'+pr+'%"></i></div>'):'';
     body=dRow('Status',kor?'diskar':(lg==='redo'?'går inte':'avstängd'))+(pr!=null&&kor?dRow('Klart',pr+' %'):'')+(kor&&rem!=null&&rem>0?dRow('Tid kvar','~'+(rem>=60?Math.floor(rem/60)+' h '+(rem%60)+' min':rem+' min'))+dRow('Klar ca',finishTime(rem)):'')+bar

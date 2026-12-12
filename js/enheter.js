@@ -799,3 +799,141 @@ function bvpPopHTML(){
   if(st!=null)h+=dRow('Kompressorstarter',num(st,0));
   var upd=cap(DEV.bvp,'ivt_uppdaterad');if(upd)h+=dRow('Senast läst',esc(String(upd)));
   return h;}
+
+/* ===== v972: MUSIK – förstärkaren och skivspelaren =====
+   Konstanterna (enheterna, källorna) står under [enheter.js] i js/start.js. */
+function musikAmp(){return DATA[MUSIK_AMP]||null;}
+function musikAmpPa(){var d=musikAmp();return !!(d&&capOf(d,'onoff')===true);}
+function musikSkivPa(){var d=DATA[MUSIK_SKIV];return !!(d&&capOf(d,'onoff')===true);}
+function musikKallaDef(k){return MUSIK_KALLOR.filter(function(x){return x[0]===k;})[0]||null;}
+/* Senast vald källa {k, t}. Bara ett minne: förstärkaren säger inget själv. */
+function musikKalla(){
+  try{var o=JSON.parse(localStorage.getItem(MUSIK_KALLA_KEY)||'null');
+    if(o&&musikKallaDef(o.k))return o;}catch(e){}
+  return null;}
+function musikKallaSpara(k){try{localStorage.setItem(MUSIK_KALLA_KEY,JSON.stringify({k:k,t:Date.now()}));}catch(e){}}
+function musikKallaNamn(k){var x=musikKallaDef(k);return x?x[1]:'';}
+function musikVantar(){return (_musikVanta&&Date.now()-_musikVanta.t<15000)?_musikVanta.txt:null;}
+function musikSov(ms){return new Promise(function(r){setTimeout(r,ms);});}
+/* En skrivning till förstärkaren. I demon speglas bara värdet. */
+function musikSkriv(id,c,v){
+  if(isDemo()){rSpegla(id,c,v);return Promise.resolve(true);}
+  return homeyPut(id,c,v).then(function(){rSpegla(id,c,v);return true;});}
+/* Ritar om rutan och, om den står öppen, popupen. */
+function musikOm(){
+  try{renderTiles('flode');}catch(e){}
+  try{if(_dlgWhich==='musik'){var b=$('dlg-body');if(b)b.innerHTML=musikPopHTML();}}catch(e){}}
+function musikFel(e){_musikFel=(e&&e.message)||'Homey svarade inte';try{rumToast('Kunde inte nå Homey');}catch(_){}}
+
+/* Rutan: förstärkaren på eller av, under den källan eller skivspelaren. */
+function musikRuta(){
+  var d=musikAmp(),pa=musikAmpPa(),sk=musikSkivPa(),k=musikKalla(),vt=musikVantar();
+  if(!d&&!DATA[MUSIK_SKIV])return {label:'Musik',icon:'music-notes',icc:'var(--faint)',v:'–',sub:'ingen kontakt',meta:'ingen kontakt',det:'musik'};
+  var sub;
+  if(vt)sub=vt;
+  else if(pa)sub=(k?musikKallaNamn(k.k):'förstärkaren på')+(sk?' · skivspelaren':'');
+  else sub=sk?'skivspelaren på':'avstängd';
+  return {label:'Musik',icon:'music-notes',icc:(pa||sk)?'var(--violet)':'',
+    v:pa?'På':'Av',sub:esc(sub),meta:sub,det:'musik',on:pa};}
+
+function musikPopHTML(){
+  var h=popStil('violet');
+  var d=musikAmp(),pa=musikAmpPa(),sk=musikSkivPa(),k=musikKalla(),vt=musikVantar();
+  var kn=k?musikKallaNamn(k.k):null;
+  /* HUVUDVÄRDET: förstärkaren, och vad som spelar. */
+  var sub;
+  if(vt)sub=esc(vt);
+  else if(_musikFel)sub='<span class="zk-varn">Gick inte: '+esc(_musikFel)+'</span>';
+  else if(!d)sub='Förstärkaren finns inte i Homeys svar just nu.';
+  else if(pa)sub=kn?('Källa '+esc(kn)+' · vald '+esc(hhmm(new Date(k.t)))):'Källan okänd – välj nedan';
+  else sub='Avstängd';
+  /* Inga fält under: källan står här och skivspelaren på sin knapp. */
+  h+=popHero({tal:pa?'På':'Av',lab:'Förstärkaren',sub:sub});
+  /* DE TVÅ STORA: Chromecast och skivspelaren. */
+  var cc=pa&&k&&k.k==='vaux';
+  h+='<div class="mu-stora">'
+    +'<button class="mu-stor'+(cc?' pa':'')+'"'+(_musikUpptagen?' disabled':'')+' onclick="musikChromecast()">'
+      +'<span class="mu-ic">'+icon('screencast')+'</span><b>Chromecast</b>'
+      +'<small>'+(cc?'Spelar via V.AUX':'Slår på och väljer V.AUX')+'</small></button>'
+    +(DATA[MUSIK_SKIV]?'<button class="mu-stor'+(sk?' pa':'')+'" onclick="musikSkivspelare()">'
+      +'<span class="mu-ic">'+icon('vinyl-record')+'</span><b>Skivspelare</b>'
+      +'<small>'+(sk?'På · tryck för av':'Av · tryck för på')+'</small></button>':'')
+    +'</div>';
+  if(!d)return h;
+  /* FÖRSTÄRKAREN: på/av, volym och tysta. Håll in + eller − för fler steg. */
+  h+='<div class="dsec">Förstärkare'+infoBlock('musikamp',
+      'Förstärkaren styrs med IR från Homey. Varje tryck på + eller − är ett steg; håll in för att fortsätta. '
+      +'Homey kan inte läsa av volymen eller vilken källa som är vald – källan här är den som senast valdes från dashboarden. '
+      +'När förstärkaren slås på i Homey ansluter minidatorn Nest Hub över Bluetooth, och när den slås av kopplas Huben bort.')+'</div>';
+  h+='<div class="gtv-rad">'
+    +'<button class="gtv-k txt mu-pow'+(pa?' pa':'')+'" onclick="musikPa('+(pa?'false':'true')+')">'+icon('power')+'<span>'+(pa?'Stäng av':'Slå på')+'</span></button>'
+    +'</div>';
+  var vol=function(upp){return ' onpointerdown="musikVolStart('+upp+',event)" onpointerup="musikVolStopp()" onpointerleave="musikVolStopp()" onpointercancel="musikVolStopp()"'
+    +' onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();musikVol('+upp+');}" oncontextmenu="return false"';};
+  h+='<div class="gtv-rad">'
+    +'<button class="gtv-k" aria-label="Sänk volymen" title="Sänk volymen"'+vol(false)+'>'+icon('speaker-low')+'<span class="mu-pm">−</span></button>'
+    +'<button class="gtv-k" aria-label="Tysta" title="Tysta" onclick="musikMute()">'+icon('speaker-x')+'</button>'
+    +'<button class="gtv-k" aria-label="Höj volymen" title="Höj volymen"'+vol(true)+'>'+icon('speaker-high')+'<span class="mu-pm">+</span></button>'
+    +'</div>';
+  /* KÄLLAN. */
+  h+=dSec('Källa');
+  h+='<div class="gtv-rad">'+MUSIK_KALLOR.map(function(x){
+    var akt=pa&&k&&k.k===x[0];
+    return '<button class="gtv-a mu-kalla'+(akt?' pa':'')+'" onclick="musikKallaVal(\''+x[0]+'\')">'+icon(x[2])+'<span>'+esc(x[1])+'</span></button>';}).join('')
+    +'</div>';
+  return h;}
+
+async function musikPa(pa){
+  if(_musikUpptagen)return;
+  _musikUpptagen=true;_musikFel=null;_musikVanta={t:Date.now(),txt:pa?'Slår på…':'Stänger av…'};musikOm();
+  try{await musikSkriv(MUSIK_AMP,'onoff',!!pa);rumToast(pa?'Förstärkaren på':'Förstärkaren av');}
+  catch(e){musikFel(e);}
+  finally{_musikUpptagen=false;_musikVanta=null;musikOm();if(!isDemo())setTimeout(load,900);}}
+/* CHROMECAST: förstärkaren på (då ansluter minidatorn Nest Hub) och källan
+   V.AUX. Påslaget skickas även om Homey tror att den redan är på – den kan ha
+   stängts av med fjärrkontrollen. Efter ett påslag väntar vi tills den tar
+   emot IR igen. */
+async function musikChromecast(){
+  if(_musikUpptagen)return;
+  var varPa=musikAmpPa(),vx=musikKallaDef('vaux');
+  _musikUpptagen=true;_musikFel=null;_musikVanta={t:Date.now(),txt:'Slår på förstärkaren…'};musikOm();
+  try{
+    await musikSkriv(MUSIK_AMP,'onoff',true);
+    if(!isDemo())await musikSov(varPa?800:MUSIK_UPPSTART_MS);
+    _musikVanta={t:Date.now(),txt:'Väljer V.AUX…'};musikOm();
+    await musikSkriv(MUSIK_AMP,vx[3],true);
+    musikKallaSpara('vaux');
+    rumToast('Chromecast: förstärkaren på, V.AUX');
+  }catch(e){musikFel(e);}
+  finally{_musikUpptagen=false;_musikVanta=null;musikOm();if(!isDemo())setTimeout(load,900);}}
+async function musikKallaVal(k){
+  var x=musikKallaDef(k);if(!x||_musikUpptagen)return;
+  _musikUpptagen=true;_musikFel=null;
+  try{
+    /* Avstängd: slå på först, annars går signalen inte fram. */
+    if(!musikAmpPa()){_musikVanta={t:Date.now(),txt:'Slår på förstärkaren…'};musikOm();
+      await musikSkriv(MUSIK_AMP,'onoff',true);if(!isDemo())await musikSov(MUSIK_UPPSTART_MS);}
+    _musikVanta={t:Date.now(),txt:'Väljer '+x[1]+'…'};musikOm();
+    await musikSkriv(MUSIK_AMP,x[3],true);
+    musikKallaSpara(k);rumToast('Källa: '+x[1]);
+  }catch(e){musikFel(e);}
+  finally{_musikUpptagen=false;_musikVanta=null;musikOm();}}
+async function musikSkivspelare(){
+  var ny=!musikSkivPa();_musikFel=null;
+  try{await musikSkriv(MUSIK_SKIV,'onoff',ny);rumToast(ny?'Skivspelaren på':'Skivspelaren av');}
+  catch(e){musikFel(e);}
+  musikOm();if(!isDemo())setTimeout(load,900);}
+function musikVol(upp){
+  return musikSkriv(MUSIK_AMP,upp?'volume_up':'volume_down',true).catch(function(e){musikVolStopp();musikFel(e);musikOm();});}
+function musikMute(){musikSkriv(MUSIK_AMP,'button.mute_toggle',true).then(function(){rumToast('Tysta av/på');},function(e){musikFel(e);musikOm();});}
+/* Håll in: ett steg direkt, sedan ett steg efter varje svar från Homey
+   (högst 30, så en tappad pointerup inte skruvar upp hela vägen). */
+function musikVolStart(upp,ev){
+  try{if(ev&&ev.preventDefault)ev.preventDefault();}catch(e){}
+  musikVolStopp();_musikVolN=0;
+  musikVol(upp);
+  _musikVolT=setTimeout(function steg(){
+    if(!_musikVolT||_dlgWhich!=='musik'||++_musikVolN>30){musikVolStopp();return;}
+    musikVol(upp).then(function(){if(_musikVolT)_musikVolT=setTimeout(steg,isDemo()?250:120);});
+  },500);}
+function musikVolStopp(){if(_musikVolT)clearTimeout(_musikVolT);_musikVolT=null;}

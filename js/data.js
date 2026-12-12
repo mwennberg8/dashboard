@@ -878,9 +878,10 @@ function deladSkriv(obj){
   if(!deladSmutsig())return false;
   var med=0;
   DELADE_KEYS.forEach(function(k){var v=null;try{v=localStorage.getItem(k);}catch(e){}
-    /* Aldrig ändrade rutor finns inte lokalt – då är det standardrutorna som
-       syns, och det är dem som ska delas. */
-    if(v==null&&k===GRIDS.flode.store){try{v=JSON.stringify(gridTiles('flode'));}catch(e){}}
+    /* v972: STANDARDRUTORNA DELAS ALDRIG. Förut skickades de när rutorna inte
+       fanns lokalt – men det är just läget på en ny enhet som inte hunnit hämta
+       den delade layouten, och 2026-12-12 skrev en ny telefon så sex
+       standardrutor över allas layout. Bara rutor som faktiskt sparats här. */
     if(v!=null){obj[k+'__delad']=v;med++;}});
   if(!med)return false;                      /* ingen stämpel utan rutor */
   obj[DELAD_TS_KEY]=String(deladTs()||Date.now());
@@ -927,11 +928,15 @@ async function deladFranApp(){
     loggSkriv('läste rutorna från appen',{ts:ts});
   }
   return andrat;}
-/* Telefonen publicerar sina rutor en gång, när v738 körs första gången. */
+/* Telefonen publicerade sina rutor en gång, när v738 kördes första gången.
+   v972: bara om telefonen har egna sparade rutor. En ny telefon har inga, och
+   publicerade då standardrutorna över den delade layouten (2026-12-12) – nu
+   hämtar den i stället den delade layouten som alla andra. */
 function deladStart(){
   try{
     if(localStorage.getItem(DELAD_INIT))return;
     if(secKlass()!=='telefon')return;
+    if(localStorage.getItem(DELADE_KEYS[0])==null){localStorage.setItem(DELAD_INIT,'1');return;}
     deladAndrad();
     try{syncPushSoon();}catch(e){}
   }catch(e){}}

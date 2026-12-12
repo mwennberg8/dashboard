@@ -4478,6 +4478,32 @@ body.vaggplatta .hus-flod{animation:none!important}
 /* Enheterna: tänt lyser gult (värme orange), släckt är lugnt. */
 #dlg.zkpop .zk-kort .room{background:var(--zk-kort);border-radius:15px;box-shadow:var(--zk-skugga);gap:6px}
 #dlg.zkpop .zk-kort .room-bar{display:none}
+/* v972: MUSIK- OCH BELYSNINGSPOPUPEN. Två stora knappar i kort (Chromecast och
+   skivspelaren, eller Tänd/Släck allt på hela bredden) under huvudvärdet. På
+   lyser i popupens färg. Källorna i en rad; den senast valda markerad. */
+.mu-stora{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px;margin:12px 0 4px}
+.mu-stor{appearance:none;font:inherit;color:var(--text);text-align:left;cursor:pointer;display:flex;flex-direction:column;align-items:flex-start;gap:3px;
+  padding:12px 13px 13px;border-radius:16px;border:1px solid var(--line);background:var(--zk-kort,var(--inset));box-shadow:var(--zk-skugga,none);min-width:0}
+.mu-stor .mu-ic{width:38px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;margin-bottom:5px;
+  color:var(--acc,var(--violet));background:color-mix(in srgb,var(--acc,var(--violet)) 14%,transparent)}
+.mu-stor .mu-ic .ic{width:21px;height:21px}
+.mu-stor b{font-size:15px;font-weight:780;letter-spacing:-.01em;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mu-stor small{font-size:11.5px;line-height:1.3;color:var(--dim);font-weight:600}
+/* Hela bredden (Tänd/Släck allt): ikonen till vänster om texten. */
+.mu-stor.bred{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:12px;row-gap:1px;align-items:center}
+.mu-stor.bred .mu-ic{grid-row:1/3;margin:0}
+.mu-stor.pa{border-color:color-mix(in srgb,var(--acc,var(--violet)) 55%,transparent);
+  background:color-mix(in srgb,var(--acc,var(--violet)) 13%,var(--zk-kort,var(--inset)))}
+.mu-stor.pa .mu-ic{color:var(--bg,#fff);background:var(--acc,var(--violet))}
+.mu-stor[disabled]{opacity:.55}
+.mu-stor:active{transform:scale(.98)}
+.dlg-body .gtv-k.mu-pow.pa{border-color:color-mix(in srgb,var(--acc,var(--violet)) 55%,transparent);color:var(--acc,var(--violet))}
+.dlg-body .gtv-k .mu-pm{font-size:20px;font-weight:700;margin-left:4px;line-height:1}
+.dlg-body .gtv-k{touch-action:manipulation;-webkit-user-select:none;user-select:none}
+.dlg-body .gtv-a.mu-kalla{display:flex;align-items:center;justify-content:center;gap:7px;height:46px}
+.dlg-body .gtv-a.mu-kalla .ic{width:17px;height:17px;flex:0 0 auto}
+.dlg-body .gtv-a.mu-kalla.pa{border-color:var(--acc,var(--violet));color:var(--acc,var(--violet));
+  background:color-mix(in srgb,var(--acc,var(--violet)) 13%,transparent);font-weight:750}
 #dlg.zkpop .zk-kort .room-ic{width:30px;height:30px;padding:7px;box-sizing:border-box;border-radius:50%;
   background:color-mix(in srgb,var(--ink) 7%,transparent);color:var(--faint)}
 #dlg.zkpop .zk-kort .room.on{background:linear-gradient(160deg,color-mix(in srgb,var(--gold) 24%,var(--zk-kort)),var(--zk-kort));border-color:color-mix(in srgb,var(--gold) 45%,transparent)}
