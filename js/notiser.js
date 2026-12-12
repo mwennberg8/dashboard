@@ -1361,8 +1361,8 @@ function dagPop(gi,ri){
     if(P.kurvor)kropp+=multiGraf(P.kurvor,' °',true,P.nar);
     else if(P.serie)kropp+=miniGraf(P.serie,'var(--blue)',' °');
   }else if(P.typ==='prognos'){
-    info='<p style="margin:0">Prognosen räknas i Homey-appen ur molntäcket från '
-      +'Open-Meteo och panelernas läge — fyra takgrupper med olika lutning och '
+    info='<p style="margin:0">Prognosen räknas i Homey-appen ur Open-Meteos prognos för '
+      +'solinstrålning och panelernas läge — fyra takgrupper med olika lutning och '
       +'väderstreck. Den låses mellan kl 4 och 9 och skrivs aldrig om under dagen.</p>';
     kropp='<div class="krpop-v">'+num(P.kwh,1)+' kWh</div>';
     if(P.timmar&&P.timmar.length)
