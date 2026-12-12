@@ -873,8 +873,22 @@ function syncKey(k){
 function deladTs(){var v=0;try{v=parseInt(localStorage.getItem(DELAD_LOKAL)||'0',10)||0;}catch(e){}return v;}
 function deladSmutsig(){try{return localStorage.getItem(DELAD_SMUTS)==='1';}catch(e){return false;}}
 function deladAndrad(){try{localStorage.setItem(DELAD_LOKAL,String(Date.now()));localStorage.setItem(DELAD_SMUTS,'1');}catch(e){}}
+/* v973: EGEN LAYOUT PER ENHET (Markus 2026-12-12). Rutorna delas inte längre:
+   varje telefon och platta har sina egna, och inget som en annan enhet sparar
+   rör dem. Det delade facket (tilesFlode_v5__delad) är nu bara en MALL som en
+   ny enhet börjar med – den skrivs aldrig av dashboarden. EGEN_KEY sätts när
+   enheten har bestämt sig: antingen tog den mallen (ny enhet, eller en enhet
+   som bara hade standardrutorna) eller så behöll den sina egna. Därefter läses
+   mallen aldrig mer på den enheten. */
+function egenLayoutKlar(){try{return localStorage.getItem(EGEN_KEY)==='1';}catch(e){return false;}}
+function egenLayoutLokal(){try{return localStorage.getItem(DELADE_KEYS[0]);}catch(e){return null;}}
+/* Lokala rutor som är exakt standardrutorna räknas som inga egna: så såg det
+   ut på enheter som hämtade standardrutorna en ny telefon skickade ut. */
+function egenLayoutArStandard(v){
+  try{return JSON.stringify(JSON.parse(v))===JSON.stringify(GRIDS.flode.def);}catch(e){return false;}}
 /* Ska det delade facket med i den här skrivningen? Bara med en lokal ändring. */
 function deladSkriv(obj){
+  return false;   /* v973: rutorna delas inte längre – se egenLayoutKlar */
   if(!deladSmutsig())return false;
   var med=0;
   DELADE_KEYS.forEach(function(k){var v=null;try{v=localStorage.getItem(k);}catch(e){}
@@ -891,6 +905,9 @@ function deladSkrivet(){try{localStorage.removeItem(DELAD_SMUTS);localStorage.se
    har(nyckel) → finns i kopian; ts = kopians deladts (0 om den saknas).
    Svar: {kalla, ts} eller {hopp:'orsak'}. */
 function deladVal(k,har,ts){
+  /* v973: bara en enhet utan egna rutor tar mallen. */
+  if(egenLayoutKlar()||egenLayoutLokal()!=null)return {hopp:'egen layout på enheten'};
+  if(har(k+'__delad'))return {kalla:k+'__delad',ts:0};
   if(deladSmutsig())return {hopp:'osparad ändring av rutorna här'};
   if(har(k+'__delad')){
     if(ts&&ts>deladTs())return {kalla:k+'__delad',ts:ts};
@@ -902,16 +919,20 @@ function deladVal(k,har,ts){
 async function deladFranApp(){
   if(Date.now()-_deladAppAt<60000)return false;
   _deladAppAt=Date.now();
-  if(!appKan()||deladSmutsig())return false;
+  if(!appKan()||egenLayoutKlar())return false;
+  /* v973: har enheten egna rutor behåller den dem och läser aldrig mallen. */
+  var lok=egenLayoutLokal();
+  if(lok!=null&&!egenLayoutArStandard(lok)){try{localStorage.setItem(EGEN_KEY,'1');}catch(e){}return false;}
   var ts=0;try{ts=parseInt(await appGet('/backup?key='+encodeURIComponent(DELAD_TS_KEY)),10)||0;}catch(e){return false;}
-  if(!ts||ts<=deladTs())return false;
-  var andrat=false;
+  if(!ts)return false;
+  var andrat=false,fick=false;
   for(var i=0;i<DELADE_KEYS.length;i++){
     var k=DELADE_KEYS[i],v=null;
     try{v=await appGet('/backup?key='+encodeURIComponent(k+'__delad'));}catch(e){}
     if(v!=null&&typeof v!=='string'){try{v=JSON.stringify(v);}catch(e){v=null;}}
     if(!v||!v.length)continue;
-    if(deladSmutsig())return false;              /* ändrades medan vi hämtade */
+    fick=true;
+    if(egenLayoutKlar())return false;            /* v973: rutorna ändrades här medan vi hämtade */
     var fore=null;try{fore=localStorage.getItem(k);}catch(e){}
     if(fore!==v){
       /* Kroken på localStorage.setItem stämplar varje skrivning av rutorna som
@@ -921,7 +942,8 @@ async function deladFranApp(){
       localStorage.setItem(k,v);andrat=true;
       try{if(andr0==null)localStorage.removeItem(ANDRAD_TS);else localStorage.setItem(ANDRAD_TS,andr0);}catch(e){}}
   }
-  try{localStorage.setItem(DELAD_LOKAL,String(ts));}catch(e){}
+  if(!fick)return false;                       /* ingen mall: försök igen nästa varv */
+  try{localStorage.setItem(DELAD_LOKAL,String(ts));localStorage.setItem(EGEN_KEY,'1');localStorage.removeItem(DELAD_SMUTS);}catch(e){}
   if(andrat){
     try{Object.keys(TILESTATE).forEach(function(x){delete TILESTATE[x];});}catch(e){}
     try{ritaOmSakert();}catch(e){}
@@ -934,6 +956,7 @@ async function deladFranApp(){
    hämtar den i stället den delade layouten som alla andra. */
 function deladStart(){
   try{
+    return;   /* v973: inget publiceras – egen layout per enhet */
     if(localStorage.getItem(DELAD_INIT))return;
     if(secKlass()!=='telefon')return;
     if(localStorage.getItem(DELADE_KEYS[0])==null){localStorage.setItem(DELAD_INIT,'1');return;}
@@ -1635,9 +1658,8 @@ async function saveToHomey(){
      följer inte med), så det delade facket och dess stämpel följer alltid med –
      läsaren tar det bara om stämpeln är nyare. */
   function build(skip){const o={};SYNC_KEYS.forEach(k=>{if(skip&&skip.indexOf(k)>=0)return;
-      if(DELADE_KEYS.indexOf(k)>=0&&!deladTs())return;   /* aldrig delat härifrån: inget att säga */
+      if(DELADE_KEYS.indexOf(k)>=0)return;   /* v973: rutorna är enhetens egna och delas inte */
       const v=localStorage.getItem(k);if(v!=null)o[syncKey(k)]=v;});
-    if(deladTs())o[DELAD_TS_KEY]=String(deladTs());
     o[layoutTsKey()]=String(Date.now());return o;}
   let skip=[],obj=build(skip),str=JSON.stringify(obj),dropped=[];
   while(str.length>MAXCHUNKS*SYNC_CHUNK && DROPPABLE.length>skip.length){
