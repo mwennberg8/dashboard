@@ -2445,7 +2445,34 @@ function demoKronika(){
         +'🌡️ Ute 19,2 °C i snitt — 2,1 °C varmare än i fjol.\n'
         +'🏆 Bästa dag: den 14:e, 118 kWh.'};};
   _kron.manader.forEach(function(x){_kronPost[x.period]=post(x.period,false);});
-  _kron.ar.forEach(function(x){_kronPost[x.period]=post(x.period,true);});}
+  _kron.ar.forEach(function(x){_kronPost[x.period]=post(x.period,true);});
+  /* v969: dagsnotiser i demoläget, så att vyn går att se utan Homey. Texten är
+     ett exempel på hur appen 2.68.0 skriver. */
+  var d0=new Date();d0.setHours(0,0,0,0);var t0=d0.getTime(),H=3600000;
+  var dk=function(t){var d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+  _dag={tick:null,puls:Date.now(),tider:{morgon:'08:00',kvall:'20:00'},notiser:[
+    {id:dk(t0)+'-m',nar:'morgon',at:t0+8*H,rubrik:'God morgon · '+d0.toLocaleDateString('sv-SE',{weekday:'long',day:'numeric',month:'long'}),
+     kort:'Snickarboa gick ner till −1,2 grader strax efter midnatt och har bara hämtat sig till 1,8.',
+     rutor:[{namn:'Snickarboa',varde:'−1,2 °',extra:'lägst i natt kl 01:00 · nu 1,8 °',ik:'thermometer-cold',farg:'hot'},
+       {namn:'Poolen',varde:'26,6 °',ik:'swimming-pool',farg:'cyan'},
+       {namn:'Batteriet',varde:'1 %',extra:'laddas 02–05',ik:'battery-low',farg:'gold'},
+       {namn:'Billigast idag',varde:'0,82 kr',extra:'kl 13–14',ik:'lightning',farg:'ok'},
+       {namn:'Elen igår',varde:'84 kr',extra:'62 kWh köpt',ik:'coins',farg:'gold'},
+       {namn:'Solprognos',varde:'15 kWh',extra:'idag · osäker',ik:'sun',farg:'solar'}],
+     text:'Snickarboa gick ner till −1,2 grader strax efter midnatt och har bara hämtat sig till 1,8. Verktygen klarar sig, men färgburkarna borde in.\n'
+       +'💰 Billigaste timmen idag är 13–14 för 0,82 kr, så vänta med bilen dit.\n'
+       +'Taket har gett under en kilowattimme tre dagar i rad trots löften om femton, så räkna inte med solen idag.'},
+    {id:dk(t0-24*H)+'-k',nar:'kvall',at:t0-4*H,rubrik:'Kvällsrapport · '+new Date(t0-24*H).toLocaleDateString('sv-SE',{weekday:'long',day:'numeric',month:'long'}),
+     kort:'En grå dag där nätet fick stå för det mesta, men natten blir billig.',
+     rutor:[{namn:'Batteriet nu',varde:'1 %',extra:'laddas 02–05',ik:'battery-low',farg:'gold'},
+       {namn:'Billigast i natt',varde:'0,61 kr',extra:'kl 02–05',ik:'lightning',farg:'ok'},
+       {namn:'Varmast idag',varde:'0,1 °',extra:'kallast −3,4 °',ik:'thermometer-hot',farg:'gold'},
+       {namn:'Solprognos',varde:'15 kWh',extra:'i morgon',ik:'sun',farg:'solar'}],
+     text:'En grå dag där nätet fick stå för det mesta, men natten blir billig.\n🔋 Batteriplanen fyller på 02–05 när priset ligger på 0,61 kr.\nMinusgraderna håller i sig, så Snickarboa är värd en blick i morgon bitti.'},
+    {id:dk(t0-24*H)+'-m',nar:'morgon',at:t0-16*H,rubrik:'God morgon · '+new Date(t0-24*H).toLocaleDateString('sv-SE',{weekday:'long',day:'numeric',month:'long'}),
+     kort:'En lugn natt utan överraskningar.',rutor:[{namn:'Poolen',varde:'26,8 °',ik:'swimming-pool',farg:'cyan'},{namn:'Kallast i natt',varde:'−3,4 °',ik:'thermometer-cold',farg:'blue'}],
+     text:'En lugn natt utan överraskningar.'}]};
+  _dagAt=Date.now();}
 
 async function setupProva(){
   var id=(document.getElementById('su-id')||{}).value||'';

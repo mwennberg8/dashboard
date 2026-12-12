@@ -765,8 +765,16 @@ async function dagStilSynka(){
     var har=(_dag&&_dag.stil)||{};
     var lika=(Object.keys(har).length===n);
     if(lika)for(var k2 in vill)if(har[k2]!==vill[k2]){lika=false;break;}
-    if(lika)return false;
-    await appPost('/dag',{stil:vill});
+    /* v969: rummen och deras gränser (ZK, samma som rumsrutorna och Just nu).
+       Appen 2.68.0 tar med ett rum i morgon- och kvällsnotisen bara när det
+       varit utanför sina gränser. */
+    var rum=[];
+    try{Object.keys(ZK).forEach(function(k){var id=ZK[k].sensor();var g=ZK[k].gr||{};
+      if(id)rum.push({id:id,namn:ZK[k].lab,gr:{tLagLarm:g.tLagLarm,tLagVarn:g.tLagVarn,tHogVarn:g.tHogVarn,tHogLarm:g.tHogLarm}});});}catch(e){}
+    var rumLika=JSON.stringify(rum)===JSON.stringify((_dag&&_dag.rum)||[]);
+    if(lika&&rumLika)return false;
+    var kropp={stil:vill};if(!rumLika&&rum.length)kropp.rum=rum;
+    await appPost('/dag',kropp);
     _dag=null;_dagAt=0;
     return true;
   }catch(e){_stilSkickad=false;return false;}}
@@ -1115,7 +1123,6 @@ function notListaHTML(){
   /* v968: det som är fel just nu, före sammanfattningarna. */
   var akt=notAktLista();_notAktSenast=notAktNyckel(akt);
   h+=notAktHTML(akt);
-  if(l.length)h+='<div class="not-akt-h">Sammanfattningar</div>';
 
   if(!l.length){
     h+='<div class="ins-empty">Inga notiser. Sammanfattningen skrivs sista dagen i månaden.</div>';
@@ -1125,26 +1132,45 @@ function notListaHTML(){
   if(olasta)h+='<div class="not-bar"><span>'+olasta+' oläst'+(olasta>1?'a':'')+'</span>'
     +'<button class="wxm-b" onclick="notMarkAlla()">Markera alla som lästa</button></div>';
 
-  h+='<div class="not-l">';
-  l.forEach(function(x){
+  /* v969: morgon- och kvällsnotiserna för sig, per dag, och sammanfattningarna
+     för sig. Blandade i en lista försvann månadsrapporten bland dagsnotiserna. */
+  var dagar=l.filter(function(x){return x.typ==='dag';}),kron=l.filter(function(x){return x.typ!=='dag';});
+  var dagRubrik=function(t){var d=new Date(t),i=new Date(),g=new Date(Date.now()-86400000);
+    if(d.toDateString()===i.toDateString())return 'Idag';if(d.toDateString()===g.toDateString())return 'Igår';
+    var s2=d.toLocaleDateString('sv-SE',{weekday:'long',day:'numeric',month:'long'});return s2.charAt(0).toUpperCase()+s2.slice(1);};
+  if(dagar.length){
+    h+='<div class="not-akt-h">Morgon och kväll</div><div class="not-l">';
+    var senast='';
+    dagar.forEach(function(x){var r=dagRubrik(x.tid);if(r!==senast){h+='<div class="not-dagh">'+esc(r)+'</div>';senast=r;}h+=notRadHTML(x,true);});
+    h+='</div>';}
+  if(kron.length){
+    h+='<div class="not-akt-h">Sammanfattningar</div><div class="not-l">';
+    kron.forEach(function(x){h+=notRadHTML(x,false);});
+    h+='</div>';}
+  return h+'</section>';}
+/* En rad i notislistan. kort=true: dagsnotis under sin dagsrubrik – då räcker
+   "Morgon"/"Kväll" och klockslaget, datumet står redan ovanför. */
+function notRadHTML(x,kort){
+  var h='';
+  [x].forEach(function(x){
     h+='<div class="not-r'+(x.ny?' ny':'')+'" data-per="'+esc(x.period)+'">'
       +'<div class="not-in" onclick="notOppna(\''+x.period+'\')">'
       +'<span class="not-ic">'+icon(x.typ==='dag'
         ?(x.kvall?'moon':'sun')
         :(x.ar?'clock-counter-clockwise':'house'))+'</span>'
       +'<span class="not-tx">'
-      +'<span class="not-h">'+esc(x.rubrik)+'</span>'
+      +'<span class="not-h">'+esc(kort&&x.typ==='dag'?(x.kvall?'Kvällsrapport':'Morgon'):x.rubrik)+'</span>'
       /* Tiden sist och ALLTID synlig: förhandsvisningen kortas i stället för att
          trycka ut den. "idag" utan klockslag går inte att skilja på morgon- och
          kvällsnotisen, och det är just den skillnaden man letar efter. */
       +'<span class="not-s"><span class="not-s-t">'
       +(x.kort?esc(x.kort):(x.sol!=null?(num(x.sol,0)+' kWh sol'):''))
-      +'</span>'+(x.tid?('<span class="not-s-n"> · '+esc(notNar(x.tid))+'</span>'):'')+'</span>'
+      +'</span>'+(x.tid?('<span class="not-s-n"> · '+esc(kort&&x.typ==='dag'?('kl '+battKlAv(x.tid)):notNar(x.tid))+'</span>'):'')+'</span>'
       +'</span>'
       +'<span class="not-p">'+(x.ny?'<i class="not-dot"></i>':'')+'›</span>'
       +'</div></div>';
   });
-  return h+'</div></section>';}
+  return h;}
 
 function notNar(t){
   /* KALENDERDAGAR, inte förflutna dygn. (Date.now()-t)/86400000 gav 13 timmar
@@ -1317,13 +1343,16 @@ function dagTal(t){
       function(hel,tal,enh){return '<b class="kr-n2">'+tal.trim()+' '+enh+'</b>';});}
 
 function notDagHTML(n){
-  var h='<section class="panel">';
-  h+='<div class="kr-rap"><div class="kr-rh">'
-    +'<span class="kr-rhi">'+(n.nar==='kvall'?'🌙':'☀️')+'</span>'
-    +'<span>'+esc(n.rubrik)+'</span></div></div>';
+  /* v969: rubriken som ett huvud i popupstil – ikonen i en tonad ruta, dagen
+     stort och klockslaget under. Morgonen guld, kvällen blå. */
+  var kv=n.nar==='kvall',rub=String(n.rubrik||''),del=rub.split(' · ');
+  var h='<section class="panel dn-sida '+(kv?'kvall':'morgon')+'">';
+  h+='<div class="dn-hero"><span class="dn-hi">'+icon(kv?'moon':'sun')+'</span><span class="dn-ht">'
+    +'<small>'+esc(kv?'Kvällsrapport':'Morgonnotis')+(n.at?(' · kl '+battKlAv(n.at)):'')+'</small>'
+    +'<b>'+esc(del.length>1?(del[1].charAt(0).toUpperCase()+del[1].slice(1)):rub)+'</b></span></div>';
   if(n.rutor&&n.rutor.length){
     var r=n.rutor.map(function(x,ix){
-      return '<div class="kr-c'+(x.pop?' kan':'')+'"'
+      return '<div class="kr-c'+(x.pop?' kan':'')+(x.farg==='hot'?' dn-larm':'')+'" style="--c:var(--'+esc(x.farg||'faint')+')"'
         +(x.pop?(' onclick="dagPop(\''+esc(n.id)+'\','+ix+')"'):'')
         +'><span class="kr-ic" style="color:var(--'+(x.farg||'faint')+')">'
         +icon(x.ik||'gauge')+'</span><span class="kr-tx">'
@@ -1331,7 +1360,7 @@ function notDagHTML(n){
         +'<span class="kr-v">'+esc(x.varde)+'</span>'
         +(x.extra?('<span class="kr-x">'+esc(x.extra)+'</span>'):'')
         +'</span></div>';});
-    h+='<div class="kr-grid">'+r.join('')+'</div>';
+    h+='<div class="kr-grid dn-grid">'+r.join('')+'</div>';
   }
   /* EGEN SÄTTNING. Sammanfattningarnas grammatik — ingress plus stycken — passar
      en artikel på fem stycken, inte fem korta rader. Här är varje rad en egen
