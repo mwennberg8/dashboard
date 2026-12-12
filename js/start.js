@@ -1887,10 +1887,6 @@ const GRIDS={
     {type:'computed',key:'pressure',glow:false,trend:true}]}
 };
 const TILESTATE={};
-/* v972: den fjärde raden (rad4Migrera i js/rutor.js). Musik först; Bilar och
-   Kostnad idag är förslag som går att byta genom att hålla inne på rutan. */
-const RAD4_KEY='rad4_v1';
-const RAD4_RUTOR=['musik','cars','cost'];
 /* Kopt mot salt som en tvafargad stapel - brickan SJALV ar stapeln. Storst varde
    fyller mest. Tryck cyklar perioden, langtryck redigerar som vanligt.
    krcmp = 1x1, krcmp2 = 1x2 (hela raden). */

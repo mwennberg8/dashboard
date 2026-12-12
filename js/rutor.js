@@ -99,31 +99,13 @@ function krcSz(cfg){return 1;}   /* v727: fast textstorlek */
    taket på tolv. Förut räknades de, och Markus layout med nio rutor och en
    dold Diskmaskin hade bara plats för två till. */
 function rutAntal(a){return (a||[]).filter(function(x){return !(x&&x.dold);}).length;}
-/* v972: EN FJÄRDE RAD – tolv rutor (Markus). Musik och två till läggs sist
-   EN gång i en layout som har nio eller färre synliga rutor och saknar Musik.
-   Bara i en layout som redan sparats på enheten: en ny enhet med
-   standardrutorna ska inte skriva över den delade layouten. Ändringen sparas
-   som vilken rutändring som helst, så den delas med de andra enheterna; de
-   som redan fått Musik den vägen lägger inte till något. */
-function rad4Migrera(a){
-  try{
-    if(localStorage.getItem(RAD4_KEY))return false;
-    localStorage.setItem(RAD4_KEY,'1');
-    var har=function(k){return a.some(function(x){return x&&x.type==='computed'&&x.key===k;});};
-    if(har('musik')||rutAntal(a)>9)return false;
-    var n=0;
-    RAD4_RUTOR.forEach(function(k){if(rutAntal(a)<12&&!har(k)){a.push({type:'computed',key:k,glow:false});n++;}});
-    return n>0;
-  }catch(e){return false;}}
-function gridTiles(g){if(TILESTATE[g])return TILESTATE[g];const G=GRIDS[g];let a=null,fran=false;const flex=(g==='flode');
+function gridTiles(g){if(TILESTATE[g])return TILESTATE[g];const G=GRIDS[g];let a=null;const flex=(g==='flode');
   try{const s=localStorage.getItem(G.store);if(s){const p=JSON.parse(s);if(Array.isArray(p)&&p.length>=1){
-    if(flex){if(rutAntal(p)<=12){a=p;fran=true;}}
+    if(flex){if(rutAntal(p)<=12)a=p;}
     else if(g==='energy'){if(p.length===G.def.length)a=p;else if(p.length===4){const q=p.filter(t=>!(t&&t.type==='computed'&&t.key==='charger'));a=(q.length===3?q:p.slice(0,3));try{localStorage.setItem(G.store,JSON.stringify(a));}catch(e){}}}
     else if(p.length===G.def.length)a=p;}}}catch(e){}
   if(!a&&g==='flode'){try{const old=localStorage.getItem('tilesFlode_v4')||localStorage.getItem('tilesFlode_v3');if(old){let p=JSON.parse(old);if(Array.isArray(p)){let out=p.map(t=>(t&&t.type==='computed'&&t.key==='cars')?{type:'computed',key:'car1'}:t);if(out.length>=1){a=out;localStorage.setItem(G.store,JSON.stringify(out));}}}}catch(e){}}
-  if(!a)a=G.def.map(x=>Object.assign({},x));TILESTATE[g]=a;
-  if(flex&&fran&&rad4Migrera(a))setTimeout(function(){try{saveGrid(g);renderTiles(g);}catch(e){}},0);
-  return a;}
+  if(!a)a=G.def.map(x=>Object.assign({},x));TILESTATE[g]=a;return a;}
 /* v732: RUTÄNDRINGAR SKICKAS TILL HOMEY DIREKT, som knappar och avsnittsordning.
    Förut sparades de bara lokalt (localStorage) och nådde Homey först vid
    dygnsbackupen – eller aldrig, på en enhet som inte är huvudenhet. Under tiden
