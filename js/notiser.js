@@ -1438,7 +1438,9 @@ function notDagHTML(n){
     var x=R[i];
     if(val.length>=4||val.indexOf(i)>=0||!x)return;
     if(String(x.varde||'').length>9)return;
-    if(x.pop&&x.pop.typ==='rum'&&(tg.fyra||[]).indexOf(i)<0)return;
+    /* Ett rum som redan står bland de tre sakerna visas inte igen. */
+    if(x.pop&&x.pop.typ==='rum'&&((tg.fyra||[]).indexOf(i)<0||tre.some(function(t){return ((t.fet||'')+' '+(t.text||'')).indexOf(x.namn)>=0;})))return;
+    if(x.farg==='hot'&&tre.some(function(t){return ((t.fet||'')+' '+(t.text||'')).indexOf(x.namn)>=0;}))return;
     val.push(i);
   });
   if(val.length){
