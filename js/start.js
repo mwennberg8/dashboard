@@ -1435,6 +1435,7 @@ var _wxFull=false;
    dessutom bara ha de dygn Insights fortfarande racker till, alltsa ge ett
    annat svar for samma manad beroende pa nar man tittar. */
 var _kron=null,_kronAt=0,_kronFel=null,_kronVald=null,_kronPost={};
+var _notAktSenast='';   /* v968: Just nu i notisvyn – senast ritade fingeravtrycket */
 /* ===== NY-märket =====
    Märket sitter tills posten öppnats, eller tills tre dygn gått. Det andra
    villkoret finns för att märket annars skulle ligga kvar för alltid på en post
@@ -2748,7 +2749,7 @@ var _beType='dev',_beIcon=null,_beLabel=null,_beDev=null,_beAct=null,_beFlow=nul
 var _beIdx=null;
 
 /* ===== konfiguration (kugghjulet uppe till höger, sedan v675) ===== */
-const APP_VERSION='v967';
+const APP_VERSION='v969';
 const CFG_DEF={paNu:true,wxRubrik:true,wxRubrikPl:false,theme:'auto',scenario:0,glowmul:0.2,glowsharp:0.25,sharpV:2,night:0,nclock:'on',nclockOffset:0,krcOp:0.42,battkwh:24,showspot:true,sync:true,autoreload:true,
   priceGreen:0.20,priceRed:0.80,priceMoms:0,prisPaslag:0,shareLayout:true,
   /* Nollvärdena är de inställningar som visat sig fungera på plattan, inte
@@ -3201,6 +3202,8 @@ setInterval(function(){try{if(!document.hidden&&appKan()){brvHamta();diskHamta()
    åtta. En gång i minuten räcker för att fånga midnatt. */
 var _notDag=null;
 setInterval(function(){
+  /* v968: Just nu och klockans röda prick följer husets läge varje minut. */
+  try{notAktKoll();}catch(e){}
   try{
     var k=dayKey();
     if(_notDag===null){_notDag=k;return;}
