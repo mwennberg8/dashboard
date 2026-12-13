@@ -2006,8 +2006,8 @@ function cmpSeg(modes,cur,setter){
   var P=(PAL&&PAL[curTheme])||{}, BC=(P.blue||'#81a1c1');
   return '<div class="cmp-seg">'+modes.map(function(m){
     var on=(cur===m[0]);
-    var st=on?('background:'+BC+';border-color:'+BC+';color:#20242c'):('background:transparent;border-color:'+BC+';color:'+BC);
-    return '<button class="cmp-mbtn" style="'+st+'" onclick="'+setter+'(\''+m[0]+'\')">'+esc(m[1])+'</button>';
+    /* v981: segmentväljare som i popuperna – valt läge markeras med klassen on. */
+    return '<button class="cmp-mbtn'+(on?' on':'')+'" onclick="'+setter+'(\''+m[0]+'\')">'+esc(m[1])+'</button>';
   }).join('')+'</div>';}
 function iqBtn(info){var id='di'+(_diN++);return {btn:' <span class="di-q" onclick="diTog(\''+id+'\')">i</span>',box:(info?'<div class="drow-info" id="'+id+'">'+esc(info)+'</div>':'')};}
 /* Samma sak men UTAN esc(). Bara för innehåll som byggs här i koden — infotexten
@@ -2054,7 +2054,7 @@ function renderCompare(){
   // Ytdiagram per månad (färg per år)
   h+='<section class="panel">';
   h+=cmpHead('Per månad',esc(mt.label.toLowerCase())+' · kWh','Varje år ritas som en egen kurva, månad för månad. Innevarande månad kommer med först när den är avslutad – annars skulle en halv månad se ut som ett fall. Välj värde med knapparna och tryck på ett år i förklaringen för att lyfta fram det.');
-  h+='<div class="cmp-seg">'+CMPM.map(function(m){var mc=(P[m.pk]||m.col),on=(m.mk===_cmpKey);var st=on?('background:'+mc+';border-color:'+mc+';color:#20242c'):('background:transparent;border-color:'+mc+';color:'+mc);return '<button class="cmp-mbtn" style="'+st+'" onclick="_cmpKey=\''+m.mk+'\';renderCompare()">'+esc(m.label.split(' ')[0])+'</button>';}).join('')+'</div>';
+  h+='<div class="cmp-seg">'+CMPM.map(function(m){var mc=(P[m.pk]||m.col),on=(m.mk===_cmpKey);return '<button class="cmp-mbtn'+(on?' on':'')+'" style="--c:'+mc+'" onclick="_cmpKey=\''+m.mk+'\';renderCompare()">'+esc(m.label.split(' ')[0])+'</button>';}).join('')+'</div>';
   h+=yearOverlayChart(mt.mk, yc, 'cmp-chart');
   h+='</section>';
   h+=kronorPanel();   /* kopt/salt over energimixen */
