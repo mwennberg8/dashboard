@@ -531,7 +531,10 @@ function dlgIdleReset(){if(_dlgIdle){clearTimeout(_dlgIdle);_dlgIdle=null;}if(!I
 function dlgTop(){var b=$('dlg-body');_dlgY=0;if(b)b.scrollTop=0;dlgIdleReset();
   /* v959: rumspopupens utseende bara när det är en rumspopup som visas. */
   /* v963: markören (.zk-hero/.zk-stil) i kroppen avgör, inte vilken byggare som körs. */
-  if(!(b&&b.querySelector&&b.querySelector('.zk-hero,.zk-stil')))zkPopAv();}
+  /* v980: ALLA POPUPER I NYA STILEN. De som inte valt färg själva (popStil)
+     – inställningar, redigerare, listor – får ramen i blått i stället för den
+     gamla stilen. */
+  if(!(b&&b.querySelector&&b.querySelector('.zk-hero,.zk-stil')))popStilPa('blue');}
 /* Färgen får anges som palettnamn ELLER som literal hex. Paletten har bara sex
    färger som går att skilja åt, och zonerna är åtta. Utan literalen tog två av
    dem samma färg som befintliga rader: 'ok' finns inte i paletten och föll
@@ -621,11 +624,17 @@ function byggGrid(){
    och utan rubrik. Nu bygger de sin graf själva, med cid som histSVG använder
    både för avl-lagret och tidsvalet. */
 function byggTemps(){
-  var tb=grafRubrik('temps','Temperaturer',infoBlock('tempsgraf',
+  /* v980: nya stilen – ute stort, inne och dygnets lägsta/högsta i fälten.
+     Ligger här (inte i openDetail) eftersom tidsvalet ritar om hela kroppen. */
+  var tOut=cap(DEV.outdoor,'measure_temperature'),ex=tempExtremes(tOut),inne=indoorAvgTemp();
+  var tb=popStil('warm')+popHero({tal:tOut==null?null:num(tOut,1),enhet:'°',lab:'Ute just nu',
+      sub:inne==null?'':'Inne '+num(inne,1)+'° i snitt',
+      falt:[['Lägst idag',ex.min==null?null:num(ex.min,1)+'°','blue'],['Högst idag',ex.max==null?null:num(ex.max,1)+'°','hot'],['Inne',inne==null?null:num(inne,1)+'°','ok']]})
+    +grafRubrik('temps','Temperaturer',infoBlock('tempsgraf',
       'En kurva per zon. Tryck på en zon nedanför för att visa eller dölja '
       +'dess linje. Dra i grafen för att läsa av alla synliga zoner vid en viss '
       +'tidpunkt.'))
-    +multiTempSVG('temps');
+    +'<div class="zk-grafkort">'+multiTempSVG('temps');   /* v980: grafen, förklaringen och tidsvalet i ett kort */
   /* v882: SAMMA KNAPPAR SOM FÖRBRUKNINGSGRAFEN – förklaringen under grafen
      (färgstreck och namn) visar och döljer zonens linje. Värdena står som
      rutor under Nu. */
@@ -635,7 +644,7 @@ function byggTemps(){
     lg+='<span data-lk="'+T.k+'"'+(onx?'':' class="dim"')+' onclick="tempToggle(\''+T.k+'\')"'+(hd?'':' title="Väntar på mätpunkter"')+'>'
       +'<i class="mc-sw" style="background:'+tempCol(T)+'"></i>'+esc(T.lab)+'</span>';
     rutor+=dRow(T.lab,ov==null?'–':num(ov,1)+' °C');}
-  tb+='<div class="mchart-lg2 temps-lg">'+lg+'</div>'+grafTidsval('temps');   /* förklaringen direkt under grafen, som i förbrukning */
+  tb+='<div class="mchart-lg2 temps-lg">'+lg+'</div>'+grafTidsval('temps')+'</div>';   /* förklaringen direkt under grafen, som i förbrukning */
   tb+=dSec('Nu')+rutor;
   /* Instruktionsraden och knapparna "Visa alla" / "Breveden · AC" borttagna i
      v655. Att chipsen går att trycka på syns på att de är knappar, och en genväg
@@ -653,15 +662,13 @@ function byggPool(){
   return grafRubrik('pool','Pooltemperatur',infoBlock('poolgraf',
       'Poolens temperatur över tid. Dra i grafen för att läsa av vid en viss '
       +'tidpunkt.'))
-    +histSVG(poolHistKey(),{unit:'°C',icon:'swimming-pool'},'pool')
-    +grafTidsval('pool');
+    +popKort(histSVG(poolHistKey(),{unit:'°C',icon:'swimming-pool'},'pool')+grafTidsval('pool'));   /* v980: i ett kort */
 }
 function byggSeatemp(){
   return grafRubrik('seatemp','Badtemperatur',infoBlock('seagraf',
       'Havets temperatur vid '+esc(CONFIG.BATH_NAME||'badplatsen')+'. Mäts '
       +'sällan, så kurvan har få punkter. Dra i grafen för att läsa av.'))
-    +histSVG('k:seatemp',{unit:'°C',icon:'waves'},'seatemp')
-    +grafTidsval('seatemp');
+    +popKort(histSVG('k:seatemp',{unit:'°C',icon:'waves'},'seatemp')+grafTidsval('seatemp'));   /* v980: i ett kort */
 }
 /* BILSTYRNINGENS LÄGE (v694) ur energi_bil, som energistyr skriver varje
    minut: sol / billig / manuell / vänta / ingen. */

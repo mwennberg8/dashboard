@@ -599,8 +599,7 @@ function windSectionHTML(){
       'Vind och byvind i m/s på huvudskalan, riktning i grader på egen skala. '
       +'Välj vilka som visas i förklaringen under grafen. Dra i grafen för att '
       +'läsa av alla vid en viss tidpunkt.'))
-    +'<div id="wind-chart">'+windChartHTML('wind')+'</div>'
-    +grafTidsval('wind')
+    +popKort('<div id="wind-chart">'+windChartHTML('wind')+'</div>'+grafTidsval('wind'))   /* v980: grafen i ett kort */
     +'<div class="dsec">Högsta nu <em class="dsec-x">• '+WIND_NU_H+'h</em></div>'
     +windMaxRow('Max vind',nW.v,nW.t,1)
     +windMaxRow('Max by',nG.v,nG.t,1)

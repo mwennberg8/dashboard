@@ -1001,6 +1001,9 @@ function openDetailKarna(which){
   _popupRebuild=null;
   zkPopAv();   /* v959: rumspopupens utseende följer inte med till nästa popup */
   let _dlgWide=false;
+  /* v980: popupens huvudvärde (popStil+popHero) står i topp, så att brickans
+     graf hamnar under det i stället för överst i rutan. */
+  let topp='';
   _dlgWhich=which;
   const tcfg=_tapCfg;_tapCfg=null;
   {const _d=$('dlg');if(_d&&_d.classList)_d.classList.remove('nohead');}
@@ -1046,7 +1049,11 @@ function openDetailKarna(which){
     body=byggBatt();
   }else if(which==='self'){const sW=cap(DEV.solar,'measure_power')||0,hW=houseNowW(),pw=cap(DEV.pulse,'measure_power'),bw=cap(DEV.battery,'measure_power')||0,bsx=cap(DEV.battery,'battery_charging_state');
     const gi=(pw!=null&&pw>0)?pw:0,bi=(bsx==='discharging')?Math.abs(bw):0,si=Math.max(0,(hW||0)-gi-bi);title='Självförsörjning';
-    body=dRow('Förbrukning nu',hW==null?'–':W(hW))+dRow('Från sol',W(si))+dRow('Från batteri',W(bi))+dRow('Från nät',W(gi))+dRow('Egen el',(hW?Math.round((si+bi)/hW*100):(pw!=null&&pw<0?100:0))+' %');
+    /* v980: nya stilen – andelen egen el stort, varifrån elen kommer i fälten. */
+    const eg=hW?Math.round((si+bi)/hW*100):(pw!=null&&pw<0?100:0);
+    topp=popStil('ok')+popHero({tal:eg,enhet:'%',lab:'Egen el just nu',sub:hW==null?'':'Huset drar '+W(hW),mat:eg,
+      falt:[['Sol',W(si),'gold',si>0],['Batteri',W(bi),'ok',bi>0],['Nätet',W(gi),'blue',gi>0]]});
+    body=pw!=null&&pw<0?dRow('Säljer till nätet',W(Math.abs(pw))):'';
   }else if(which==='kopt'){
     var per=(CFG.ks&&CFG.ks.per)||'month';
     var perTxt={day:'idag',week:'denna vecka',month:'denna månad',year:'i år'}[per]||'';
@@ -1059,10 +1066,11 @@ function openDetailKarna(which){
     var seg='<div class="seg-row" style="margin-bottom:12px">';
     for(var pi=0;pi<pers.length;pi++)seg+='<button class="seg-btn'+(per===pers[pi][0]?' on':'')+'" onclick="ksSetPerDetail(\''+pers[pi][0]+'\')">'+pers[pi][1]+'</button>';
     seg+='</div>';
+    /* v980: nya stilen – nettot stort, köpt och sålt i fälten. */
+    topp=popStil('warm')+popHero({tal:r.st?(net>0?'−':net<0?'+':'')+kInt(Math.abs(net)):null,enhet:'kr',
+      lab:'Netto '+perTxt,sub:r.st?(net>0?'Mer köpt än sålt':net<0?'Mer sålt än köpt':'Jämnt'):'Ingen logg ännu',
+      falt:[['Köpt',r.st?kInt(rk)+' kr':'–','hot'],['Sålt',r.st?kInt(rs)+' kr':'–','ok']]});
     body=seg
-      +dRow('Köpt '+perTxt,r.st?(kInt(rk)+' kr'):'–')
-      +dRow('Sålt '+perTxt,r.st?(kInt(rs)+' kr'):'–')
-      +dRow('Netto',r.st?((net>0?'−':net<0?'+':'')+kInt(Math.abs(net))+' kr'):'–')
       +dRow('Köpt energi',r.ki?kInt(Math.round(r.ki))+' kWh':'–')
       +dRow('Såld energi',r.so?kInt(Math.round(r.so))+' kWh':'–');
     var note='Köpt är Tibbers egen siffra. Sålt är en uppskattning från hur många kWh elmätaren rapporterat ut på nätet.';
@@ -1107,28 +1115,32 @@ function openDetailKarna(which){
     /* Raderna räknas inline nedan med lokala variabler, så omritningen byter
        bara grafdelen (#pool-graf) och lämnar raderna som de är. */
     _grafOmRita=function(){var g=$('pool-graf');if(g)g.innerHTML=byggPool();};
-    let prog='';if(rt!=null&&rt>=0.05&&pv!=null){const nextDeg=Math.floor(pv)+1,hrs=(nextDeg-pv)/rt;if(hrs>0&&hrs<24)prog=dRow('Når '+nextDeg+'°','ca '+hhmm(new Date(Date.now()+hrs*3600000)));}
+    let prog='';if(rt!=null&&rt>=0.05&&pv!=null){const nextDeg=Math.floor(pv)+1,hrs=(nextDeg-pv)/rt;if(hrs>0&&hrs<24)prog='når '+nextDeg+'° ca '+hhmm(new Date(Date.now()+hrs*3600000));}
     /* Dygnets förändring. Mätserien börjar vid midnatt om sidan varit igång, annars
        vid första mätvärdet efter att den öppnades – klockslaget skrivs ut så det syns
        vilken period siffran faktiskt gäller. */
     /* Appen räknar poolens dygn ur hela Insights-serien, oavsett om sidan varit
        öppen. Egen historik används när appen inte svarar. */
     let idag=poolDygnRader();
+    /* v980: nya stilen, som Poolrummets popup – vattnet stort med börvärde och
+       trend, poolvärmen och poolrummet i fälten. */
+    const psub=[],pon=(ph==='on'||ph===true),prT=cap('261bb3cf-1d26-4aba-8f36-f5858b40cc20','measure_temperature'),prH=cap('261bb3cf-1d26-4aba-8f36-f5858b40cc20','measure_humidity');
+    const pbv=poolBorObj()?poolBorVarde():null;
+    if(pbv!=null)psub.push('Börvärde '+poolBorText(pbv)+' °');
+    if(rt!=null&&Math.abs(rt)>=0.05)psub.push('<span class="zk-trend '+(rt>=0?'upp':'ner')+'">'+(rt>=0?'▲ +':'▼ −')+num(Math.abs(rt),1)+' °/h</span>');
+    if(prog)psub.push(prog);
+    topp=popStil('cyan')+popHero({tal:pv==null?null:num(pv,1),enhet:'°',lab:'Poolvattnet',sub:psub.join(' · '),
+      falt:[['Poolvärme',pon?'på':'av','warm',pon],['Poolrum',prT==null?null:num(prT,1)+'°','ok'],['Luftfukt',prH==null?null:num(prH,0)+' %','blue']]});
     body='<div id="pool-graf">'+byggPool()+'</div>'
-      +dSec('Nu')
-      +dRow('Pooltemp',num(pv,1)+' °C')
-      +idag
-      +dRow('Poolvärme',(ph==='on'||ph===true)?'på':'av')
+      +(idag?dSec('Idag')+idag:'')
       /* Poolvärmens knapp i poolens popup när knappavsnittet är gömt (v690:
          den riktiga knappen ur knappavsnittet). */
-      +((CFG&&CFG.paNu)?popKnappar('pool'):'')
-      +(rt!=null?dRow('Trend',(rt>=0?'+':'')+num(rt,1)+' °/h'):'')
-      +prog
-      +dRow('Poolrum',num(cap('261bb3cf-1d26-4aba-8f36-f5858b40cc20','measure_temperature'),1)+' °C')+dRow('Luftfukt poolrum',num(cap('261bb3cf-1d26-4aba-8f36-f5858b40cc20','measure_humidity'),0)+' %');
+      +((CFG&&CFG.paNu)?popKnappar('pool'):'');
   }else if(which==='tv'){title='TV';
     /* v713: samma innehåll som den gamla TV-rutans fjärrkontroll. */
-    _popupRebuild=gtvHTML;
-    body=gtvHTML();
+    /* v980: nya ramen (fjärrkontrollen har inget huvudvärde). */
+    _popupRebuild=function(){return popStil('violet')+gtvHTML();};
+    body=_popupRebuild();
   }else if(which==='hem'){title='Belysning';
     /* v972: belysningsrutan öppnar den här: Tänd/Släck allt, lamporna rum för
        rum och knapparna som hör till Hem (Auto). Ritas om med rummen
@@ -1141,9 +1153,12 @@ function openDetailKarna(which){
     _popupRebuild=musikPopHTML;musikPopHTML._zk=true;_musikFel=null;
     body=musikPopHTML();
   }else if(which==='dish'){title='Diskmaskin';const lg=diskLage(),kor=(lg==='kor'),pr=parsePct(cap(DEV.dish,'bshc_string.progress')),rem=parseRemain(cap(DEV.dish,'bshc_string.remaining_time'));
-    const bar=(kor&&pr!=null)?('<div class="pbar"><i style="width:'+pr+'%"></i></div>'):'';
-    body=dRow('Status',kor?'diskar':(lg==='redo'?'går inte':'avstängd'))+(pr!=null&&kor?dRow('Klart',pr+' %'):'')+(kor&&rem!=null&&rem>0?dRow('Tid kvar','~'+(rem>=60?Math.floor(rem/60)+' h '+(rem%60)+' min':rem+' min'))+dRow('Klar ca',finishTime(rem)):'')+bar
-      +((CFG&&CFG.paNu)?popKnappar('dish'):'');
+    /* v980: nya stilen – läget stort, förloppet som stapel, tid kvar i fälten. */
+    const kvar=(kor&&rem!=null&&rem>0)?'~'+(rem>=60?Math.floor(rem/60)+' h '+(rem%60)+' min':rem+' min'):null;
+    topp=popStil('blue')+popHero({tal:kor?(pr!=null?pr:'Diskar'):(lg==='redo'?'Redo':'Av'),enhet:kor&&pr!=null?'%':'',
+      lab:kor?'Diskar':(lg==='redo'?'Går inte just nu':'Avstängd'),sub:kvar?'Klar ca '+finishTime(rem):'',mat:kor?pr:null,
+      falt:kor?[['Tid kvar',kvar,'blue'],['Klar ca',kvar?finishTime(rem):null,'ok']]:[]});
+    body=((CFG&&CFG.paNu)?popKnappar('dish'):'');
   }else if(which==='cars'){title='Bilar';
     /* Egen byggare, så växlarna kan rita om rutan utan att bygga om allt. */
     _popupRebuild=bilarPopHTML;
@@ -1158,10 +1173,13 @@ function openDetailKarna(which){
   }else if(which==='air'){title='Luft i köket';
     body=dRow('CO₂',num(cap(DEV.vader,'measure_co2'),0)+' ppm')+dRow('Temperatur',num(cap(DEV.vader,'measure_temperature'),1)+' °C')+dRow('Luftfukt',num(cap(DEV.vader,'measure_humidity'),0)+' %')+dRow('Ljudnivå',num(cap(DEV.vader,'measure_noise'),0)+' dB');
   }else if(which==='sold'){title='Elnät · totalt';
-    body=dRow('Sålt totalt',num(cap(DEV.pulse,'meter_power.exported'),0)+' kWh')+dRow('Köpt totalt',num(cap(DEV.pulse,'meter_power.imported'),0)+' kWh')+dRow('Netto',num((cap(DEV.pulse,'meter_power.imported')||0)-(cap(DEV.pulse,'meter_power.exported')||0),0)+' kWh');
+    /* v980: nya stilen – mätarens netto stort. */
+    const mi=cap(DEV.pulse,'meter_power.imported'),me=cap(DEV.pulse,'meter_power.exported');
+    topp=popStil('blue')+popHero({tal:(mi==null&&me==null)?null:num(((mi||0)-(me||0))/1000,1),enhet:'MWh',lab:'Netto köpt',sub:'Elmätaren sedan start',
+      falt:[['Köpt totalt',mi==null?'–':num(mi,0)+' kWh','hot'],['Sålt totalt',me==null?'–':num(me,0)+' kWh','ok']]});
   }else if(which==='boughtyear'){const dlgw=$('dlg');if(dlgw&&dlgw.classList)dlgw.classList.add('wide');
     setT('dlg-title','Förbrukning & historik');setIcon('dlg-ic','plug');
-    const bdb=$('dlg-body');if(bdb)bdb.innerHTML=buildBoughtYear();
+    const bdb=$('dlg-body');if(bdb)bdb.innerHTML=popStil('warm')+buildBoughtYear();   /* v980: nya ramen */
     const bkb=$('dlg-back');if(bkb&&bkb.classList)bkb.classList.add('open');dlgTop();return;
   }else if(which==='weather'){title='Väder · Onsala';
     /* v766: läget nu som rutor och SMHI:s prognos – se vpHTML. Har prognosen
@@ -1170,11 +1188,21 @@ function openDetailKarna(which){
     if(!FORECAST)fetchSmhiForecast().then(function(){var e=$('vp-prog');
       if(e&&_dlgWhich==='weather'){e.innerHTML=vpPrognosHTML();}});
   }else if(which==='humidity'){title='Luftfuktighet';
-    body=dRow('Utomhus',num(cap(DEV.outdoor,'measure_humidity'),0)+' %')+dRow('Inne · kök',num(cap(DEV.vader,'measure_humidity'),0)+' %')+dRow('Poolrum',num(cap('261bb3cf-1d26-4aba-8f36-f5858b40cc20','measure_humidity'),0)+' %');
+    /* v980: nya stilen – utomhus stort, inne och poolrummet i fälten. */
+    const hu=cap(DEV.outdoor,'measure_humidity'),hk=cap(DEV.vader,'measure_humidity'),hp=cap('261bb3cf-1d26-4aba-8f36-f5858b40cc20','measure_humidity');
+    topp=popStil('blue')+popHero({tal:hu==null?null:num(hu,0),enhet:'%',lab:'Utomhus',sub:hu==null?'':(hu<35?'Torr luft':hu<75?'Normalt':hu<90?'Fuktig luft':'Mycket fuktigt'),mat:hu,
+      falt:[['Inne · kök',hk==null?null:num(hk,0)+' %','ok'],['Poolrum',hp==null?null:num(hp,0)+' %','cyan']]});
   }else if(which==='rain'){title='Regn';
-    body=dRow('Senaste timmen',num(cap(DEV.rain,'measure_rain.1h'),1)+' mm')+dRow('Senaste 24h',num(cap(DEV.rain,'measure_rain.24h'),1)+' mm')+dRow('Intensitet nu',num(cap(DEV.rain,'measure_rain'),1)+' mm/h')+dRow('SMHI-läge',esc(cap(DEV.smhi,'measure_precipitation_situation_cp')||'–'))+dRow('Åska (sannolikhet)',num(cap(DEV.smhi,'measure_thunder_probability_cp'),0)+' %');
+    /* v980: nya stilen – dygnets regn stort. */
+    const r24=cap(DEV.rain,'measure_rain.24h'),r1=cap(DEV.rain,'measure_rain.1h'),rn=cap(DEV.rain,'measure_rain'),ras=cap(DEV.smhi,'measure_thunder_probability_cp');
+    topp=popStil('blue')+popHero({tal:r24==null?null:num(r24,1),enhet:'mm',lab:'Senaste dygnet',sub:rn!=null&&rn>0?'Regnar nu, '+num(rn,1)+' mm/h':'Regnar inte just nu',
+      falt:[['Senaste timmen',r1==null?null:num(r1,1)+' mm','blue',r1>0],['Åska',ras==null?null:Math.round(ras)+' %','gold']]});
+    body=dRow('SMHI-läge',esc(cap(DEV.smhi,'measure_precipitation_situation_cp')||'–'));
   }else if(which==='pressure'){const pr=cap(DEV.vader,'measure_pressure')||cap(DEV.smhi,'measure_air_pressure_cp'),tr=pressureTrend(pr);title='Lufttryck';
-    body=dRow('Nu',num(pr,0)+' hPa')+dRow('Trend (3h)',tr>0?'stigande ↑':tr<0?'sjunkande ↓':'stabilt →')+dRow('Tyder ofta på',tr>0?'uppklarnande väder':tr<0?'sämre väder på väg':'oförändrat väder');
+    /* v980: nya stilen – trycket stort, trenden bredvid. */
+    topp=popStil('violet')+popHero({tal:pr==null?null:num(pr,0),enhet:'hPa',lab:tr>0?'Stigande ↑':tr<0?'Sjunkande ↓':'Stabilt →',
+      sub:'Tyder ofta på '+(tr>0?'uppklarnande väder':tr<0?'sämre väder på väg':'oförändrat väder'),
+      falt:[['Trend 3 h',tr>0?'stiger':tr<0?'sjunker':'stabilt','violet'],['Läge',pr==null?null:(pr<1000?'lågtryck':pr>1022?'högtryck':'normalt'),'blue']]});
   }else if(which==='wind'){const wdir=windDeg();title='Vind';
     /* Raden "Enhetens text" visade vindmätarens egen textcapability när den sa
    något annat än den uppmätta vinkeln. Den lades till i v291 för att spåra
@@ -1184,8 +1212,13 @@ function openDetailKarna(which){
        elrutorna: rubrik, graf, tidsval, helskärm. */
     _grafByggare['wind']={titel:'Vind',full:function(cid){return windChartHTML(cid||'wind');}};
     _grafOmRita=function(){var w2=$('wind-sec');if(w2)w2.innerHTML=windSectionHTML();};
-    body='<div id="wind-sec">'+windSectionHTML()+'</div>'
-      +dRow('Hastighet',num(vindMs(),1)+' m/s')+dRow('Byvind',num(byMs(),1)+' m/s')+dRow('Riktning',(windDirTxt(wdir)||'–')+(wdir!=null?' · '+num(wdir,0)+'°':''))+dRow('SMHI-vind',num(cap(DEV.smhi,'measure_wind_speed_cp'),1)+' m/s');
+    /* v980: nya stilen – vinden nu stort med ord och riktning, byvind,
+       dygnets högsta och SMHI i fälten. */
+    const vms=vindMs(),bms=byMs(),vdM=windDayMax('wind'),vsm=cap(DEV.smhi,'measure_wind_speed_cp'),vo=windDesc(vms,bms);
+    topp=popStil('cyan')+popHero({tal:vms==null?null:num(vms,1),enhet:'m/s',lab:vo.charAt(0).toUpperCase()+vo.slice(1),
+      sub:(windDirTxt(wdir)?'Från '+esc(windDirTxt(wdir))+(wdir!=null?' · '+num(wdir,0)+'°':''):''),
+      falt:[['Byvind',bms==null?null:num(bms,1)+' m/s','cyan'],['Högst idag',vdM&&vdM.v!=null?num(vdM.v,1)+' m/s':null,'blue'],['SMHI',vsm==null?null:num(vsm,1)+' m/s','violet']]});
+    body='<div id="wind-sec">'+windSectionHTML()+'</div>';
     windInsFetch();                                  /* dygnets toppar ur Insights */
     _dlgWide=true;                                   /* grafen behöver bredden */
   }else if(which==='seatemp'){title='Badtemp · '+(CONFIG.BATH_NAME||'havet');
@@ -1194,13 +1227,14 @@ function openDetailKarna(which){
     const t=(typeof FEED!=='undefined')?FEED.sea:null;
     let lo=null,hi=null;try{const e=learnGet()['k:seatemp'];if(e&&e.s&&e.s.length){const cut=Date.now()-24*3600000;const vs=e.s.filter(p=>p[0]>=cut).map(p=>p[1]);if(vs.length){lo=Math.min.apply(null,vs);hi=Math.max.apply(null,vs);}}}catch(e){}
     const cls=t==null?'':(t>=20?'skönt':t>=17?'friskt':t>=14?'svalt':'kallt');
+    /* v980: nya stilen – havet stort, dygnets lägsta/högsta och poolen i fälten. */
+    const pvt=cap(DEV.pooltemp,'measure_temperature');
+    topp=popStil('cyan')+popHero({tal:t==null?null:num(t,1),enhet:'°',lab:'Havet vid '+esc(CONFIG.BATH_NAME||'badplatsen'),
+      sub:cls?cls.charAt(0).toUpperCase()+cls.slice(1):'',
+      falt:[['Lägst dygnet',lo==null?null:num(lo,1)+'°','blue'],['Högst dygnet',hi==null?null:num(hi,1)+'°','warm'],['Poolen',pvt==null?null:num(pvt,1)+'°','cyan']]});
     body='<div id="sea-graf">'+byggSeatemp()+'</div>'
-      +dSec('Nu')
-      +dRow('Just nu',t==null?'–':num(t,1)+' °C'+(cls?' · '+cls:''))
-      +(lo!=null?dRow('Dygnets lägsta',num(lo,1)+' °C'):'')
-      +(hi!=null?dRow('Dygnets högsta',num(hi,1)+' °C'):'')
+      +dSec('Om mätningen')
       +dRow('Plats',esc(CONFIG.BATH_NAME||'havet')+' ('+num(CONFIG.BATH_LAT,3)+', '+num(CONFIG.BATH_LON,3)+')')
-      +dRow('Poolen (jämför)',num(cap(DEV.pooltemp,'measure_temperature'),1)+' °C')
       +dRow('Källa','SMHI/Open-Meteo · ytvattentemp');
   }else if(which==='indoor'){title='Inomhus';
     const tv=cap(DEV.vard,'measure_temperature'),tk=cap(DEV.vader,'measure_temperature'),avg=indoorAvgTemp();
@@ -1246,7 +1280,8 @@ function openDetailKarna(which){
      v597, och brickans generella histSVG lade en andra graf ovanpå den — två
      bilder av samma batteri i samma ruta, med olika fönster och olika skala.
      Samma skäl som 'grid' redan står här av. */
-  if(tcfg&&tcfg.graph!==false&&which!=='cost'&&which!=='sun'&&which!=='forecast'&&which!=='grid'&&which!=='batt'&&which!=='wind'&&which!=='pool'&&which!=='seatemp'&&which!=='temps'&&!(typeof ZK!=='undefined'&&ZK[which])){const gv=metricVizHTML(tcfg);if(gv)body=metricVizIsBars(tcfg)?(body+gv):(gv+body);}
+  if(tcfg&&tcfg.graph!==false&&which!=='cost'&&which!=='sun'&&which!=='forecast'&&which!=='grid'&&which!=='batt'&&which!=='wind'&&which!=='pool'&&which!=='seatemp'&&which!=='temps'&&!(typeof ZK!=='undefined'&&ZK[which])){const gv=metricVizHTML(tcfg,!!topp);if(gv)body=metricVizIsBars(tcfg)?(body+gv):(gv+body);}
+  body=topp+body;   /* v980: huvudvärdet överst, brickans graf under det */
   setT('dlg-title',title);setIcon('dlg-ic',icn);const bd=$('dlg-body');if(bd)bd.innerHTML=body;
   const back=$('dlg-back');if(back&&back.classList)back.classList.add('open');dlgTop();}
 function closeDetail(e){if(e){const t=e.target,onX=t&&t.closest&&t.closest('.dlg-x'),onBack=t&&t.classList&&t.classList.contains('dlg-back');if(!onX&&!onBack)return;}

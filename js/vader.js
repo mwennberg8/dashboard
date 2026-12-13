@@ -1395,16 +1395,17 @@ function vpHTML(){
   const sol=wxSolTider();
   /* v770: prognosen överst – det är den man öppnar rutan för. Läget nu är
      uppslag och står under. */
-  return '<div id="vp-prog">'+vpPrognosHTML()+'</div>'
+  /* v980: NYA STILEN. Ute stort med läget och känns som; vind, regn och fukt
+     i fälten under. Rutorna under Nu tar resten. */
+  const lage=g('measure_weather_situation_cp'),kn=g('air_temperature_feels_like_cp'),vms=vindMs(),r24=cap(DEV.rain,'measure_rain.24h'),fu=cap(DEV.outdoor,'measure_humidity');
+  const sub=[];if(kn!=null)sub.push('Känns som '+num(kn,0)+'°');
+  return popStil('blue')+popHero({tal:tOut==null?null:num(tOut,1),enhet:'°',lab:lage?esc(lage):'Ute',sub:sub.join(' · '),
+      falt:[['Vind',vms==null?null:num(vms,1)+' m/s','cyan'],['Regn 24 h',r24==null?null:num(r24,1)+' mm','blue'],['Luftfukt',fu==null?null:num(fu,0)+' %','violet']]})
+    +'<div id="vp-prog">'+vpPrognosHTML()+'</div>'
     +'<div class="dsec">Nu</div>'
-    +vpRad('Läge',esc(g('measure_weather_situation_cp')||'–'),wxIcon(g('measure_weather_situation_cp')),vpIkFarg(wxIcon(g('measure_weather_situation_cp'))))
-    +vpRad('Ute',(tOut==null?'–':num(tOut,1)+' °C'),'thermometer','var(--hot)')
-    +vpRad('Känns som',(g('air_temperature_feels_like_cp')==null?'–':num(g('air_temperature_feels_like_cp'),0)+' °C'),'thermometer','var(--warm)')
     +vpRad('Lägst idag',(ex.min==null?'–':num(ex.min,1)+' °C'),'thermometer-cold','var(--blue)')
     +vpRad('Högst idag',(ex.max==null?'–':num(ex.max,1)+' °C'),'thermometer-hot','var(--hot)')
-    +vpRad('Luftfuktighet',(cap(DEV.outdoor,'measure_humidity')==null?'–':num(cap(DEV.outdoor,'measure_humidity'),0)+' %'),'drop-half-bottom','var(--blue)')
     +vpRad('Lufttryck',(pres==null?'–':num(pres,0)+' hPa'+(tr>0?' ↑':tr<0?' ↓':' →')),'gauge','var(--faint)')
-    +vpRad('Regn 24 h',(cap(DEV.rain,'measure_rain.24h')==null?'–':num(cap(DEV.rain,'measure_rain.24h'),1)+' mm'),'cloud-rain','var(--blue)')
     +vpRad('Molnighet',(moln==null?'–':Math.round(moln)+'/8'),'cloud','var(--faint)')
     +vpRad('Sikt',(sikt==null?'–':num(sikt,0)+' km'),'cloud-fog','var(--faint)')
     +vpRad('Åska',(aska==null?'–':Math.round(aska)+' %'),'lightning','var(--gold)')

@@ -965,9 +965,17 @@ function tileTap(g,i){if(_lp.fired){_lp.fired=false;return;}const cfg=visadeRuto
   else openSensorDetail(cfg);}
 
 function openSensorDetail(cfg){const d=DATA[cfg.device],m=computeMetric(cfg);_tapCfg=null;
-  let body=dRow(m.label,m.v);
+  /* v980: NYA STILEN. Värdet stort överst, grafen i ett kort under och
+     enhetens övriga mätvärden som rutor under Fler värden. Färgen efter vad
+     som mäts. */
+  const c0=String(cfg.cap||''),acc=/temperature/.test(c0)?'warm':/humidity|rain/.test(c0)?'blue':/power|meter/.test(c0)?'gold':/co2|noise|pressure/.test(c0)?'violet':/wind|gust/.test(c0)?'cyan':'blue';
+  const te=popTalEnhet(m.v);
+  let topp=popStil(acc)+popHero({tal:te[0],enhet:te[1],lab:m.label,sub:m.sub?String(m.sub):((d&&d.name&&d.name!==m.label)?esc(d.name):'')});
+  let body='';
   if(d&&d.capabilitiesObj)Object.keys(d.capabilitiesObj).forEach(c=>{if(c===cfg.cap)return;const v=d.capabilitiesObj[c].value;if(typeof v==='number')body+=dRow(capLabel(c),num(v,inferDec(c))+(inferUnit(c)?' '+inferUnit(c):''));});
-  if(cfg.graph!==false){const gv=metricVizHTML(cfg);if(gv)body=metricVizIsBars(cfg)?(body+gv):(gv+body);}
+  if(body)body=dSec('Fler värden')+body;
+  if(cfg.graph!==false){const gv=metricVizHTML(cfg,true);if(gv)body=metricVizIsBars(cfg)?(body+gv):(gv+body);}
+  body=topp+body;
   const dlg=$('dlg');if(dlg&&dlg.classList){dlg.classList.remove('wide');dlg.classList.remove('edit');}
   setT('dlg-title',(d&&d.name)||m.label);setIcon('dlg-ic',m.icon);const bd=$('dlg-body');if(bd)bd.innerHTML=body;
   const back=$('dlg-back');if(back&&back.classList)back.classList.add('open');dlgTop();}

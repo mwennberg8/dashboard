@@ -2225,11 +2225,13 @@ function metricVizIsBars(cfg){if(!cfg||cfg.type!=='computed')return false;return
 /* cid: ett stabilt id per mätvärde, så fönstervalet hör ihop med just den
    brickan och inte med någon annan graf. */
 function metricVizCid(cfg){return 'm:'+histKeyFor(cfg);}
-function metricVizHTML(cfg){if(!cfg||cfg.graph===false)return '';
+/* v980: kort=true lägger grafen i ett kort (popKort) som i de nya popuperna. */
+function metricVizHTML(cfg,kort){if(!cfg||cfg.graph===false)return '';
+  const ik=function(h){return (kort&&h)?popKort(h):h;};
   if(cfg.type==='computed'){const k=cfg.key;
-    if(k==='spot'||k==='cost')return priceCurveSVG();
-    if(k==='solday'||k==='solyear')return dayBarsHTML('sol','kWh sol per dag','sun');
-    if(k==='boughtyear'||k==='soldyear'||k==='sold'||k==='bought')return dayBarsHTML('cost','kr per dag','warm');
+    if(k==='spot'||k==='cost')return ik(priceCurveSVG());
+    if(k==='solday'||k==='solyear')return ik(dayBarsHTML('sol','kWh sol per dag','sun'));
+    if(k==='boughtyear'||k==='soldyear'||k==='sold'||k==='bought')return ik(dayBarsHTML('cost','kr per dag','warm'));
     if(k==='poolheat'||k==='dish')return '';}
   if(metricNumber(cfg)==null)return '';
   const cid=metricVizCid(cfg);
@@ -2237,7 +2239,7 @@ function metricVizHTML(cfg){if(!cfg||cfg.graph===false)return '';
   /* v748: Väder-sidans rutor (vsub) får samma grafrubrik som rumsrutorna. */
   const rub=(g&&cfg.vsub)?grafRubrik(cid,computeMetric(cfg).label):'';
   /* Tidsval och helskärm bara när det finns en graf att styra. */
-  return g?(rub+g+grafTidsval(cid)):'';}
+  return g?(kort?(rub+popKort(g+grafTidsval(cid))):(rub+g+grafTidsval(cid))):'';}
 function dayBarsHTML(field,unit,color){let o=daysGet();let keys=Object.keys(o).sort();
   if(keys.length<2&&SOURCE==='demo-data'){o={};const t=Date.now();for(let i=6;i>=0;i--){const d=new Date(t-i*86400000).toISOString().slice(0,10);o[d]={sol:30+Math.round(Math.random()*80),cost:8+Math.round(Math.random()*35)};}keys=Object.keys(o).sort();}
   if(keys.length<2)return '';
