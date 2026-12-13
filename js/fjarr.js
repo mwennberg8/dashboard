@@ -60,11 +60,18 @@ function fjarrRamStart(){
       return r.apply(this,arguments);};
     /* Bara läsningar går ut. En ruta som slår på en lampa, en synk som skriver
        till Homey, en logg – allt som inte är GET stoppas här. */
+    /* v986: meddelandet bara när DU tryckt på något. Sidan gör egna
+       skrivningar i bakgrunden hela tiden (rum till appen, loggar) – de
+       stoppas tyst, annars poppade rutan upp gång på gång. */
+    var tryck=0,visat=0;
+    try{document.addEventListener('pointerdown',function(){tryck=Date.now();},true);}catch(e){}
     var f0=window.fetch;
     if(f0)window.fetch=function(u,o){
       var met=String((o&&o.method)||(u&&typeof u==='object'&&u.method)||'GET').toUpperCase();
       if(met!=='GET'&&met!=='HEAD'){
-        try{if(typeof toast==='function')toast('Styrning är avstängd i förhandsvisningen');}catch(e){}
+        var nu=Date.now();
+        if(nu-tryck<2500&&nu-visat>8000){visat=nu;
+          try{if(typeof toast==='function')toast('Styrning är avstängd i förhandsvisningen');}catch(e){}}
         return Promise.reject(new Error('förhandsvisning – bara läsning'));}
       return f0.apply(this,arguments);};
     try{document.documentElement.classList.add('fjarr-ram');}catch(e){}
@@ -98,6 +105,7 @@ function fjBackupSakra(){
     localStorage.setItem(FJ_BACKUP,JSON.stringify({at:Date.now(),nycklar:fjLayoutNu()}));
   }catch(e){}}
 function fjNamn(id,snap){
+  if(_fjNamn&&_fjNamn[id])return String(_fjNamn[id]);
   var o={};try{o=enhAlla();}catch(e){}
   var e=o[id];
   return (e&&e.namn)||(snap&&snap.namn)||'Skärmen';}
@@ -124,11 +132,16 @@ async function fjPublicera(tvinga){
   try{localStorage.setItem(FJ_PUB,JSON.stringify({h:h,at:Date.now()}));}catch(e){}
   return true;}
 /* Varje minut, på alla skärmar utom i förhandsvisningen. */
-async function fjKoll(){
+/* v986: hur det gick senast, så att det syns på skärmen själv varför den
+   inte kommer med i listan på telefonen. */
+function fjStatusSatt(ok,txt){try{localStorage.setItem(FJ_STATUS,JSON.stringify({at:Date.now(),ok:!!ok,txt:txt}));}catch(e){}}
+async function fjKoll(tvinga){
+  if(FJ_RAM)return false;
   /* Inte i ramar alls: plattläget på telefonen är också en ram, med telefonens
      id – den skulle annars lägga upp sig som en platta. */
-  if(FJ_RAM||_fjBusy||window.self!==window.top)return;
-  try{if(!appKan())return;}catch(e){return;}
+  if(window.self!==window.top){fjStatusSatt(false,'visas i plattläget – skärmen läggs bara upp i telefonläget');return false;}
+  if(_fjBusy)return false;
+  try{if(!appKan()){fjStatusSatt(false,'ingen direktkoppling till Homey-appen (demo eller ej ansluten)');return false;}}catch(e){return false;}
   _fjBusy=true;
   try{
     var id=enhetsId();
@@ -139,6 +152,13 @@ async function fjKoll(){
       if(b){var fanns=await fjHamta(FJ_PFX.backup+id);
         if(!fanns)await fjLagg(FJ_PFX.backup+id,b);
         localStorage.setItem(FJ_BKUP_UPP,'1');}}
+    /* v986: namnet som satts från en annan enhet, var tionde minut. */
+    if(tvinga||Date.now()-_fjNamnAt>10*60000){
+      _fjNamnAt=Date.now();
+      var nm=await fjHamta(FJ_NAMN_KEY);
+      if(nm){_fjNamn=nm;
+        var mitt=nm[id],reg=(enhAlla()[id]||{}).namn||'';
+        if(mitt&&mitt!==reg)try{enhSattNamn(mitt);}catch(e){}}}
     var inn=await fjHamta(FJ_PFX.in+id);
     if(inn&&inn.at){
       var tagen=parseInt(localStorage.getItem(FJ_TAGEN)||'0',10)||0;
@@ -146,10 +166,12 @@ async function fjKoll(){
       /* Bara nya ändringar, och aldrig en som skickades innan den här
          webbläsaren började föra layoutbok (en gammal post till samma id). */
       if(inn.at>tagen&&inn.at>fodd-60000&&Date.now()-inn.at<7*86400000){
-        await fjTaEmot(inn);_fjBusy=false;return;}}
-    await fjPublicera(false);
-  }catch(e){}
-  _fjBusy=false;}
+        await fjTaEmot(inn);_fjBusy=false;return true;}}
+    await fjPublicera(!!tvinga);
+    fjStatusSatt(true,'upplagd i Homey');
+  }catch(e){fjStatusSatt(false,'kunde inte lägga upp: '+((e&&e.message)||'okänt fel'));}
+  _fjBusy=false;
+  return true;}
 /* Lägger in en ändring (eller ångrar, eller återställer backupen). */
 async function fjTaEmot(inn){
   var fore=fjLayoutNu(),nycklar=null,hel=false,fel='';
@@ -198,7 +220,9 @@ function openSkarmar(){
   var bd=$('dlg-body');if(bd)bd.innerHTML='<div class="setup-t">Hämtar skärmarna från Homey…</div>';
   var bk=$('dlg-back');if(bk&&bk.classList)bk.classList.add('open');
   dlgTop();
-  fjListaHamta();}
+  /* Lägg upp den här skärmen först, så att den alltid är med och visar sitt läge. */
+  _fjBusy=false;
+  fjKoll(true).then(fjListaHamta,fjListaHamta);}
 async function fjListaHamta(){
   var bd=$('dlg-body');if(!bd)return;
   if(!appKan()){bd.innerHTML=fjListaHTML(null,'Kräver anslutning till Homey (dashboard-appen).');return;}
@@ -207,6 +231,7 @@ async function fjListaHamta(){
   if(!lista||!lista.nycklar){bd.innerHTML=fjListaHTML(null,'Kunde inte läsa från Homey.');return;}
   var ids=Object.keys(lista.nycklar).filter(function(k){return k.indexOf(FJ_PFX.snap)===0;})
     .map(function(k){return k.slice(FJ_PFX.snap.length);}).filter(function(id){return /^[a-z0-9]+$/i.test(id);});
+  if(FJ_NAMN_KEY in lista.nycklar){var nm=await fjHamta(FJ_NAMN_KEY);if(nm)_fjNamn=nm;}
   var rader=[];
   for(var i=0;i<ids.length;i++){
     var id=ids[i],s=await fjHamta(FJ_PFX.snap+id);
@@ -216,6 +241,9 @@ async function fjListaHamta(){
     var kv=(FJ_PFX.kvitt+id in lista.nycklar)?await fjHamta(FJ_PFX.kvitt+id):null;
     rader.push({id:id,s:s,inn:inn,kv:kv,bkup:(FJ_PFX.backup+id in lista.nycklar)});}
   var jag=enhetsId();
+  /* Den här skärmen visas alltid, även om den inte kom upp – med orsaken. */
+  if(!rader.some(function(r){return r.id===jag;}))
+    rader.push({id:jag,s:fjSnap(),inn:null,kv:null,ute:1});
   rader.sort(function(a,b){return (a.id===jag)-(b.id===jag)||(b.s.vagg||0)-(a.s.vagg||0)||(b.s.at||0)-(a.s.at||0);});
   _fjLista=rader;
   var bd2=$('dlg-body');if(bd2&&_fjLista===rader)bd2.innerHTML=fjListaHTML(rader,'');}
@@ -241,15 +269,40 @@ function fjListaHTML(rader,fel){
       +(arJag?'<span class="enh-du">den här</span>':'')
       +'<span class="enh-t">'+esc(enhNar(s.at))+'</span></div>'
       +'<div class="enh-m">'+esc(s.klass||'?')+' · '+esc(s.modell||'?')+' · '+esc(s.vy||'?')+' · '+esc(s.ver||'?')+'</div>'
-      +(fjStatus(r)?'<div class="enh-m">'+fjStatus(r)+'</div>':'');
+      +(fjStatus(r)?'<div class="enh-m">'+fjStatus(r)+'</div>':'')
+      +(arJag?'<div class="enh-m">'+fjEgetLage()+'</div>':'');
     if(!arJag)h+='<div class="seg-row" style="margin-top:8px"><button class="seg-btn on" onclick="fjOppna('+i+')">Visa och ändra layout</button></div>';
     h+='<div class="seg-row" style="margin-top:6px">'
       +(arJag?'':'<button class="seg-btn" id="fj-a-angra-'+i+'" onclick="fjAtgard('+i+',\'angra\')">Ångra senaste</button>')
       +'<button class="seg-btn" id="fj-a-backup-'+i+'" onclick="fjAtgard('+i+',\'backup\')">Återställ backup</button></div>'
+      +'<div class="seg-row" style="margin-top:6px"><button class="seg-btn" onclick="fjBytNamn('+i+')">Byt namn</button></div>'
       +'</div>';});
   h+='<div class="cfg-hint" style="margin-top:8px"><b>Återställ backup</b> lägger tillbaka layouten som skärmen hade när den här funktionen kom (v985). '
     +'<b>Ångra senaste</b> backar den senaste ändringen som skickats till skärmen.</div>';
   return h;}
+function fjEgetLage(){
+  var s=fjLasLokal(FJ_STATUS);
+  if(!s)return '<span class="fj-st vant">Inte upplagd i Homey än</span>';
+  var kl=new Date(s.at||0),t=('0'+kl.getHours()).slice(-2)+':'+('0'+kl.getMinutes()).slice(-2);
+  return '<span class="fj-st '+(s.ok?'ok':'fel')+'">'+esc((s.ok?'Upplagd i Homey ':'Inte upplagd: '+s.txt+' – ')+t)+'</span>';}
+/* v986: BYT NAMN på vilken skärm som helst. Namnen ligger i ETT gemensamt
+   fack i appen (skarmnamn_v1) – skärmens egen post i enhetsregistret skrivs av
+   skärmen själv och hade skrivit tillbaka det gamla namnet. Skärmen hämtar
+   sitt nya namn inom tio minuter och lägger in det i registret. */
+async function fjBytNamn(i){
+  var r=_fjLista&&_fjLista[i];if(!r)return;
+  var n=null;try{n=prompt('Namn på skärmen',fjNamn(r.id,r.s));}catch(e){}
+  if(n==null)return;
+  n=String(n).trim().slice(0,32);
+  try{
+    var nm=(await fjHamta(FJ_NAMN_KEY))||{};
+    if(n)nm[r.id]=n;else delete nm[r.id];
+    await fjLagg(FJ_NAMN_KEY,nm);
+    _fjNamn=nm;
+    if(r.id===enhetsId()&&n)try{enhSattNamn(n);}catch(e){}
+    try{toast(n?'Namnet sparat':'Namnet borttaget');}catch(e){}
+  }catch(e){try{toast('Kunde inte spara namnet i Homey');}catch(e2){}}
+  fjListaHamta();}
 /* Ångra och Återställ: två tryck, inget dialogfönster. */
 function fjAtgard(i,vad){
   var r=_fjLista&&_fjLista[i];if(!r)return;

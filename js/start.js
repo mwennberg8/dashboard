@@ -23,12 +23,14 @@ const FJ_FLAGGOR=['secScaleBas_v1','panuRutor_v1','egenlayout_v1'];
 /* Lokalt: fasta backupen, läget före senaste fjärrändring, senast mottagna
    ändring, senast upplagda layout, och om backupen lagts upp i appen. */
 const FJ_BACKUP='fjarr_backup_v1',FJ_FORE='fjarr_fore_v1',FJ_TAGEN='fjarr_tagen_v1',
-  FJ_PUB='fjarr_pub_v1',FJ_BKUP_UPP='fjarr_bkupp_v1';
+  FJ_PUB='fjarr_pub_v1',FJ_BKUP_UPP='fjarr_bkupp_v1',FJ_STATUS='fjarr_status_v1',
+  FJ_NAMN_KEY='skarmnamn_v1';   /* v986: namnen, {id:namn}, i appens backup – ett gemensamt ställe */
 /* I appens backup, + enhetsid. */
 const FJ_PFX={snap:'skarm_',in:'skarmin_',kvitt:'skarmkvitt_',backup:'skarmbackup_'};
 /* typeof: index-backup.html delar js/ men laddar inte fjarr.js. */
 var FJ_RAM=(typeof fjarrRamStart==='function')?fjarrRamStart():null;
 if(typeof fjBackupSakra==='function')fjBackupSakra();
+var _fjNamn={},_fjNamnAt=0;
 var _fjBusy=false,_fjLista=null,_fjBekrafta='',_fjTimer=null,_fjKvittoT=null,_fjSlang=false;
 
 /* ---------- [grund.js] ---------- */
@@ -2816,7 +2818,7 @@ var _beType='dev',_beIcon=null,_beLabel=null,_beDev=null,_beAct=null,_beFlow=nul
 var _beIdx=null;
 
 /* ===== konfiguration (kugghjulet uppe till höger, sedan v675) ===== */
-const APP_VERSION='v985';
+const APP_VERSION='v986';
 const CFG_DEF={paNu:true,wxRubrik:true,wxRubrikPl:false,theme:'auto',scenario:0,glowmul:0.2,glowsharp:0.25,sharpV:2,night:0,nclock:'on',nclockOffset:0,krcOp:0.42,battkwh:24,showspot:true,sync:true,autoreload:true,
   priceGreen:0.20,priceRed:0.80,priceMoms:0,prisPaslag:0,shareLayout:true,
   /* Nollvärdena är de inställningar som visat sig fungera på plattan, inte
@@ -3271,9 +3273,14 @@ setInterval(function(){try{battLoggKoll();}catch(e){}},60000);
    vid varje temperaturändring på Attefall, så tätare läsning ger färskare kort
    utan att kosta något nämnvärt. */
 setInterval(function(){try{if(!document.hidden&&appKan()){brvHamta();diskHamta();}}catch(e){}},300000);
-/* [fjarr.js] v985: lägg upp layouten och ta emot ändringar från telefonen, varje minut. */
-setTimeout(function(){try{fjKoll();}catch(e){}},12000);
+/* [fjarr.js] v985: lägg upp layouten och ta emot ändringar från telefonen, varje minut.
+   v986: första gången redan efter 4 s, och varje gång sidan kommer fram igen –
+   en telefon som bara öppnades en kort stund hann annars aldrig läggas upp. */
+setTimeout(function(){try{fjKoll();}catch(e){}},4000);
+setTimeout(function(){try{fjKoll();}catch(e){}},15000);
 setInterval(function(){try{fjKoll();}catch(e){}},60000);
+try{document.addEventListener('visibilitychange',function(){
+  if(!document.hidden)setTimeout(function(){try{fjKoll();}catch(e){}},1500);});}catch(e){}
 /* DYGNSBYTE. kronKoll ritar bara om när notisernas id ändras, så "idag" stod
    kvar på gårdagens notiser tills en ny kom — vilket kan dröja till klockan
    åtta. En gång i minuten räcker för att fånga midnatt. */
