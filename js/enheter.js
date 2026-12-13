@@ -874,14 +874,13 @@ function musikPopHTML(){
       +'<small>'+(sk?'Spelar · tryck för av':(cc?'Byter från Chromecast':'Slår på och väljer PHONO'))+'</small></button>':'')
     +'</div>';
   if(!d)return h;
-  /* FÖRSTÄRKAREN: på/av, volym och tysta. Håll in + eller − för fler steg. */
+  /* FÖRSTÄRKAREN: volym och tysta. Håll in + eller − för fler steg.
+     v983: ingen på/av-knapp (Markus) – bara Chromecast och Skivspelare slår
+     på och av förstärkaren. */
   h+='<div class="dsec">Förstärkare'+infoBlock('musikamp',
       'Förstärkaren styrs med IR från Homey. Varje tryck på + eller − är '+MUSIK_VOL_STEG+' steg; håll in för att fortsätta. '
       +'Homey kan inte läsa av volymen eller vilken källa som är vald – källan här är den som senast valdes från dashboarden. '
       +'När förstärkaren slås på i Homey ansluter minidatorn Nest Hub över Bluetooth, och när den slås av kopplas Huben bort.')+'</div>';
-  h+='<div class="gtv-rad">'
-    +'<button class="gtv-k txt mu-pow'+(pa?' pa':'')+'" onclick="musikPa('+(pa?'false':'true')+')">'+icon('power')+'<span>'+(pa?'Stäng av':'Slå på')+'</span></button>'
-    +'</div>';
   var vol=function(upp){return ' onpointerdown="musikVolStart('+upp+',event)" onpointerup="musikVolStopp()" onpointerleave="musikVolStopp()" onpointercancel="musikVolStopp()"'
     +' onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();musikVolFlera('+upp+',MUSIK_VOL_STEG);}" oncontextmenu="return false"';};
   h+='<div class="gtv-rad">'
@@ -889,11 +888,12 @@ function musikPopHTML(){
     +'<button class="gtv-k" aria-label="Tysta" title="Tysta" onclick="musikMute()">'+icon('speaker-x')+'</button>'
     +'<button class="gtv-k" aria-label="Höj volymen" title="Höj volymen"'+vol(true)+'>'+icon('speaker-high')+'<span class="mu-pm">+</span></button>'
     +'</div>';
-  /* KÄLLAN. */
-  h+=dSec('Källa');
+  /* KÄLLAN. v983: byter bara källa när förstärkaren är på – avstängd är
+     knapparna gråa och slår inte på något. */
+  h+=dSec(pa?'Källa':'Källa · förstärkaren är av');
   h+='<div class="gtv-rad">'+MUSIK_KALLOR.map(function(x){
     var akt=pa&&k&&k.k===x[0];
-    return '<button class="gtv-a mu-kalla'+(akt?' pa':'')+'" onclick="musikKallaVal(\''+x[0]+'\')">'+icon(x[2])+'<span>'+esc(x[1])+'</span></button>';}).join('')
+    return '<button class="gtv-a mu-kalla'+(akt?' pa':'')+'"'+(pa?'':' disabled')+' onclick="musikKallaVal(\''+x[0]+'\')">'+icon(x[2])+'<span>'+esc(x[1])+'</span></button>';}).join('')
     +'</div>';
   return h;}
 
@@ -927,11 +927,10 @@ async function musikChromecast(){
   finally{_musikUpptagen=false;_musikVanta=null;musikOm();if(!isDemo())setTimeout(load,900);}}
 async function musikKallaVal(k){
   var x=musikKallaDef(k);if(!x||_musikUpptagen)return;
+  /* v983: bara när förstärkaren är på – källknapparna slår inte på den. */
+  if(!musikAmpPa()){rumToast('Förstärkaren är av');return;}
   _musikUpptagen=true;_musikFel=null;
   try{
-    /* Avstängd: slå på först, annars går signalen inte fram. */
-    if(!musikAmpPa()){_musikVanta={t:Date.now(),txt:'Slår på förstärkaren…'};musikOm();
-      await musikSkriv(MUSIK_AMP,'onoff',true);if(!isDemo())await musikSov(MUSIK_UPPSTART_MS);}
     _musikVanta={t:Date.now(),txt:'Väljer '+x[1]+'…'};musikOm();
     await musikSkriv(MUSIK_AMP,x[3],true);
     musikKallaSpara(k);rumToast('Källa: '+x[1]);
