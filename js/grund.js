@@ -1928,7 +1928,7 @@ function c40GbgIn(map){
     if(c.distance)c.distance.value=txt;else c.distance={value:txt};}
   map[DEV.car]=d;return true;}
 function c40GbgStatus(){
-  if(!c40GbgToken())return 'Saknar nyckel till Markus Homey – skriv in den nedan.';
+  if(!c40GbgToken())return 'Saknar nyckel till Markus Homey – skriv in den i fältet ovanför.';
   if(_c40Gbg&&Date.now()-_c40GbgAt<=C40_GBG_GAMMAL)return 'Hämtad '+new Date(_c40GbgAt).toLocaleTimeString('sv-SE',{hour:'2-digit',minute:'2-digit'})+(_c40Gbg.available===false?' · bilen är offline i Markus Homey':'')+(_c40GbgFel?' · senaste försöket: '+_c40GbgFel:'');
   return 'Hämtas inte'+(_c40GbgFel?' ('+_c40GbgFel+')':'')+(_c40GbgAt?' – senaste värdena från '+new Date(_c40GbgAt).toLocaleString('sv-SE',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+' visas som offline.':'.');}
 

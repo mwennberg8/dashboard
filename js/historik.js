@@ -534,7 +534,9 @@ function dlgTop(){var b=$('dlg-body');_dlgY=0;if(b)b.scrollTop=0;dlgIdleReset();
   /* v980: ALLA POPUPER I NYA STILEN. De som inte valt färg själva (popStil)
      – inställningar, redigerare, listor – får ramen i blått i stället för den
      gamla stilen. */
-  if(!(b&&b.querySelector&&b.querySelector('.zk-hero,.zk-stil')))popStilPa('blue');}
+  if(!(b&&b.querySelector&&b.querySelector('.zk-hero,.zk-stil')))popStilPa('blue');
+  /* v984: sidor som öppnats ur Inställningar får en väg tillbaka dit. */
+  try{cfgReturRad(b);}catch(e){}}
 /* Färgen får anges som palettnamn ELLER som literal hex. Paletten har bara sex
    färger som går att skilja åt, och zonerna är åtta. Utan literalen tog två av
    dem samma färg som befintliga rader: 'ok' finns inte i paletten och föll

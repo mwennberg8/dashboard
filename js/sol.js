@@ -702,7 +702,7 @@ function zkAcText(d){
   return '<b>'+esc(acModeSv(md,true)||'på')+'</b>'+(t!=null&&isFinite(t)?' '+num(t,0)+'°':'');}
 /* v876: DOLDA KORT. Håll inne på ett kort → Dölj. Listan ligger i CFG.zkDold
    (synkas som övriga inställningar). v877: syns inte alls i popupen; de tas
-   fram igen under Inställningar → Husbilden (cfgZkDolda). */
+   fram igen under Inställningar → Rum och enheter (cfgRumHTML). */
 function zkDold(id){return !!(CFG&&CFG.zkDold&&CFG.zkDold[id]);}
 function zkDolj(id){CFG.zkDold=CFG.zkDold||{};CFG.zkDold[id]=1;_zkMeny=null;if(_zkVald===id)_zkVald=null;saveCfg();rumPopupUppdatera();}
 function zkVisaIgen(id){if(CFG&&CFG.zkDold){delete CFG.zkDold[id];saveCfg();}rumPopupUppdatera();try{if(document.querySelector('#dlg-body .cfg'))openConfig();}catch(e){}}
@@ -845,7 +845,7 @@ function zkPopHTML(k){
   /* v876: ETT RUTNÄT, inga avsnitt per sort. Lamporna först, sedan resten.
      Dolda kort (håll inne → Dölj) står sist och kan tas fram igen. */
   /* v877: en dold enhet finns inte här alls – den styrs någon annanstans. Den
-     tas fram igen under Inställningar → Husbilden. */
+     tas fram igen under Inställningar → Rum och enheter. */
   var ens=zkEnheter(k);
   var pa=ens.filter(function(d){return capOf(d,'onoff')===true;}).length;
   var tandaLampor=ens.filter(function(d){return zkArLampa(d)&&capOf(d,'onoff')===true;}).length;
@@ -2063,7 +2063,7 @@ function progLoggBody(){
       /* force=true: en cachad men TOM serie är just det fall vi står i, och
          då hjälper det inte att få tillbaka den oförändrad. */
       Promise.resolve(hist7Hamta?hist7Hamta(true):null).then(function(){
-        if(_dlgWhich==='proglogg'){var b=$('dlg-body');if(b)b.innerHTML=progLoggBody();}
+        if(_dlgWhich==='proglogg'){var b=$('dlg-body');if(b)b.innerHTML=progLoggBody();try{cfgReturRad(b);}catch(e){}}
       },function(){});
     }catch(e){}
   }

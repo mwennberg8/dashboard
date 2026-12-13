@@ -752,7 +752,7 @@ function fasInfo(){
   var v=fasVarst();
   return 'Huvudsäkring '+fasSakring()+' A · högsta fasen '
     +(v?('L'+v.fas+' på '+Math.round(v.kvot*100)+' %'):'okänd')
-    +'. Ändra säkringen i inställningarna om talet är fel.';
+    +'. Ändra säkringen under Inställningar → Energi & pris om talet är fel.';
 }
 function gridPowerSVG(pts,cid){
   cid=cid||'grid';
