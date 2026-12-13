@@ -4305,6 +4305,26 @@ body.vaggplatta .hus-flod{animation:none!important}
 :root:not([data-theme="light"]) .hus-tempknapp{background:rgba(26,31,40,.58);color:#d8dee9;border-color:rgba(236,239,244,.16);
   box-shadow:0 1cqw 3cqw -1.2cqw rgba(0,0,0,.75)}
 :root:not([data-theme="light"]) .hus-tempknapp.pa{color:#f0a060;border-color:#f0a060;background:rgba(60,40,26,.7)}
+/* v982: tomten vid skorstenen (23–25 december, husTomteRita i js/huset.js).
+   Skorstenen ritas om i bildens färger, ljus och mörk. Han vinkar då och då –
+   inte på väggplattan, som sparar på allt som rör sig. */
+.hus-tomte .tt{pointer-events:visiblePainted;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.hus-tomte .tt-skugga{fill:rgba(40,50,70,.12)}
+.hus-tomte .tt-sk{fill:#eef1f5;stroke:#97a2b2;stroke-width:.9}
+.hus-tomte .tt-sot{fill:#3a3f48}
+.hus-tomte .tt-kant{stroke:#c3cad5;stroke-width:1;fill:none}
+:root:not([data-theme="light"]) .hus-tomte .tt-sk{fill:#4a5870;stroke:#2c3545}
+:root:not([data-theme="light"]) .hus-tomte .tt-kant{stroke:#61708a}
+:root:not([data-theme="light"]) .hus-tomte .tt-skugga{fill:rgba(0,0,0,.3)}
+:root:not([data-theme="light"]) .hus-tomte .tt-kropp{filter:brightness(.88)}
+.hus-tomte .tt-vink{animation:tt-vinka 7s ease-in-out infinite}
+@keyframes tt-vinka{0%,62%,100%{transform:rotate(0)}68%{transform:rotate(-22deg)}74%{transform:rotate(8deg)}
+  80%{transform:rotate(-22deg)}86%{transform:rotate(8deg)}92%{transform:rotate(0)}}
+body.vaggplatta .hus-tomte .tt-vink{animation:none}
+.hus-tomte .tt-bubbla{opacity:0;transition:opacity .35s;pointer-events:none}
+.hus-tomte.hej .tt-bubbla{opacity:1}
+.hus-tomte .tt-bubbla path{fill:#fff;stroke:rgba(46,52,64,.25);stroke-width:1}
+.hus-tomte .tt-bubbla text{font:700 17px system-ui,-apple-system,"Segoe UI",sans-serif;fill:#c8262b}
 .hus-temp{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .35s;z-index:2}
 .hus-temp.pa{opacity:1}
 .hus-temp:not(.pa) .hus-tet{display:none}

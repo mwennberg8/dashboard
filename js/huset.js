@@ -698,6 +698,7 @@ function husRita(){
     try{husLappBild();}catch(e){}}
   try{husLjusRita(el);}catch(e){}
   try{husTempRita(el);}catch(e){}   /* v953: temperaturlagret */
+  try{husTomteRita(el);}catch(e){}   /* v982: tomten vid skorstenen 23–25 december */
   var v=husVarden();
   /* Solen: vänster tak → nedre mitten → övre mitten → höger tak → elcentralen. */
   var s=Math.max(0,v.sol||0),batt=v.batt||0;
@@ -833,4 +834,85 @@ function husTempRita(el){
       +(x2!=null?'<span class="tx bor">'+esc(p.extra2.namn)+' '+husTempText(x2)+'</span>':'');
     if(e._h!==h){e.innerHTML=h;e._h=h;}
   });
+}
+
+/* v982: TOMTEN VID SKORSTENEN. Den 23–25 december (HUS_TOMTE i start.js)
+   klättrar en tomte upp ur skorstenen på vänstra taket, med säcken bredvid.
+   Han vinkar, och ett tryck på honom ger en pratbubbla. Ritad för hand i SVG,
+   i bildens koordinater med skorstenens mitt som origo. Eget lager ovanpå
+   ledningarna (solens ledning går tvärs över skorstenen). */
+function husTomteNu(d){
+  var t=(typeof HUS_TOMTE!=='undefined')?HUS_TOMTE:null;if(!t)return false;
+  d=d||new Date();var md=(d.getMonth()+1)*100+d.getDate();
+  return md>=t.fran[0]*100+t.fran[1]&&md<=t.till[0]*100+t.till[1];}
+function husTomteSvg(){
+  var R='#c8262b',RM='#9e1c22',V='#f7f6f2',VK='#c9ccd3',H='#f2c6a4',M='#2f5d3a',L='#3b2a26';
+  return ''
+    /* skuggan på taket (ljuset kommer uppifrån vänster som i bilden) */
+    +'<ellipse class="tt-skugga" cx="3" cy="6" rx="19" ry="14"/>'
+    /* säcken till vänster om skorstenen, med ett paket som sticker upp */
+    +'<ellipse class="tt-skugga" cx="-21" cy="17" rx="10" ry="4"/>'
+    +'<rect x="-29" y="-6" width="9" height="8" rx="1" fill="#2f7a4a" stroke="'+L+'" stroke-width=".7" transform="rotate(-12 -24 -2)"/>'
+    +'<path d="M-28.5,-6 L-20,-7.8 M-24.6,-9.6 L-23.6,0" stroke="#e8c14a" stroke-width="1.4" transform="rotate(-12 -24 -2)"/>'
+    +'<path d="M-24,-1 C-32,0 -35,9 -31,15 C-28,18.5 -19,18.5 -16,15 C-13,9 -16,0 -24,-1 Z" fill="#a8763f" stroke="#5d3f22" stroke-width=".8"/>'
+    +'<path d="M-27,1 C-25,2 -22,2 -20,1" stroke="#5d3f22" stroke-width="1.6" fill="none" stroke-linecap="round"/>'
+    +'<path d="M-28,8 C-27,11 -26,13 -24,14" stroke="#c99a62" stroke-width="1.2" fill="none" stroke-linecap="round"/>'
+    /* skorstenen och sotet i den */
+    +'<rect class="tt-sk" x="-15" y="-17" width="30" height="34" rx="2.5"/>'
+    +'<rect class="tt-sot" x="-11" y="-13" width="22" height="16" rx="1.5"/>'
+    /* tomten */
+    +'<g class="tt-kropp">'
+    +'<path d="M-13,4 C-14,-8 -9,-14 0,-14 C9,-14 14,-8 13,4 Z" fill="'+R+'" stroke="'+RM+'" stroke-width=".8"/>'
+    +'<path d="M0,-6 V4" stroke="'+V+'" stroke-width="2.6"/>'
+    +'<path d="M-11,-9 Q-15.5,-4.5 -13.5,0.5" stroke="'+R+'" stroke-width="5.2" fill="none" stroke-linecap="round"/>'
+    +'<circle cx="-13.5" cy="2.2" r="2.7" fill="'+M+'" stroke="'+L+'" stroke-width=".6"/>'
+    +'<path d="M-8,-19 C-9.5,-10 -5,-3.5 0,-2.5 C5,-3.5 9.5,-10 8,-19 Z" fill="'+V+'" stroke="'+VK+'" stroke-width=".7"/>'
+    +'<circle cx="0" cy="-21" r="6.6" fill="'+H+'" stroke="#d9a283" stroke-width=".6"/>'
+    +'<circle cx="-4.1" cy="-19.4" r="1.5" fill="#ef8f82" opacity=".7"/><circle cx="4.1" cy="-19.4" r="1.5" fill="#ef8f82" opacity=".7"/>'
+    +'<circle cx="-2.3" cy="-22.2" r=".9" fill="#2b2b2b"/><circle cx="2.3" cy="-22.2" r=".9" fill="#2b2b2b"/>'
+    +'<path d="M0,-18.4 C-2,-20 -5.6,-19.6 -6.2,-17 C-4,-17.5 -1.8,-16.9 0,-17.5 C1.8,-16.9 4,-17.5 6.2,-17 C5.6,-19.6 2,-20 0,-18.4 Z" fill="'+V+'" stroke="'+VK+'" stroke-width=".5"/>'
+    +'<circle cx="0" cy="-19.6" r="1.5" fill="#e07b6a"/>'
+    +'<path d="M-7,-25.5 C-6,-33 1,-38.5 9,-37.5 C12,-37.2 14.2,-34.5 15,-31.5 L11.4,-31.2 C10.4,-33.2 8.6,-33.6 7.2,-32.6 C5.2,-30.6 6,-27.2 7.4,-25.5 Z" fill="'+R+'" stroke="'+RM+'" stroke-width=".8"/>'
+    +'<rect x="-8.6" y="-28" width="17.2" height="4.6" rx="2.3" fill="'+V+'" stroke="'+VK+'" stroke-width=".6"/>'
+    +'<circle cx="14.4" cy="-30.6" r="2.9" fill="'+V+'" stroke="'+VK+'" stroke-width=".6"/>'
+    /* den vinkande armen: axeln är origo, så att den kan vridas */
+    +'<g transform="translate(10.5,-10)"><g class="tt-vink">'
+    +'<path d="M0,0 Q6.5,-4.5 8.2,-13" stroke="'+R+'" stroke-width="5.2" fill="none" stroke-linecap="round"/>'
+    +'<path d="M5.6,-12.6 L10.8,-11.8" stroke="'+V+'" stroke-width="2" stroke-linecap="round"/>'
+    +'<circle cx="8.6" cy="-15.8" r="2.9" fill="'+M+'" stroke="'+L+'" stroke-width=".6"/>'
+    +'</g></g>'
+    +'</g>'
+    /* skorstenens framkant över tomtens midja */
+    +'<path class="tt-sk" d="M-15,1 H15 V14.5 A2.5,2.5 0 0 1 12.5,17 H-12.5 A2.5,2.5 0 0 1 -15,14.5 Z"/>'
+    +'<path class="tt-kant" d="M-11,1 H11"/>'
+    /* pratbubblan (tryck på tomten) */
+    +'<g class="tt-bubbla" transform="translate(4,-46)">'
+    +'<path d="M0,0 h96 a10,10 0 0 1 10,10 v16 a10,10 0 0 1 -10,10 h-78 l-12,9 l2,-9 h-8 a10,10 0 0 1 -10,-10 v-16 a10,10 0 0 1 10,-10 Z" transform="translate(0,-36)"/>'
+    +'<text x="48" y="-12" text-anchor="middle">God jul!</text>'
+    +'</g>';
+}
+function husTomteRita(el){
+  var karta=$('hus-karta');if(!karta)return;
+  var s=$('hus-tomte-svg'),pa=husTomteNu();
+  if(!pa){if(s&&s.parentNode)s.parentNode.removeChild(s);return;}
+  if(s)return;
+  var t=HUS_TOMTE,NS='http://www.w3.org/2000/svg';
+  s=document.createElementNS(NS,'svg');s.setAttribute('viewBox','0 0 1040 1120');s.setAttribute('id','hus-tomte-svg');
+  s.setAttribute('class','hus-tomte');
+  var g=document.createElementNS(NS,'g');
+  g.setAttribute('transform','translate('+t.x+','+t.y+') scale('+t.s+')');
+  g.setAttribute('class','tt');g.setAttribute('onclick','husTomteHej()');
+  g.setAttribute('role','img');g.setAttribute('aria-label','Tomten vid skorstenen');
+  g.innerHTML=husTomteSvg();
+  s.appendChild(g);
+  /* Direkt efter ledningarna: under rutorna och temperaturetiketterna. */
+  var ledn=$('hus-ledn-svg');
+  if(ledn&&ledn.parentNode===karta)karta.insertBefore(s,ledn.nextSibling);else karta.appendChild(s);
+  /* Han hälsar en gång när han dyker upp. */
+  setTimeout(husTomteHej,1500);
+}
+function husTomteHej(){
+  var s=$('hus-tomte-svg');if(!s)return;
+  s.classList.add('hej');clearTimeout(window._husTomteHej);
+  window._husTomteHej=setTimeout(function(){s.classList.remove('hej');},4500);
 }
