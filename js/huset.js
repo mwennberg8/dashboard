@@ -513,11 +513,11 @@ function husKallaLjus(k){
 }
 /* Mängden ljus följer dimningen: både hur starkt och hur långt skenet når.
    En lampa på lägsta dimning ger ett svagt men synligt sken. */
-/* Hur mycket fönstren lyser, i procent (Inställningar → Utseende). 75 som
+/* Hur mycket fönstren lyser, i procent (Inställningar → Husbilden). 75 som
    standard. Under 100 blir skenet svagare, över 100 både starkare och längre. */
 function husFonsterStyrka(){var v=(typeof CFG!=='undefined'&&CFG&&CFG.husFonster!=null)?+CFG.husFonster:75;
   return isFinite(v)?Math.max(0.2,Math.min(1.5,v/100)):0.75;}
-/* Utelampornas styrka, i procent (Inställningar → Utseende). 100 som standard.
+/* Utelampornas styrka, i procent (Inställningar → Husbilden). 100 som standard.
    Under 100 blir skenet svagare, över 100 både starkare och större. */
 function husUteStyrka(){var v=(typeof CFG!=='undefined'&&CFG&&CFG.husUte!=null)?+CFG.husUte:100;
   return isFinite(v)?Math.max(0.2,Math.min(1.5,v/100)):1;}

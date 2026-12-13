@@ -1288,6 +1288,8 @@ function closeDetail(e){if(e){const t=e.target,onX=t&&t.closest&&t.closest('.dlg
   const back=$('dlg-back');if(back&&back.classList)back.classList.remove('open');const dl=$('dlg');if(dl&&dl.classList)dl.classList.remove('nohead');_popupRebuild=null;zkPopAv();
   /* v709: popupens omritare följer inte med till nästa popup. */
   _grafOmRita=null;_dlgWhich=null;
+  /* v983: nästa gång börjar Inställningar på första sidan. */
+  _cfgSec=null;_cfgRetur=false;
   if(_dlgIdle){clearTimeout(_dlgIdle);_dlgIdle=null;}
   /* v975: ändrades layouten i popupen tas en ny skiss när den stängts. */
   if(_skissTvinga)setTimeout(function(){try{skissSpara();}catch(e){}},700);}

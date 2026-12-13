@@ -2793,7 +2793,7 @@ var _beType='dev',_beIcon=null,_beLabel=null,_beDev=null,_beAct=null,_beFlow=nul
 var _beIdx=null;
 
 /* ===== konfiguration (kugghjulet uppe till höger, sedan v675) ===== */
-const APP_VERSION='v982';
+const APP_VERSION='v983';
 const CFG_DEF={paNu:true,wxRubrik:true,wxRubrikPl:false,theme:'auto',scenario:0,glowmul:0.2,glowsharp:0.25,sharpV:2,night:0,nclock:'on',nclockOffset:0,krcOp:0.42,battkwh:24,showspot:true,sync:true,autoreload:true,
   priceGreen:0.20,priceRed:0.80,priceMoms:0,prisPaslag:0,shareLayout:true,
   /* Nollvärdena är de inställningar som visat sig fungera på plattan, inte
@@ -2833,16 +2833,22 @@ const SCENARIOS=[
    det man faktiskt andrar ofta (tema), och resten i undermenyer. Samma monster som
    openSizeMenu redan anvander: cfg-back-row med "‹ Tillbaka". */
 var _cfgSec=null;
-var CFG_SECS=[['utseende','Utseende','sun-dim','Layout och färger'],
-              ['glow','Glöd','sparkle','Styrka, skärpa och kalibrering'],
-              ['skarm','Skärm & läge','moon','Nattklocka, skärmsläckare, kiosk'],
-              ['energi','Energi & pris','lightning','Mätning, spotpris och solprognos'],
-              ['homey','Homey & synk','cloud','Synk, variabler, årsdata'],
-              ['styrning','Enhetsstyrning','lightbulb','Dölj enheter i rummen och rumsrutorna'],
-              ['uppd','Uppdatering','clock-counter-clockwise','Version och auto-uppdatering'],
-              /* 'wrench', inte 'gear' — den senare finns inte i ikonuppsättningen
-                 och gav en tom ruta i menyn. */
-              ['system','System','wrench','Version, rotation och återställning']];
+/* v983: undersidorna i Inställningar, i den ordning de visas. Femte fältet är
+   gruppen de står under på första sidan. Byggarna ligger i CFG_BYGG
+   (js/installningar.js). 'wrench', inte 'gear', för System – kugghjulet är
+   rotens egen ikon. */
+var CFG_SECS=[['startsida','Startsidan','house-simple','Avsnitt, väder, spotpris och På nu-raden','Utseende'],
+              ['husbild','Husbilden','house-line','Elrutan, ljuset i nattbilden, fönster och lampor','Utseende'],
+              ['styrning','Rum och enheter','lightbulb','Vilka enheter som syns i rummen','Utseende'],
+              ['glow','Glöd','sparkle','Styrka, skärpa och kalibrering','Utseende'],
+              ['skarm','Skärm & natt','moon','Nattklocka, skärmsläckare, helskärm och rotation','Utseende'],
+              ['energi','Energi & pris','lightning','Säkringar, spotpris, solprognos och årshistorik','Energi och notiser'],
+              ['notiser','Notiser','bell','Push till telefonen, morgon- och kvällsnotisen','Energi och notiser'],
+              ['homey','Homey & synk','cloud','Anslutning, synk, huvudenhet och skärmarna','Anslutning och system'],
+              ['system','System','wrench','Version, säkerhetskopia, felsökning och återställning','Anslutning och system']];
+/* v983: satt (till undersidans nyckel, '' = första sidan) medan en sida som
+   öppnats ur Inställningar visas – då får den en Tillbaka-rad. false annars. */
+var _cfgRetur=false;
 let _isNight=false,_ncWakeUntil=0;
 let _warnList=[],_warnIdx=0,_warnTick=0;
 var _tpDW=0, _tpSC=0, _kzoom='';   /* startsidans layoutbredd och skala - jamfor/insikter arver dem */

@@ -1141,7 +1141,7 @@ function huvudKvitto(ok){
    raden ovanför uppdateras, men den är lätt att missa. */
 function huvudValj(pa){
   huvudSatt(pa);
-  cfgGo('system');
+  cfgGo('homey');
   var e=$('huvud-svar');
   if(e)e.textContent=pa
     ? ('Den här enheten ('+enhetsNamn().toLowerCase()+') sparar nu till Homey. Övriga hämtar härifrån.')

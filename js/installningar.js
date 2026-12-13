@@ -1634,250 +1634,261 @@ function cfgKrcOp(d){
   CFG.krcOp=Math.max(.1,Math.min(.8,Math.round((krcOpac()+d*0.04)*100)/100));
   saveCfg();var n=$('cfgnum-krcop');if(n)n.textContent=Math.round(krcOpac()*100)+' %';
   try{renderTiles('flode');}catch(e){}}
-function openConfig(){
-  const demo=(SOURCE==='demo-data');
-  let h='<div class="cfg">';
-  if(_cfgSec==='utseende'){
-    h+=cfgBack();
-  h+='<div class="cfg-sec">Layout</div><div class="cfg-menu">';
-  h+=cfgMi('openSecMove(\'energy\')','arrow-fat-up','Ordna avsnitt','Flytta upp/ner och dölj');
-  h+=cfgMi('openEnheter()','desktop','Enheter','Vilka som använder dashboarden, och vem de tillhör');
-  h+=dRow('Huvudsäkring','<span class="dbtn-row" style="justify-content:flex-end">'
-    +'<button class="dbtn" onclick="sakringStep(-1)">–</button>'
-    +'<b id="sakr-v" style="min-width:44px;display:inline-block;text-align:center">'+fasSakring()+' A</b>'
-    +'<button class="dbtn" onclick="sakringStep(1)">+</button></span>');
+/* v983: INSTÄLLNINGARNA SORTERADE. Förut låg saker där de råkat hamna –
+   huvudsäkringen under Utseende, Homey-anslutningen under Skärm & läge,
+   notiserna under System och C40-nyckeln under Uppdatering. Nu har varje
+   undersida ett ämne, och roten delar upp dem i tre grupper (CFG_SECS i
+   js/start.js). Ingen inställning är borttagen, bara flyttad. */
+function cfgSekInfo(k){for(var i=0;i<CFG_SECS.length;i++)if(CFG_SECS[i][0]===k)return CFG_SECS[i];return null;}
+/* Undersidor som byggs av andra funktioner (Enheter, Solprognos, Kalibrering
+   …) får en Tillbaka-rad av dlgTop() så länge de öppnats härifrån. */
+function cfgRetur(){_cfgRetur=_cfgSec||'';}
+function cfgTillbaka(){var s=_cfgRetur;_cfgRetur=false;cfgGo(s||null);}
+function cfgReturRad(b){
+  if(_cfgRetur===false||!b||!b.querySelector||b.querySelector('.cfg-sida,.cfg-back-row'))return;
+  if(b.insertAdjacentHTML)b.insertAdjacentHTML('afterbegin','<div class="cfg-back-row"><button class="te-alt" onclick="cfgTillbaka()">‹ Tillbaka</button></div>');}
+function cfgMiUnder(fn,ic,titel,under){return cfgMi('cfgRetur();'+fn,ic,titel,under);}
+function cfgVal(lbl,fn,val,opts){
+  return '<div class="cfg-row"><span class="cfg-row-l">'+lbl+'</span><select class="cfg-sel" onchange="'+fn+'(this.value)">'
+    +opts.map(function(o){return '<option value="'+o[0]+'"'+(o[0]===val?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select></div>';}
+function cfgPaAv(lbl,fn,pa,pal,avl){return cfgVal(lbl,fn,pa?'on':'off',[['on',pal||'På'],['off',avl||'Av']]);}
+function cfgTips(t,stil){return '<div class="cfg-hint"'+(stil?' style="'+stil+'"':'')+'>'+t+'</div>';}
+
+function cfgStartsidaHTML(){
+  var h='<div class="cfg-sec">Avsnitt</div><div class="cfg-menu">';
+  h+=cfgMiUnder('openSecMove(\'energy\')','arrow-fat-up','Ordna avsnitt','Flytta upp och ner, och dölj');
   h+='</div>';
-  /* Husbilden högst upp på startsidan: hur mycket fönstren lyser. */
-  h+='<div class="cfg-sec">Husbilden</div>';
-  /* v881: elrutans läge. */
-  h+='<div class="cfg-row"><span class="cfg-row-l">Elrutan</span></div><div class="cfg-btns">'
+  h+='<div class="cfg-sec">Rutor och rader</div>';
+  h+=cfgVal('Vädret på startsidan','cfgWxRubrik',wxRubrik()?'on':'off',[['on','I rubriken'],['off','Eget kort']]);
+  h+=cfgPaAv('Spotpris-ruta','cfgSpot',CFG.showspot!==false,'Visa','Dölj');
+  h+=cfgVal('På nu-raden (knappar i rutornas popuper)','cfgPaNu',CFG.paNu!==false?'on':'off',[['on','På'],['off','Av – knappavsnittet']]);
+  h+='<div class="cfg-sec">Köpt/sålt-rutan</div>';
+  h+=krcOpRow();
+  return h;}
+
+function cfgHusbildHTML(){
+  var h='<div class="cfg-sec">Elrutan</div><div class="cfg-btns">'
     +'<button class="cfg-opt'+(husElLageNu()==='rad5'?' on':'')+'" onclick="cfgHusElLage(\'rad5\')">Längst ner, spotpriset som ruta</button>'
     +'<button class="cfg-opt'+(husElLageNu()==='botten'?' on':'')+'" onclick="cfgHusElLage(\'botten\')">Längst ner med spotbandet</button>'
     +'<button class="cfg-opt'+(husElLageNu()==='horn'?' on':'')+'" onclick="cfgHusElLage(\'horn\')">I hörnet</button></div>';
+  h+='<div class="cfg-sec">Ljus i nattbilden</div>';
   h+=stepRow('Ljus från fönstren','cfgnum-husfon',Math.round(husFonsterStyrka()*100)+' %','cfgHusFonster');
   h+=stepRow('Ljus från utelamporna','cfgnum-husute',Math.round(husUteStyrka()*100)+' %','cfgHusUte');
-  h+='<div class="cfg-hint">Skenet från fönster, glasdörrar, glastaken och utelampor i nattbilden. Under 100 % lyser de svagare, över 100 % starkare och längre ut.</div>';
-  h+='<div class="cfg-menu" style="margin-top:8px">'+cfgMi("window.open('hus-redigera.html','_blank','noopener')",'lamp','Flytta fönster och lampor','Redigeraren öppnas i en ny flik')+'</div>';
-  /* v877: enheter som dolts i rumspopuperna (håll inne på kortet → Dölj). */
+  h+=cfgTips('Skenet från fönster, glasdörrar, glastaken och utelampor i nattbilden. Under 100 % lyser de svagare, över 100 % starkare och längre ut.');
+  h+='<div class="cfg-sec">Fönster och lampor</div><div class="cfg-menu">'
+    +cfgMi("window.open('hus-redigera.html','_blank','noopener')",'lamp','Flytta fönster och lampor','Redigeraren öppnas i en ny flik')+'</div>';
+  return h;}
+
+/* Rum och enheter: vippan per enhet (CFG.rumDolj) och de som dolts med
+   håll-inne i rumspopuperna (CFG.zkDold) – två sätt att dölja, ett ställe. */
+function cfgRumHTML(){
+  var h='';
   try{var zd=Object.keys((CFG&&CFG.zkDold)||{}).filter(function(id){return DATA[id];});
-    if(zd.length){h+='<div class="cfg-hint" style="margin-top:10px">Dolda i rumspopuperna – tryck för att visa igen:</div><div class="zk-dolda">'
-      +zd.map(function(id){var d=DATA[id];return '<button class="zk-dold" onclick="zkVisaIgen(\''+id+'\')">'+icon(zkKortIkon(d))+'<span>'+esc(rNamn(d))+'</span><i>visa</i></button>';}).join('')+'</div>';}}catch(e){}
-  h+='<div class="cfg-sec">Köpt/sålt-rutan</div>';
-  h+=krcOpRow();
-  h+='</div>';
-  }else if(_cfgSec==='glow'){
-    /* v195: gloden lag utspridd. "Glow (alla rutor)" och en INBADDAD kalibrering
-       renderades i Utseende, samtidigt som ett kort oppnade openCalib() med samma
-       sak - kalibreringen fanns alltsa pa tva stallen och halva den utanfor sin
-       egen undermeny. Nu ligger allt som ror gloden har. */
-    h+=cfgBack();
-  h+='<div class="cfg-sec">Styrka på alla rutor</div>';
+    if(zd.length){h+='<div class="cfg-sec">Dolda i rumspopuperna</div>'
+      +cfgTips('Dolda genom att hålla inne på kortet i en rumspopup. Tryck för att visa igen.','margin-top:0')
+      +'<div class="zk-dolda">'
+      +zd.map(function(id){var d=DATA[id];return '<button class="zk-dold" onclick="zkVisaIgen(\''+id+'\')">'+icon(zkKortIkon(d))+'<span>'+esc(rNamn(d))+'</span><i>visa</i></button>';}).join('')+'</div>'
+      +'<div class="cfg-sec">Enheter i rummen</div>';}}catch(e){}
+  return h+cfgStyrningHTML();}
+
+function cfgGlowHTML(){
+  var h='<div class="cfg-sec">Styrka på alla rutor</div>';
   h+=stepRow('Styrka','cfgnum-glow',(function(){const D=Math.round((CFG.glowmul-1)*100);return (D>0?'+':'')+D+'%';})(),'cfgGlow');
   h+=stepRow('Skärpa','cfgnum-sharp',Math.round((CFG.glowsharp==null?.75:CFG.glowsharp)*100)+'%','cfgSharp');
-      h+='<div class="cfg-sec">Kalibrering</div>';
-    h+='<div class="cfg-hint" style="margin-top:0">Glöden tänds när ett värde sticker ut mot vad som är normalt för dig. Vad som räknas som normalt lär sig dashboarden av din egen historik – här ser du var gränserna ligger just nu.</div>';
-    h+=learnInfoHTML();
-    h+='<div class="cfg-menu" style="margin-top:10px">';
-    h+=cfgMi('openCalib()','gauge','Alla rutor i detalj','Följ inlärningen värde för värde');
-    h+='</div>';
-  }else if(_cfgSec==='skarm'){
-    h+=cfgBack();
-    h+='<div class="cfg-sec">Skärm & läge</div>';
-    h+=stepRow('Nattdämpning','cfgnum-night',(CFG.night||0)+'%','cfgNight');
-  h+='<div class="cfg-row"><span class="cfg-row-l">Nattklocka'+(ncAllowed()?'':' <span style="color:var(--faint);font-weight:600">· endast väggplattan</span>')+'</span><select class="cfg-sel" onchange="cfgNclock(this.value)"><option value="off"'+(CFG.nclock!=='on'?' selected':'')+'>Av</option><option value="on"'+(CFG.nclock==='on'?' selected':'')+'>På (natt)</option></select></div>';
-  h+='<div class="cfg-row"><span class="cfg-row-l">Skärmsläckare vid solnedgång'+(ncAllowed()?'':' <span style="color:var(--faint);font-weight:600">· endast väggplattan</span>')+'</span><div class="cfg-step"><button class="cfg-pm" onclick="cfgNclockOff(-1)">−</button><span class="cfg-num" id="cfgnum-nclockoff">'+nclockOffLabel()+'</span><button class="cfg-pm" onclick="cfgNclockOff(1)">+</button></div></div>';
-  h+='<div class="cfg-row"><span class="cfg-row-l">Spotpris-ruta</span><select class="cfg-sel" onchange="cfgSpot(this.value)"><option value="on"'+(CFG.showspot!==false?' selected':'')+'>Visa</option><option value="off"'+(CFG.showspot===false?' selected':'')+'>Dölj</option></select></div>';
-  h+='<div class="cfg-row"><span class="cfg-row-l">Kioskläge</span><select class="cfg-sel" onchange="cfgKiosk(this.value)">'+[['auto','Auto'],['on','Alltid på'],['off','Av']].map(o=>'<option value="'+o[0]+'"'+((CONFIG.KIOSK||'auto')===o[0]?' selected':'')+'>'+o[1]+'</option>').join('')+'</select></div>';
-  h+='<div class="cfg-sec">Helskärm & app</div><div class="cfg-hint" style="margin-top:0">Dölj Chromes adressfält. Helskärm fungerar direkt; "starta i helskärm" begär det vid första tryck efter start.</div>';
+  h+='<div class="cfg-sec">Kalibrering</div>';
+  h+=cfgTips('Glöden tänds när ett värde sticker ut mot vad som är normalt för dig. Vad som räknas som normalt lär sig dashboarden av din egen historik – här ser du var gränserna ligger just nu.','margin-top:0');
+  h+=learnInfoHTML();
+  h+='<div class="cfg-menu" style="margin-top:10px">'+cfgMiUnder('openCalib()','gauge','Alla rutor i detalj','Följ inlärningen värde för värde')+'</div>';
+  return h;}
+
+function cfgSkarmHTML(){
+  var bara=ncAllowed()?'':' <span style="color:var(--faint);font-weight:600">· endast väggplattan</span>';
+  var h='<div class="cfg-sec">Natt</div>';
+  h+=stepRow('Nattdämpning','cfgnum-night',(CFG.night||0)+'%','cfgNight');
+  h+='<div class="cfg-row"><span class="cfg-row-l">Nattklocka'+bara+'</span><select class="cfg-sel" onchange="cfgNclock(this.value)"><option value="off"'+(CFG.nclock!=='on'?' selected':'')+'>Av</option><option value="on"'+(CFG.nclock==='on'?' selected':'')+'>På (natt)</option></select></div>';
+  h+='<div class="cfg-row"><span class="cfg-row-l">Skärmsläckare vid solnedgång'+bara+'</span><div class="cfg-step"><button class="cfg-pm" onclick="cfgNclockOff(-1)">−</button><span class="cfg-num" id="cfgnum-nclockoff">'+nclockOffLabel()+'</span><button class="cfg-pm" onclick="cfgNclockOff(1)">+</button></div></div>';
+  h+='<div class="cfg-sec">Helskärm och kiosk</div>';
+  h+=cfgVal('Kioskläge','cfgKiosk',CONFIG.KIOSK||'auto',[['auto','Auto'],['on','Alltid på'],['off','Av']]);
   h+='<div class="cfg-row"><span class="cfg-row-l">Helskärm</span><button class="te-use" id="fs-btn" onclick="toggleFullscreen()">'+(isFullscreen()?'Avsluta helskärm':'Helskärm nu')+'</button></div>';
-  h+='<div class="cfg-row"><span class="cfg-row-l">Starta i helskärm</span><select class="cfg-sel" onchange="cfgAutoFull(this.value)"><option value="off"'+(CFG.autoFull?'':' selected')+'>Av</option><option value="on"'+(CFG.autoFull?' selected':'')+'>På</option></select></div>';
+  h+=cfgPaAv('Starta i helskärm','cfgAutoFull',!!CFG.autoFull);
+  h+=cfgTips('Döljer Chromes adressfält. Helskärm fungerar direkt; "starta i helskärm" begär det vid första tryck efter start.','margin-top:6px');
+  h+='<div class="cfg-row"><span class="cfg-row-l">Lås till stående</span><div class="cfg-btns">'
+    +'<button class="cfg-opt'+(CFG.lasPortratt!==false?' on':'')+'" onclick="cfgLas(1)">På</button>'
+    +'<button class="cfg-opt'+(CFG.lasPortratt===false?' on':'')+'" onclick="cfgLas(0)">Av</button>'
+    +'</div></div>';
+  h+=cfgTips('Telefonens egen rotationslåsning gäller inte installerade webbappar — de följer manifestets inställning. Med detta på ligger sidan kvar i stående när du vrider telefonen.','margin-top:6px');
   h+='<div class="cfg-row"><span class="cfg-row-l">Sida vid håll på live</span>'
     +'<input class="cfg-inp" style="width:150px;font-size:11px;text-align:left" type="text" autocomplete="off" '
     +'value="'+esc(extUrl())+'" placeholder="'+esc(EXT_URL_DEF)+'" onchange="cfgExtUrl(this.value)"></div>';
-  h+='<div class="cfg-hint" style="margin-top:6px">Öppnas i en ram ovanpå dashboarden när live-indikatorn hålls inne i plattläget. Tomt fält återställer.</div>';
-  /* Anslutningen: vilken vag som anvands just nu, och mojlighet att byta. */
-  {
-    var _c=credGet();
-    var _via=BASE?(BASE.indexOf('connect.athom.com')>0?'molnet':'lokalt nät'):'ingen';
-    h+='<div class="cfg-row"><span class="cfg-row-l">Anslutning</span>'
-      +'<button class="te-use" onclick="setupVisa()">'+(_c.token?'Ändra':'Anslut')+'</button></div>';
-    h+='<div class="cfg-hint" style="margin-top:6px">'
-      +(_c.token
-        ? ('Ansluten via <b>'+esc(_via)+'</b>'+(BASE?(' — '+esc(BASE.replace(/^https?:\/\//,''))):'')+'. '
-           +'Homey-ID <code>'+esc(_c.homeyId||'–')+'</code>. Token sparad i den här webbläsaren, '
-           +'inte i sidans fil.')
-        : 'Inga uppgifter sparade. Tryck Anslut.')
-      +'</div>';
-    if(_c.token)h+='<div class="cfg-row"><span class="cfg-row-l">Glöm uppgifter</span>'
-      +'<button class="te-alt" onclick="if(confirm(\'Ta bort token och Homey-ID ur den här webbläsaren?\')){credRensa();location.reload();}">Ta bort</button></div>';
-  }
+  h+=cfgTips('Öppnas i en ram ovanpå dashboarden när live-indikatorn hålls inne i plattläget. Tomt fält återställer.','margin-top:6px');
+  h+='<div class="cfg-sec">App</div>';
   h+='<div class="cfg-row"><span class="cfg-row-l">Installera som app</span>'
     +'<button class="te-use" id="install-btn" onclick="installApp()">'
     +(pwaStandalone()?'Redan installerad':(_deferredInstall?'Installera':'Uppdatera status'))+'</button></div>';
-  h+='<div class="cfg-hint" style="margin-top:6px;line-height:1.65">'+pwaRows()+'</div>';
-  }else if(_cfgSec==='energi'){
-    h+=cfgBack();
+  h+=cfgTips(pwaRows(),'margin-top:6px;line-height:1.65');
+  return h;}
+
+function cfgEnergiHTML(){
+  var h='<div class="cfg-sec">Säkringar</div>';
+  h+=stepRow('Huvudsäkring','sakr-v',fasSakring()+' A','sakringStep');
   /* v907: säkringsvaktens gräns – Logic-variabeln sakring_max_a, som
-     energistyr 3.12.0 läser varje minut. */
-  h+='<div class="cfg-sec">Säkringsvakten</div>';
+     energistyr läser varje minut. */
   h+=sakVaktRad('max','Högsta ström per fas')+sakVaktRad('tol','Tillåten överskridning')+sakVaktRad('tid','Fördröjning');
   h+='<div class="cfg-hint" id="cfg-sakvakt-s">'+esc(sakVaktText())+'</div>';
-  h+='<div class="cfg-sec">Prisdata</div>';
-  h+='<div class="cfg-hint" style="margin-top:0">'+esc(monTibText())+' '+esc(monDiagText())+'</div>';
+  h+='<div class="cfg-sec">Pris</div><div class="cfg-menu">';
+  h+=cfgMiUnder('openSpotEdit()','tag','Spotpris','Färggränser, moms och påslag');
+  h+='</div>';
+  h+=cfgTips(esc(monTibText())+' '+esc(monDiagText()),'margin-top:8px');
   h+='<div class="cfg-btns"><button class="cfg-opt" onclick="tibKrFetch();openConfig()">Läs Tibber-variabeln</button>'
     +'<button class="cfg-opt" onclick="monBackfillNu();openConfig()">Hämta ur Insights igen</button></div>';
-  /* Solprognosen låg förut under Utseende, bland storleks- och layoutval —
-     ingen letar efter en exportfunktion där. Hit hör den: det är energidata. */
-  h+='<div class="cfg-sec">Solprognos</div>';
-  h+=cfgMi('openProgLogg()','sun','Solprognos · träffsäkerhet','Hur mycket prognosen brukar bomma, och export per dygn och per timme');
-  h+='<div class="cfg-sec">Energimätning</div>';
+  h+='<div class="cfg-sec">Sol</div><div class="cfg-menu">';
+  h+=cfgMiUnder('openProgLogg()','sun','Solprognos · träffsäkerhet','Hur mycket prognosen brukar bomma, och export per dygn och per timme');
+  h+='</div>';
+  h+='<div class="cfg-sec">Batteri och mätning</div>';
   h+=stepRow('Batteri kWh','cfgnum-batt',((CFG.battkwh||10))+'','cfgBatt');
   h+='<div class="cfg-row"><span class="cfg-row-l">Köpt i år (kWh)</span><div class="cfg-step"><input id="cfg-boughtyear" class="cfg-inp" type="number" inputmode="numeric" value="'+(boughtYear()!=null?Math.round(boughtYear()):'')+'"><button class="cfg-pm wide" onclick="calibBoughtYear()">Kalibrera</button></div></div>';
   h+='<div class="cfg-hint" id="cfg-by-status">Ange den verkliga siffran för köpt el hittills i år, så justeras baslinjen mot Homeys totalmätare.</div>';
-  h+='<div class="cfg-hint" style="font-weight:700;color:var(--ink);margin-top:14px">Historik – tidigare år (kWh)</div>';
-  h+='<div class="cfg-hint">Total förbrukning och solel (kWh) per år. Visas i \'Köpt & förbrukning\'. Framtida år lagras automatiskt vid årsskiftet.</div>';
+  h+='<div class="cfg-sec">Tidigare år</div>';
+  h+=cfgTips('Total förbrukning och solel (kWh) per år. Visas i \'Köpt & förbrukning\'. Nya år lagras automatiskt vid årsskiftet.','margin-top:0');
   h+='<div id="yh-list">'+yhListHtml()+'</div>';
+  h+='<div class="cfg-row"><span class="cfg-row-l">Lägg till</span><div class="cfg-step"><input id="yh-year" class="cfg-inp" style="width:56px" type="number" inputmode="numeric" placeholder="år"><input id="yh-total" class="cfg-inp" style="width:72px" type="number" inputmode="numeric" placeholder="total"><input id="yh-sol" class="cfg-inp" style="width:62px" type="number" inputmode="numeric" placeholder="sol"><button class="cfg-pm wide" onclick="yhSave()">Spara</button></div></div>';
+  return h;}
 
-  }else if(_cfgSec==='homey'){
-    h+=cfgBack();
-  h+='<div class="cfg-sec">Synk via Homey</div>';
-  h+='<div class="cfg-row"><span class="cfg-row-l">Hämta vid start</span><select class="cfg-sel" onchange="cfgSync(this.value)"><option value="on"'+(CFG.sync!==false?' selected':'')+'>På</option><option value="off"'+(CFG.sync===false?' selected':'')+'>Av</option></select></div>';
-  h+='<div class="cfg-row"><span class="cfg-row-l">Dela layout mellan enheter</span><select class="cfg-sel" onchange="cfgShare(this.value)"><option value="on"'+(CFG.shareLayout!==false?' selected':'')+'>På</option><option value="off"'+(CFG.shareLayout===false?' selected':'')+'>Av</option></select></div>';
-  h+='<div class="cfg-hint" style="margin-top:0">På: telefon och platta delar samma sparade layout (ändra på en, spara, hämta på den andra). Av: varje enhet har egen layout.</div>';
+function cfgNotiserHTML(){
+  var h='<div class="cfg-sec">Notiser till telefonen</div>';
+  h+='<div class="cfg-row"><span class="cfg-row-l">Läge</span>'
+    +'<span class="cfg-num" id="push-lage">'+esc(_pushLage)+'</span></div>';
+  h+='<div class="cfg-btns" id="push-knappar" style="margin-top:6px">'
+    +'<button class="cfg-opt" onclick="pushPa().then(cfgPushRita)">Slå på</button>'
+    +'<button class="cfg-opt" onclick="pushAv().then(cfgPushRita)">Stäng av</button>'
+    +'<button class="cfg-opt" onclick="pushProv().then(cfgPushRita)">Prov</button>'
+    +'</div>';
+  h+=cfgTips('Provnotisen kastas om den inte kommit fram inom två minuter, så en som dyker upp långt senare är alltid '
+    +'ett tecken på något annat. Chrome visar notisen även med skärmen släckt, och trycket öppnar sammanfattningen direkt. '
+    +'Kräver Homey-appen 2.33.0 eller senare. Väggplattan prenumererar inte.','margin-top:6px');
+  h+='<div class="cfg-sec">Morgon- och kvällsnotisen</div>';
+  h+='<div class="cfg-row"><span class="cfg-row-l">Morgon</span>'
+    +'<input class="cfg-inp" id="dag-m" type="time" value="'+esc(dagTid('morgon'))+'" onchange="dagTidSatt()"></div>';
+  h+='<div class="cfg-row"><span class="cfg-row-l">Kväll</span>'
+    +'<input class="cfg-inp" id="dag-k" type="time" value="'+esc(dagTid('kvall'))+'" onchange="dagTidSatt()"></div>';
+  h+='<div class="cfg-btns" style="margin-top:6px">'
+    +'<button class="cfg-opt" onclick="dagProv(false)">Skriv morgonnotis nu</button>'
+    +'<button class="cfg-opt" onclick="dagProv(true)">Skriv kvällsnotis nu</button>'
+    +'<button class="cfg-opt" onclick="dagSpar()">Visa senaste kontrollen</button>'
+    +'</div>';
+  h+='<div class="cfg-hint" id="dag-spar" style="margin-top:6px;white-space:pre-line"></div>';
+  h+=cfgTips('Notiserna hamnar i notislistan. Sophämtningen påminns kvällen innan och samma morgon. '
+    +'Dagsnotiser kastas efter fyra timmar — en morgonrapport klockan sex på kvällen är sämre än ingen alls.','margin-top:6px');
+  setTimeout(cfgPushRita,60);
+  return h;}
+
+function cfgHomeyHTML(){
+  var h='<div class="cfg-sec">Anslutning</div>';
+  var _c=credGet();
+  var _via=BASE?(BASE.indexOf('connect.athom.com')>0?'molnet':'lokalt nät'):'ingen';
+  h+='<div class="cfg-row"><span class="cfg-row-l">Homey</span>'
+    +'<button class="te-use" onclick="setupVisa()">'+(_c.token?'Ändra':'Anslut')+'</button></div>';
+  h+=cfgTips(_c.token
+      ? ('Ansluten via <b>'+esc(_via)+'</b>'+(BASE?(' — '+esc(BASE.replace(/^https?:\/\//,''))):'')+'. '
+         +'Homey-ID <code>'+esc(_c.homeyId||'–')+'</code>. Token sparad i den här webbläsaren, inte i sidans fil.')
+      : 'Inga uppgifter sparade. Tryck Anslut.','margin-top:6px');
+  if(_c.token)h+='<div class="cfg-row"><span class="cfg-row-l">Glöm uppgifter</span>'
+    +'<button class="te-alt" onclick="if(confirm(\'Ta bort token och Homey-ID ur den här webbläsaren?\')){credRensa();location.reload();}">Ta bort</button></div>';
+  /* v939/v940: C40 finns bara i Markus Homey – nyckeln dit. */
+  {var _gt=c40DeladNyckel()||String(CFG.c40GbgToken||'');
+    h+='<div class="cfg-row"><span class="cfg-row-l">Nyckel till Markus Homey (C40)<small style="display:block;color:var(--dim);font-weight:400">'+(_gt?'sparad – följer med till alla skärmar':(c40GbgToken()?'Göteborgsdashboardens på den här skärmen':'behövs på skärmar utan Göteborgsdashboarden'))+'</small></span>'
+      +'<input class="cfg-sel" type="password" autocomplete="off" placeholder="'+(_gt?'••••••':'API-nyckel')+'" onchange="cfgC40Token(this.value)" style="max-width:180px"></div>'
+      +'<div class="setup-t" id="c40gbg-status">'+esc(c40GbgStatus())+'</div>';}
+  h+='<div class="cfg-row"><span class="cfg-row-l">Hämta nya värden</span><select class="cfg-sel" onchange="cfgInterval(this.value)">'+[5,10,15,30,60,120].map(s=>'<option value="'+s+'"'+((CONFIG.REFRESH_SECONDS||5)===s?' selected':'')+'>var '+s+' s</option>').join('')+'</select></div>';
+
+  h+='<div class="cfg-sec">Synk mellan skärmar</div>';
+  h+=cfgPaAv('Hämta vid start','cfgSync',CFG.sync!==false);
+  h+=cfgPaAv('Dela layout mellan enheter','cfgShare',CFG.shareLayout!==false);
+  h+=cfgTips('På: telefon och platta delar samma sparade layout (ändra på en, spara, hämta på den andra). Av: varje enhet har egen layout.','margin-top:0');
   h+='<div class="cfg-btns synced">'
     +'<button class="cfg-opt" onclick="doSaveSync()">Spara till Homey nu</button>'
     +'<button class="cfg-opt" onclick="doFetchSync()">Hämta från Homey nu</button></div>';
-  h+='<div class="cfg-btns"><button class="cfg-opt" onclick="openVal()">Visa mina inställningar</button>'
-    +'<button class="cfg-opt" onclick="openBackup()">Exportera / importera allt</button></div>';
   h+='<div class="cfg-hint" id="sync-status">'+esc(syncStatusText())+'</div>';
-  h+='<div class="cfg-row"><span class="cfg-row-l">Felsök synk</span><span class="dv"><button class="te-use" onclick="syncDiag()">Visa slots</button>'
+  h+=cfgTips('Ändrar du en knapp eller layouten skickas det till Homey automatiskt efter några sekunder. Andra enheter hämtar in det vid nästa uppdatering.','margin-top:6px');
+
+  /* Huvudenhet. Den som är vald skriver till Homey; övriga läser bara. */
+  var hv=huvudGet();
+  h+='<div class="cfg-sec">Huvudenhet</div>';
+  h+='<div class="cfg-row"><span class="cfg-row-l">Sparar till Homey</span>'
+    +'<span class="cfg-num">'+esc(hv?(arHuvud()?'den här enheten':(hv.namn||'annan enhet')):'alla enheter')+'</span></div>';
+  h+='<div class="cfg-row"><span class="cfg-row-l">Gäller</span>'
+    +'<span class="cfg-num">'+(secKlass()==='platta'?'plattor':'telefoner')+'</span></div>';
+  h+='<div class="cfg-btns" style="margin-top:6px">'
+    +'<button class="cfg-opt'+(hv&&arHuvud()?' on':'')+'" onclick="huvudValj(true)">Gör till huvudenhet</button>'
+    +'<button class="cfg-opt'+(!huvudFinns()?' on':'')+'" onclick="huvudValj(false)">Alla får spara</button>'
+    +'</div>';
+  h+='<div class="cfg-hint" id="huvud-kvitto" style="margin-top:4px;min-height:15px"></div>';
+  h+='<div class="cfg-hint" id="huvud-svar" style="margin-top:6px;color:var(--ok)"></div>';
+  h+=cfgTips('Utan huvudenhet skriver varje enhet en gång per dygn, och den som skriver sist vinner — en enhet med '
+    +'gamla inställningar kan då skriva tillbaka dem över dina. Välj den enhet du ställer in från; övriga hämtar därifrån i stället.<br><br>'
+    +'<b>Valet gäller per enhetstyp.</b> Höjder och storlekar är olika för plattor och telefoner, så plattorna behöver en egen '
+    +'huvudenhet — annars skriver telefonen aldrig plattans mått. Glow, trendpilar och rutornas innehåll är gemensamma och följer med ändå.','margin-top:6px');
+
+  h+='<div class="cfg-sec">Skärmarna</div><div class="cfg-menu">';
+  h+=cfgMiUnder('openEnheter()','desktop','Enheter','Vilka skärmar som använder dashboarden, vem de tillhör och vilka som visar Göteborg');
+  h+='</div>';
+  return h;}
+
+function cfgSystemHTML(){
+  var h='<div class="cfg-sec">Om dashboarden</div>';
+  h+='<div class="cfg-row"><span class="cfg-row-l">Version</span><span class="cfg-num">'+APP_VERSION+'</span></div>';
+  h+='<div class="cfg-row"><span class="cfg-row-l">Läge</span><span class="cfg-num">'
+    +(document.body.classList.contains('kiosk')?'platta':'mobil')+'</span></div>';
+  h+='<div class="cfg-row"><span class="cfg-row-l">Enheter i Homey</span><span class="cfg-num">'+Object.keys(DATA||{}).length+'</span></div>';
+  h+='<div class="cfg-row"><span class="cfg-row-l">Offlinestöd</span><span class="cfg-num">'+esc(swLage())+'</span></div>';
+  if(swLage()!=='aktiv')h+=cfgTips('Utan offlinestöd måste sidan hämtas från nätet varje gång. Kräver att '
+      +'<code>sw.js</code> ligger bredvid <code>index.html</code>, och https.','margin-top:6px');
+  h+=cfgPaAv('Uppdatera själv vid ny version','cfgAutoReload',CFG.autoreload!==false);
+
+  h+='<div class="cfg-sec">Säkerhetskopia</div>';
+  h+='<div class="cfg-btns"><button class="cfg-opt" onclick="cfgRetur();openVal()">Visa mina inställningar</button>'
+    +'<button class="cfg-opt" onclick="cfgRetur();openBackup()">Exportera / importera allt</button></div>';
+
+  h+='<div class="cfg-sec">Felsökning av synken</div>';
+  h+='<div class="cfg-row"><span class="cfg-row-l">Var varje enhet sparar</span><span class="dv"><button class="te-use" onclick="syncDiag()">Visa slots</button>'
     +'<button class="te-alt" onclick="kopieraFalt(\'sync-diag\',this)">Kopiera</button></span></div>';
   h+='<pre class="cfg-diag" id="sync-diag">Visar vilken variabel varje enhet skriver till och när den senast uppdaterades.</pre>';
   h+='<div class="cfg-row"><span class="cfg-row-l">Vem skrev senast</span><span class="dv"><button class="te-use" onclick="loggVisa()">Visa skrivlogg</button>'
     +'<button class="te-alt" onclick="kopieraFalt(\'sync-logg\',this)">Kopiera</button></span></div>';
   h+='<pre class="cfg-diag" id="sync-logg">Varje skrivning mot Homey antecknas här: enhet, tidpunkt, antal nycklar och om det var ett tryck eller automatiken.</pre>';
-  h+='<div class="cfg-hint" style="margin-top:0">Ändrar du en knapp eller layouten skickas det till Homey automatiskt efter några sekunder. Andra enheter hämtar in det vid nästa uppdatering.</div>';
-    h+='<div class="cfg-sec">Homey-variabler</div>';
-  h+='<div class="cfg-row"><span class="cfg-row-l">Lägg till / uppdatera</span><div class="cfg-step"><input id="yh-year" class="cfg-inp" style="width:56px" type="number" inputmode="numeric" placeholder="år"><input id="yh-total" class="cfg-inp" style="width:72px" type="number" inputmode="numeric" placeholder="total"><input id="yh-sol" class="cfg-inp" style="width:62px" type="number" inputmode="numeric" placeholder="sol"><button class="cfg-pm wide" onclick="yhSave()">Spara</button></div></div>';
-  }else if(_cfgSec==='system'){
-    h+=cfgBack();
-    h+='<div class="cfg-sec">System</div>';
-    h+='<div class="cfg-row"><span class="cfg-row-l">Version</span><span class="cfg-num">'+APP_VERSION+'</span></div>';
-    h+='<div class="cfg-row"><span class="cfg-row-l">Läge</span><span class="cfg-num">'
-      +(document.body.classList.contains('kiosk')?'platta':'mobil')+'</span></div>';
-    h+='<div class="cfg-row"><span class="cfg-row-l">Enheter</span><span class="cfg-num">'
-      +Object.keys(DATA||{}).length+'</span></div>';
-    h+='<div class="cfg-row"><span class="cfg-row-l">Offlinestöd</span><span class="cfg-num">'
-      +esc(swLage())+'</span></div>';
-    /* Push-raden. Läget hämtas asynkront och fylls i när svaret kommer — att
-       vänta på det hade fördröjt hela inställningssidan. */
-    /* Huvudenhet. Den som är vald skriver till Homey; övriga läser bara. */
-    var hv=huvudGet();
-    h+='<div class="cfg-row"><span class="cfg-row-l">Sparar till Homey</span>'
-      +'<span class="cfg-num">'+esc(hv?(arHuvud()?'den här enheten':(hv.namn||'annan enhet')):'alla enheter')
-      +'</span></div>';
-    h+='<div class="cfg-row"><span class="cfg-row-l">Gäller</span>'
-      +'<span class="cfg-num">'+(secKlass()==='platta'?'plattor':'telefoner')+'</span></div>';
-    h+='<div class="cfg-btns" style="margin-top:6px">'
-      +'<button class="cfg-opt'+(hv&&arHuvud()?' on':'')+'" onclick="huvudValj(true)">Gör till huvudenhet</button>'
-      +'<button class="cfg-opt'+(!huvudFinns()?' on':'')+'" onclick="huvudValj(false)">Alla får spara</button>'
-      +'</div>';
-    h+='<div class="cfg-hint" id="huvud-kvitto" style="margin-top:4px;min-height:15px"></div>';
-    h+='<div class="cfg-hint" id="huvud-svar" style="margin-top:6px;color:var(--ok)"></div>';
-    h+='<div class="cfg-hint" style="margin-top:6px">Utan huvudenhet skriver varje '
-      +'enhet en gång per dygn, och den som skriver sist vinner — en enhet med '
-      +'gamla inställningar kan då skriva tillbaka dem över dina. Välj den enhet '
-      +'du ställer in från; övriga hämtar därifrån i stället.<br><br>'
-      +'<b>Valet gäller per enhetstyp.</b> Höjder och storlekar är olika för '
-      +'plattor och telefoner, så plattorna behöver en egen huvudenhet — annars '
-      +'skriver telefonen aldrig plattans mått. Glow, trendpilar och rutornas '
-      +'innehåll är gemensamma och följer med ändå.</div>';
-    h+='<div class="cfg-row"><span class="cfg-row-l">Notiser till telefonen</span>'
-      +'<span class="cfg-num" id="push-lage">'+esc(_pushLage)+'</span></div>';
-    h+='<div class="cfg-btns" id="push-knappar" style="margin-top:6px">'
-      +'<button class="cfg-opt" onclick="pushPa().then(cfgPushRita)">Slå på</button>'
-      +'<button class="cfg-opt" onclick="pushAv().then(cfgPushRita)">Stäng av</button>'
-      +'<button class="cfg-opt" onclick="pushProv().then(cfgPushRita)">Prov</button>'
-      +'</div>';
-    h+='<div class="cfg-row"><span class="cfg-row-l">Dagsnotis morgon</span>'
-      +'<input class="cfg-inp" id="dag-m" type="time" value="'+esc(dagTid('morgon'))+'"'
-      +' onchange="dagTidSatt()"></div>';
-    h+='<div class="cfg-row"><span class="cfg-row-l">Dagsnotis kväll</span>'
-      +'<input class="cfg-inp" id="dag-k" type="time" value="'+esc(dagTid('kvall'))+'"'
-      +' onchange="dagTidSatt()"></div>';
-    h+='<div class="cfg-btns" style="margin-top:6px">'
-      +'<button class="cfg-opt" onclick="dagProv(false)">Skriv morgonnotis nu</button>'
-      +'<button class="cfg-opt" onclick="dagProv(true)">Skriv kvällsnotis nu</button>'
-      +'<button class="cfg-opt" onclick="dagSpar()">Visa senaste kontrollen</button>'
-      +'</div>';
-    h+='<div class="cfg-hint" id="dag-spar" style="margin-top:6px;white-space:pre-line"></div>';
-    h+='<div class="cfg-hint" style="margin-top:6px">Morgon- och kvällsnotisen hamnar i '
-      +'notislistan. Sophämtningen påminns kvällen innan och samma morgon.</div>';
-    h+='<div class="cfg-hint" style="margin-top:6px">Provnotisen kastas om den inte '
-      +'kommit fram inom två minuter, så en som dyker upp långt senare är alltid '
-      +'ett tecken på något annat. Dagsnotiser kastas efter fyra timmar — en '
-      +'morgonrapport klockan sex på kvällen är sämre än ingen alls.</div>';
-    h+='<div class="cfg-hint" style="margin-top:6px">Chrome visar notisen även med '
-      +'skärmen släckt, och trycket öppnar sammanfattningen direkt. Kräver att '
-      +'Homey-appen 2.33.0 eller senare är installerad. Väggplattan prenumererar inte.</div>';
-    setTimeout(cfgPushRita,60);
-    if(swLage()!=='aktiv')h+='<div class="cfg-hint" style="margin-top:6px">'
-      +'Utan offlinestöd måste sidan hämtas från nätet varje gång. Kräver att '
-      +'<code>sw.js</code> ligger bredvid <code>index.html</code>, och https.</div>';
-    h+='<div class="cfg-row"><span class="cfg-row-l">Uppdateringar</span><span class="cfg-num">var '
-      +(CONFIG.REFRESH_SECONDS||5)+' s</span></div>';
-    h+='<div class="cfg-hint" style="margin-top:6px">Ikoner: Phosphor Icons (MIT).</div>';
 
-    h+='<div class="cfg-sec" style="margin-top:16px">Rotation</div>';
-    h+='<div class="cfg-row"><span class="cfg-row-l">Lås till stående</span><div class="cfg-btns">'
-      +'<button class="cfg-opt'+(CFG.lasPortratt!==false?' on':'')+'" onclick="cfgLas(1)">På</button>'
-      +'<button class="cfg-opt'+(CFG.lasPortratt===false?' on':'')+'" onclick="cfgLas(0)">Av</button>'
-      +'</div></div>';
-    h+='<div class="cfg-hint" style="margin-top:6px">Telefonens egen rotationslåsning gäller inte '
-      +'installerade webbappar — de följer manifestets inställning. Med detta på ligger sidan kvar '
-      +'i stående när du vrider telefonen.</div>';
+  h+='<div class="cfg-sec">Återställ</div>';
+  h+='<div class="cfg-row"><span class="cfg-row-l">Alla inställningar</span>'
+    +'<button class="te-alt" onclick="cfgReset()">Återställ</button></div>';
+  h+=cfgTips('Återställer allt till dashboardens standardläge. Anslutningen till Homey påverkas inte.','margin-top:6px');
+  h+=cfgTips('Ikoner: Phosphor Icons (MIT).','margin-top:14px');
+  return h;}
 
-    h+='<div class="cfg-sec" style="margin-top:16px">Återställ</div>';
-    h+='<div class="cfg-row"><span class="cfg-row-l">Alla inställningar</span>'
-      +'<button class="te-alt" onclick="cfgReset()">Återställ</button></div>';
-    h+='<div class="cfg-hint" style="margin-top:6px">Återställer allt till dashboardens standardläge. '
-      +'Anslutningen till Homey påverkas inte.</div>';
-
-  }else if(_cfgSec==='styrning'){
-    h+=cfgBack();
-    h+=cfgStyrningHTML();
-  }else if(_cfgSec==='uppd'){
-    h+=cfgBack();
-    h+='<div class="cfg-sec">Uppdatering</div>';
-  h+='<div class="cfg-row"><span class="cfg-row-l">Uppdatering</span><select class="cfg-sel" onchange="cfgInterval(this.value)">'+[5,10,15,30,60,120].map(s=>'<option value="'+s+'"'+((CONFIG.REFRESH_SECONDS||5)===s?' selected':'')+'>'+s+' s</option>').join('')+'</select></div>';
-  /* v691: På nu-raden och knapparna i rutornas popuper. Av = knappavsnittet
-     som förut. */
-  h+='<div class="cfg-row"><span class="cfg-row-l">På nu-raden (knappar i rutornas popuper)</span><select class="cfg-sel" onchange="cfgPaNu(this.value)"><option value="on"'+(CFG.paNu!==false?' selected':'')+'>På</option><option value="off"'+(CFG.paNu===false?' selected':'')+'>Av – knappavsnittet</option></select></div>';
-  /* v939: C40 från Markus Homey. */
-  /* v940: C40 finns bara i Markus Homey – inget val, bara nyckeln. */
-  {var _gt=c40DeladNyckel()||String(CFG.c40GbgToken||'');
-    h+='<div class="cfg-row"><span class="cfg-row-l">Nyckel till Markus Homey<small style="display:block;color:var(--dim);font-weight:400">'+(_gt?'sparad – följer med till alla skärmar':(c40GbgToken()?'Göteborgsdashboardens på den här skärmen':'behövs på skärmar utan Göteborgsdashboarden'))+'</small></span>'
-      +'<input class="cfg-sel" type="password" autocomplete="off" placeholder="'+(_gt?'••••••':'API-nyckel')+'" onchange="cfgC40Token(this.value)" style="max-width:180px"></div>'
-      +'<div class="setup-t" id="c40gbg-status">'+esc(c40GbgStatus())+'</div>';}
-  /* v734: vädret på startsidan – i energirubriken eller som eget kort. */
-  h+='<div class="cfg-row"><span class="cfg-row-l">Vädret på startsidan</span><select class="cfg-sel" onchange="cfgWxRubrik(this.value)"><option value="on"'+(wxRubrik()?' selected':'')+'>I rubriken</option><option value="off"'+(!wxRubrik()?' selected':'')+'>Eget kort</option></select></div>';
-  h+='<div class="cfg-row"><span class="cfg-row-l">Auto-uppdatera vid ny fil</span><select class="cfg-sel" onchange="cfgAutoReload(this.value)"><option value="on"'+(CFG.autoreload!==false?' selected':'')+'>På</option><option value="off"'+(CFG.autoreload===false?' selected':'')+'>Av</option></select></div>';
-  /* v195: Nattdampning, Batteri kWh och arshistoriken lag under "Uppdatering" - de
-     hamnade dar av misstag nar menyn delades upp i v193. Flyttade till ratt sidor. */
-  }else{
-  h+='<div class="cfg-sec">Tema</div><div class="cfg-btns">'+['light','dark','auto'].map(t=>'<button class="cfg-opt'+(CFG.theme===t?' on':'')+'" onclick="cfgTheme(\''+t+'\')">'+(t==='light'?'Ljust':t==='dark'?'Mörkt':'Auto')+'</button>').join('')+'</div>';
+function cfgRotHTML(){
+  var demo=(SOURCE==='demo-data');
+  var h='<div class="cfg-sec">Tema</div><div class="cfg-btns">'+['light','dark','auto'].map(t=>'<button class="cfg-opt'+(CFG.theme===t?' on':'')+'" onclick="cfgTheme(\''+t+'\')">'+(t==='light'?'Ljust':t==='dark'?'Mörkt':'Auto')+'</button>').join('')+'</div>';
   h+='<div class="cfg-row"><span class="cfg-row-l">Visa som</span><div class="cfg-modeslot"><button class="'+(MOBILE?'on':'')+'" onclick="setViewMode(\'phone\')">Telefon</button><button class="'+(!MOBILE&&!document.body.classList.contains('dator')?'on':'')+'" onclick="setViewMode(\'tablet\')">Platta</button>'
     /* v934: datorläget (js/dator.js) – väljs av sig självt med mus och bred skärm. */
     +'<button class="'+(document.body.classList.contains('dator')?'on':'')+'" onclick="setViewMode(\'desktop\')">Dator</button></div></div>';
   if(demo){h+='<div class="cfg-sec">Demo-scenario</div><div class="cfg-btns">'+SCENARIOS.map((s,i)=>'<button class="cfg-opt'+(curScenario===i?' on':'')+'" onclick="cfgScenario('+i+')">'+esc(s.name)+'</button>').join('')+'</div>';}
-    h+='<div class="cfg-sec">Mer</div><div class="cfg-menu">';
-    CFG_SECS.forEach(function(x){h+=cfgMi('cfgGo(\''+x[0]+'\')',x[2],x[1],x[3]);});
-    h+='</div>';
-  ;
+  var grupp=null;
+  CFG_SECS.forEach(function(x){
+    if(x[4]!==grupp){if(grupp!==null)h+='</div>';grupp=x[4];h+='<div class="cfg-sec">'+esc(grupp)+'</div><div class="cfg-menu">';}
+    h+=cfgMi('cfgGo(\''+x[0]+'\')',x[2],x[1],x[3]);});
+  if(grupp!==null)h+='</div>';
+  return h;}
 
-  }
+var CFG_BYGG={startsida:cfgStartsidaHTML,husbild:cfgHusbildHTML,styrning:cfgRumHTML,glow:cfgGlowHTML,
+  skarm:cfgSkarmHTML,energi:cfgEnergiHTML,notiser:cfgNotiserHTML,homey:cfgHomeyHTML,system:cfgSystemHTML};
+function openConfig(){
+  _cfgRetur=false;
+  var info=_cfgSec?cfgSekInfo(_cfgSec):null;
+  if(!info)_cfgSec=null;
+  var h='<div class="cfg cfg-sida">';
+  h+=info?(cfgBack()+CFG_BYGG[_cfgSec]()):cfgRotHTML();
+  h+='</div>';
   const dlg=$('dlg');if(dlg&&dlg.classList){dlg.classList.add('wide');dlg.classList.add('edit');}
-  setT('dlg-title','Inställningar');setIcon('dlg-ic','gauge');
+  setT('dlg-title',info?info[1]:'Inställningar');setIcon('dlg-ic',info?info[2]:'gear');
   const bd=$('dlg-body');if(bd)bd.innerHTML=h;
   const bk=$('dlg-back');if(bk&&bk.classList)bk.classList.add('open');dlgTop();}
 /* ENHETSSTYRNING (v776). Varje rum med något att styra, och dess enheter med
@@ -1982,7 +1993,7 @@ function rutorPaNu(){
 function cfgAutoReload(v){CFG.autoreload=(v!=='off');saveCfg();if(CFG.autoreload&&_selfSig==null)checkForUpdate();}
 function cfgKiosk(val){CONFIG.KIOSK=val;applyKiosk();}
 function cfgTabPrev(v){CFG.tabPrev=(v!=='off');saveCfg();applyKiosk();if(typeof setTimeout==='function')setTimeout(fitScreen,60);}
-function yhListHtml(){const a=yearHistGet().slice().sort((x,y)=>y.year-x.year);if(!a.length)return '';let h='';a.forEach(function(y){h+='<div class="cfg-row"><span class="cfg-row-l">'+y.year+(y.manual?'':' · auto')+(y.partial?' · delår':'')+'</span><span style="color:var(--dim);font-size:12px">'+Math.round(y.total||0)+' kWh · sol '+Math.round(y.sol||0)+' <button class="cfg-pm" style="margin-left:6px" onclick="yhRemove('+y.year+')">×</button></span></div>';});return h;}
+function yhListHtml(){const a=yearHistGet().slice().sort((x,y)=>y.year-x.year);if(!a.length)return '';let h='';a.forEach(function(y){h+='<div class="cfg-row"><span class="cfg-row-l">'+y.year+(y.manual?'':' · auto')+(y.partial?' · delår':'')+'</span><span style="color:var(--dim);font-size:12px;white-space:nowrap;display:flex;align-items:center">'+Math.round(y.total||0)+' kWh · sol '+Math.round(y.sol||0)+' <button class="cfg-pm" style="margin-left:6px" onclick="yhRemove('+y.year+')">×</button></span></div>';});return h;}
 function yhSave(){const yv=$('yh-year'),tv=$('yh-total'),sv=$('yh-sol');if(!yv)return;const yr=parseInt(yv.value,10),tot=parseFloat(tv.value),sol=parseFloat(sv.value);if(!yr||isNaN(tot))return;yearHistUpsert(yr,tot,isNaN(sol)?0:sol,{manual:true});yv.value='';tv.value='';sv.value='';const l=$('yh-list');if(l)l.innerHTML=yhListHtml();}
 function yhRemove(yr){yearHistRemove(yr);const l=$('yh-list');if(l)l.innerHTML=yhListHtml();}
 function cfgReset(){CFG=baseCfg();if(CFG.sharpV!==2)CFG.sharpV=2;saveCfg();applyCfg();render();openConfig();}

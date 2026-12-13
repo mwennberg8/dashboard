@@ -33,7 +33,7 @@
 /* Id:t tas ur DATA-nyckeln om enheten saknar fältet (demodatan) – dolda
    enheter och korten slår upp på id. */
 function rDevs(){return Object.keys(DATA).map(function(k){var d=DATA[k];if(d&&d.id==null)d.id=k;return d;}).filter(Boolean);}
-/* v776: ENHETER DOLDA I RUMMEN, valda under Inställningar → Enhetsstyrning.
+/* v776: ENHETER DOLDA I RUMMEN, valda under Inställningar → Rum och enheter.
    De syns varken i rummen, rumspopuperna eller rumsrutornas popuper (Uterum
    m.fl.), och rummets vippa rör dem inte. I Homey är de orörda. */
 function rDold(d){return !!(d&&CFG&&CFG.rumDolj&&CFG.rumDolj[d.id]);}
