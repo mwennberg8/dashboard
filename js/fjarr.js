@@ -340,7 +340,6 @@ function fjOppna(i){
     +'<div class="fj-fot"><button class="fj-knapp" onclick="fjIRamen(\'sek\')">Ordna avsnitt</button>'
     +'<button class="fj-knapp" onclick="fjIRamen(\'cfg\')">Inställningar</button></div>';
   document.body.appendChild(d);
-  document.body.classList.add('fj-oppen');
   var sida=(s.sida&&/^\/[\w\/.-]*$/.test(s.sida))?s.sida:location.pathname;
   var src=sida+'?ram=1&fjarr='+encodeURIComponent(r.id);
   var f=document.createElement('iframe');
@@ -392,7 +391,6 @@ function fjStang(tyst){
   if(_fjTimer){clearInterval(_fjTimer);_fjTimer=null;}
   if(_fjKvittoT){clearTimeout(_fjKvittoT);_fjKvittoT=null;}
   var d=$('fj-vy');if(d&&d.parentNode)d.parentNode.removeChild(d);
-  try{document.body.classList.remove('fj-oppen');}catch(e){}
   var varOppen=!!window.__fjarr;
   window.__fjarr=null;
   if(!tyst&&varOppen)openSkarmar();}

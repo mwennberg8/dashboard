@@ -509,7 +509,7 @@ function skissSpara(tvinga){try{
   if(!tvinga&&!_skissTvinga&&f&&f.at&&Date.now()-f.at<SKISS_MS&&f.v===APP_VERSION)return;
   /* Även en ändring tar högst en bild var 20:e sekund (cfg_v1 kan skrivas ofta). */
   if(!tvinga&&_skissTvinga&&f&&f.at&&Date.now()-f.at<20000&&f.v===APP_VERSION)return;
-  var kl=String(document.body.className||'').split(/\s+/).filter(function(k){return k&&k!=='vantar-live'&&k!=='har-skiss';}).join(' ');
+  var kl=String(document.body.className||'').split(/\s+/).filter(function(k){return k&&k!=='vantar-live'&&k!=='har-skiss'&&k!=='fj-oppen';}).join(' ');
   var h=w.innerHTML;if(h.length>1500000)return;   /* aldrig mer än ~1,5 MB */
   localStorage.setItem(SKISS_KEY,JSON.stringify({at:Date.now(),v:APP_VERSION,tema:curTheme||'',kl:kl,h:h}));
   _skissTvinga=false;

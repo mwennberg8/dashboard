@@ -31,6 +31,11 @@ const FJ_PFX={snap:'skarm_',in:'skarmin_',kvitt:'skarmkvitt_',backup:'skarmbacku
 var FJ_RAM=(typeof fjarrRamStart==='function')?fjarrRamStart():null;
 if(typeof fjBackupSakra==='function')fjBackupSakra();
 var _fjNamn={},_fjNamnAt=0;
+/* v987: v985–v986 lade klassen fj-oppen på body medan förhandsvisningen var
+   öppen (overflow:hidden). Skissen sparar body-klasserna och lägger tillbaka
+   dem vid varje start – så klassen fastnade och startsidan gick inte att
+   scrolla. Klassen används inte längre; ta bort den om skissen har den kvar. */
+try{document.body.classList.remove('fj-oppen');}catch(e){}
 var _fjBusy=false,_fjLista=null,_fjBekrafta='',_fjTimer=null,_fjKvittoT=null,_fjSlang=false;
 
 /* ---------- [grund.js] ---------- */
@@ -2818,7 +2823,7 @@ var _beType='dev',_beIcon=null,_beLabel=null,_beDev=null,_beAct=null,_beFlow=nul
 var _beIdx=null;
 
 /* ===== konfiguration (kugghjulet uppe till höger, sedan v675) ===== */
-const APP_VERSION='v986';
+const APP_VERSION='v987';
 const CFG_DEF={paNu:true,wxRubrik:true,wxRubrikPl:false,theme:'auto',scenario:0,glowmul:0.2,glowsharp:0.25,sharpV:2,night:0,nclock:'on',nclockOffset:0,krcOp:0.42,battkwh:24,showspot:true,sync:true,autoreload:true,
   priceGreen:0.20,priceRed:0.80,priceMoms:0,prisPaslag:0,shareLayout:true,
   /* Nollvärdena är de inställningar som visat sig fungera på plattan, inte
