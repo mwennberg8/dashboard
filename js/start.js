@@ -517,6 +517,11 @@ var _bilArm={k:null,t:0};
                     0 = ingen gräns (laddboxens 16 A, säkringsvakten gäller alltid).
    Automatiken (sol, billiga timmar) styr sin egen ström som förut. */
 var BIL_BOKA_VAR='billadd_bokad',BIL_STROM_VAR='billadd_strom',BIL_A_MIN=6,BIL_A_MAX=16;
+/* v979: LADDNINGENS LÄGE I KLARTEXT (bilLaddStatus i grund.js). Säkringsvaktens
+   egna gränser i energistyr (3.21.0 och senare): omstart kräver BIL_OMSTART_A
+   ledigt på högsta fasen, och efter BIL_OMSTART_MAX omstarter ger den upp.
+   Har pausen varat BIL_TROG_MS sägs det att den inte kommer igång. */
+var BIL_OMSTART_A=7,BIL_OMSTART_MAX=12,BIL_TROG_MS=30*60000;
 var _bilStromUtk=null,_bilLokal={};
 var _bilStromUt=false;
 /* v894: ENERGINS TIDSLINJE (Notiser → knappen uppe till höger). Läses ur
@@ -2788,7 +2793,7 @@ var _beType='dev',_beIcon=null,_beLabel=null,_beDev=null,_beAct=null,_beFlow=nul
 var _beIdx=null;
 
 /* ===== konfiguration (kugghjulet uppe till höger, sedan v675) ===== */
-const APP_VERSION='v978';
+const APP_VERSION='v979';
 const CFG_DEF={paNu:true,wxRubrik:true,wxRubrikPl:false,theme:'auto',scenario:0,glowmul:0.2,glowsharp:0.25,sharpV:2,night:0,nclock:'on',nclockOffset:0,krcOp:0.42,battkwh:24,showspot:true,sync:true,autoreload:true,
   priceGreen:0.20,priceRed:0.80,priceMoms:0,prisPaslag:0,shareLayout:true,
   /* Nollvärdena är de inställningar som visat sig fungera på plattan, inte

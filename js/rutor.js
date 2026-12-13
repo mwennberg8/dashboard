@@ -509,8 +509,11 @@ function computeMetric(cfg){
       const chgMeta=()=>'laddar'+(boxW!=null?' · '+W(boxW):'');
       if(c40.known&&c40.charging)return show(c40,chgMeta());
       if(ex40.charging)return show(ex40,chgMeta());
-      if(c40.known&&c40.plugged)return show(c40,'inkopplad');
-      if(ex40.plugged)return show(ex40,'inkopplad');
+      /* v979: inkopplad hemma utan att ladda – laddningens läge i stället för
+         bara "inkopplad" (pausad av säkringsvakten, avstängd, laddar inte). */
+      const ink=o=>(bilIBoxen(o.id)&&bilLaddKort())||'inkopplad';
+      if(c40.known&&c40.plugged)return show(c40,ink(c40));
+      if(ex40.plugged)return show(ex40,ink(ex40));
       if(boxOn)return {label:'Gäst',icon:'car-profile',v:boxW!=null?W(boxW):'laddar',
         sub:'okänd bil laddar',meta:'laddar',det:'cars'};
       if(ex40.b==null&&c40.b==null)return {label:'Bilar',icon:'car-profile',v:'–',
@@ -531,7 +534,9 @@ function computeMetric(cfg){
         var cw=chargerW();
         sub=(cw!=null&&cw>50)?W(cw):'laddar';
       }else if(carPlugged(id)){
-        sub='inkopplad'+(rng!=null?' · '+Math.round(rng)+' km':'');
+        /* v979: laddningens läge när bilen sitter i laddboxen här hemma. */
+        var lk=bilIBoxen(id)?bilLaddKort():'';
+        sub=lk||('inkopplad'+(rng!=null?' · '+Math.round(rng)+' km':''));
       }else{
         sub=(rng!=null)?(Math.round(rng)+' km kvar'):'laddnivå';
       }

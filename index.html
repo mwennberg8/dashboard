@@ -4538,6 +4538,25 @@ body.vaggplatta .hus-flod{animation:none!important}
 #dlg.zkpop .pchip{background:var(--zk-kort);border-radius:15px;box-shadow:var(--zk-skugga)}
 #dlg.zkpop .pchip-k{text-transform:none;letter-spacing:0;font-size:11px;font-weight:620}
 #dlg.zkpop .el-sek{text-transform:none;letter-spacing:0;font-size:14px;font-weight:760;color:var(--ink)}
+/* v979: LADDNINGENS LÄGE (bilStatusHTML i js/grund.js). Ett kort överst under
+   Styr: färgen och brickan säger om laddningen är aktiv eller inte. */
+.bl-status{--c:var(--faint);grid-column:1/-1;margin:0 0 10px;padding:13px 14px;border-radius:16px;
+  border:1px solid color-mix(in srgb,var(--c) 45%,transparent);background:color-mix(in srgb,var(--c) 11%,var(--zk-kort,var(--panel-a)))}
+.bl-status.bl-ok{--c:var(--ok)}.bl-status.bl-vantar{--c:var(--gold)}.bl-status.bl-varn{--c:var(--warm)}
+.bl-status.bl-larm{--c:var(--hot)}.bl-status.bl-bokad{--c:var(--blue)}
+.ladd-pop>.bl-status:first-child{margin-top:4px}
+.bl-st-topp{display:flex;align-items:center;gap:9px;min-width:0}
+.bl-st-ic{flex:none;display:flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:10px;
+  background:color-mix(in srgb,var(--c) 20%,transparent);color:var(--c)}
+.bl-st-ic .ic{width:17px;height:17px}
+.bl-st-topp b{flex:1;min-width:0;font-size:15px;font-weight:800;line-height:1.25;color:var(--ink)}
+.bl-st-tag{flex:none;padding:3px 9px;border-radius:999px;font-size:10.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;
+  white-space:nowrap;color:var(--c);border:1px solid color-mix(in srgb,var(--c) 55%,transparent)}
+.bl-status.bl-ok .bl-st-tag,.bl-status.bl-larm .bl-st-tag{background:var(--c);border-color:var(--c);color:#11111b}
+.bl-status p{margin:9px 0 0;font-size:12.5px;font-weight:600;line-height:1.45;color:var(--ink);opacity:.86}
+.bl-status .zk-chips{margin-top:11px;background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.ctl.pausad{border-color:var(--warm)}.ctl.pausad .ctl-l{color:var(--warm-t)}.ctl.pausad .ctl-ic{color:var(--warm)}
+#dlg.zkpop .ctl.pausad{background:color-mix(in srgb,var(--warm) 12%,var(--zk-kort))}
 </style>
 </head>
 <body class="hus-sida">

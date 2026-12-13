@@ -441,10 +441,13 @@ function buildCarsPopup(){
   const _bw=chargerW(),_bon=(cap(DEV.laddbox,'evcharger_charging')===true)||(_bw!=null&&_bw>50);
   const bil=id=>{const b=cap(id,'measure_battery'),r=cap(id,'range_battery'),nm=(DATA[id]&&DATA[id].name)||'Bil';
     const ch=carCharging(id),pl=carPlugged(id);
-    const ind=ch?(icon('lightning')+'laddar'+(_bw!=null&&_bw>50?' · '+W(_bw):'')):(pl?(icon('plug')+'inkopplad'):'');
+    /* v979: inkopplad här hemma utan att ladda – laddningens läge och dess färg. */
+    let lk='',lf='var(--ok)';
+    if(pl&&!ch&&bilIBoxen(id)){try{const S=bilLaddStatus();if(S&&S.kort){lk=S.rad||S.kort;lf=({vantar:'var(--gold)',varn:'var(--warm)',larm:'var(--hot)',av:'var(--faint)'})[S.niva]||lf;}}catch(e){}}
+    const ind=ch?(icon('lightning')+'laddar'+(_bw!=null&&_bw>50?' · '+W(_bw):'')):(pl?(icon('plug')+esc(lk||'inkopplad')):'');
     return '<div class="drow" data-ik="car-profile" data-ikf="'+(pl?'var(--ok)':'var(--blue)')+'"'+(pl?' data-kl="pa"':'')+'>'
       +'<span class="dk">'+esc(nm)+'</span><span class="dv">'+(b==null?'–':Math.round(b)+' %')+(r?' · '+Math.round(r)+' km':'')+'</span>'
-      +(ind?'<span class="dx" style="color:var(--ok)">'+ind+'</span>':'')
+      +(ind?'<span class="dx" style="color:'+(ch?'var(--ok)':lf)+'">'+ind+'</span>':'')
       /* v937: offline i Homey – värdena ovan kan vara gamla. */
       +(bilOffline(id)?'<span class="dx" style="color:var(--hot)">'+icon('warning')+esc(bilOfflineText(id))+'</span>':'')+'</div>';};
   const _known=carCharging(DEV.car2)||carCharging(DEV.car)||carPlugged(DEV.car2)||carPlugged(DEV.car);
@@ -483,22 +486,150 @@ function bilTryck(k){
 function bilStyrHTML(){
   var laddar=(cap(DEV.laddbox,'evcharger_charging')===true),kl=klimatLas(),bk=bilBokad();
   /* v694: styrningens läge ovanför knapparna. */
-  var bs=bilStyrLage();
-  var styr=(bs&&bs.lage&&bs.lage!=='ingen')?('<div class="drow"><span>Styrning</span><b>'+esc(bs.skal||bs.lage)+'</b></div>'):'';
+  /* v979: läget i klartext (bilStatusHTML) i stället för energistyrningens
+     egen rad – den sa "väntar" både när laddningen kommer igång och inte. */
+  var S=null;try{S=bilLaddStatus();}catch(e){}
+  var styr=bilStatusHTML();
   /* v938: INSTÄLLD STRÖM OCH VAD DEN LADDAR MED NU. Inställd = laddboxens
      set_current (det energistyrningen eller du senast satte), annars din egen
      gräns. Nu = den högsta uppmätta strömmen på de tre faserna och effekten. */
   if(DATA[DEV.laddbox])styr+='<div class="drow"><span>Inställd ström</span><b>'+bilStromInstalld()+'</b></div>'
     +'<div class="drow"><span>Laddar nu</span><b>'+bilStromNu()+'</b></div>';
+  var pausad=!!(S&&S.knapp);
   var armK=(_bilArm.k==='klimat'&&Date.now()-_bilArm.t<4000);
   var kn=function(cls,ic,txt,fn,aria){return '<button type="button" class="ctl'+cls+'" onclick="'+fn+'"'+(aria?' aria-label="'+esc(aria)+'"':'')+'>'
     +'<span class="ctl-ic">'+icon(ic)+'</span><span class="ctl-l">'+esc(txt)+'</span></button>';};
   return styr+'<div class="controls hem-pop" id="popk-bil"><div class="ctl-row">'
-    +kn((laddar?' on':'')+(!laddar&&bk?' bokad':''),'battery-charging',laddar?'Laddar':(bk?'Bokad \u00b7 '+battKlAv(bk):'Ladda'),'bilLaddKnapp()')
+    +kn((laddar?' on':'')+(!laddar&&bk?' bokad':'')+(!laddar&&!bk&&pausad?' pausad':''),'battery-charging',laddar?'Laddar':(bk?'Bokad \u00b7 '+battKlAv(bk):(pausad?S.knapp:'Ladda')),'bilLaddKnapp()')
     +kn((kl?' on':'')+(armK?' arm':''),'thermometer',armK?(kl?'Stoppa klimat?':'Starta klimat?'):(kl?'Klimat på':'Klimat EX40'),"bilTryck('klimat')",
         armK?'Tryck igen för att bekräfta.':'')
     +'</div></div>';
 }
+/* ===== LADDNINGENS LÄGE I KLARTEXT (v979) =====
+   "Väntar" sa inte om laddningen kommer igång av sig själv eller står still.
+   Här skiljs lägena åt: AKTIV (laddar, eller pausad av säkringsvakten som
+   startar om den själv) och INTE AKTIV (säkringsvakten har gett upp, dyr
+   period, eller ingenting startat). Underlaget är energi_bil ("läge|skäl",
+   energistyr skriver varje minut), laddboxens eget läge och tidslinjen. */
+/* Ur tidslinjen: hur många omstarter säkringsvakten gjort sedan laddningen
+   startades, när pausen började och om vakten gett upp. */
+function bilLaddTidslinje(){
+  var o={omstarter:0,omstartAt:0,pausAt:0,uppgivenAt:0,max:0};
+  try{var D=tlData(),h=((D&&D.h)||[]).filter(function(x){return x&&x[1]==='bil';}).sort(function(a,b){return a[0]-b[0];});
+    h.forEach(function(x){var t=String(x[3]||''),m;
+      /* Ladda nu, Stoppa och en bokad start nollställer vaktens minne. */
+      if((/^Du: /.test(t)&&!/bokad/.test(t))||/^Bokad billaddning startar/.test(t)){o.omstarter=0;o.pausAt=0;o.uppgivenAt=0;}
+      if((m=/omstart (\d+) på/.exec(t))){o.omstarter=Number(m[1]);o.omstartAt=x[0];o.pausAt=0;o.uppgivenAt=0;}
+      if(/^Bilen började ladda/.test(t)){o.pausAt=0;o.uppgivenAt=0;}
+      /* Bara säkringsvaktens paus – en bil som slutat för att den är full räknas inte. */
+      if(!o.pausAt&&/tål inte mer|väntar på utrymme/.test(t))o.pausAt=x[0];
+      if((m=/(\d+) omstarter, startar inte fler/.exec(t))){o.uppgivenAt=x[0];o.max=Number(m[1]);}
+    });}catch(e){}
+  return o;
+}
+/* "3 h 52 min", "12 min". */
+function bilVantatText(ms){var m=Math.max(0,Math.round(ms/60000));
+  return m>=60?(Math.floor(m/60)+' h'+(m%60?' '+(m%60)+' min':'')):(m+' min');}
+/* Läget just nu. null när ingenting är känt. Annars
+   {niva:'ok'|'vantar'|'varn'|'larm'|'bokad'|'av', aktiv:true|false|null,
+    rubrik, text, falt:[[rubrik,värde,färg]], kort (rutans rad, högst ~15
+    tecken), rad (bilens rad i popupen), knapp}. */
+function bilLaddStatus(){
+  var bs=bilStyrLage(),lage=bs?bs.lage:'',skal=bs?bs.skal:'';
+  var w=chargerW(),laddar=(cap(DEV.laddbox,'evcharger_charging')===true)||(w!=null&&isFinite(w)&&w>=BIL_DRAR_W);
+  var tst=String(cap(DEV.laddbox,'evcharger_charging_state')||'');
+  var ink=tst?(tst!=='plugged_out'):(bs?(lage!=='ingen'):null);
+  var bk=bilBokad(),m;
+  var pris=(m=/lägsta pris, stoppar (\d\d:\d\d)/.exec(skal))?m[1]:'';
+  if(laddar){
+    var t='';
+    if((m=/sänkt till (\d+) A/.exec(skal)))t='Säkringsvakten har sänkt strömmen till '+m[1]+' A. ';
+    if(pris)t+='Lägsta pris: stoppas '+pris+', när nästa dyra period börjar.';
+    else if(lage==='manuell')t+='Laddar tills bilen är full.';
+    else if(lage==='av')t+='Startad i bilen eller appen. Säkringsvakten gäller.';
+    return {niva:'ok',aktiv:true,rubrik:'Laddar',text:t.trim(),falt:[],kort:'',knapp:''};
+  }
+  if(ink===false){
+    if(bk)return {niva:'bokad',aktiv:null,rubrik:'Bokad '+bilKlText(bk),text:'Ingen bil är inkopplad. Bokningen väntar på att bilen kopplas in.',falt:[],kort:'',knapp:''};
+    return {niva:'av',aktiv:null,rubrik:'Ingen bil inkopplad',text:'',falt:[],kort:'',knapp:''};
+  }
+  if(!bs||ink==null)return null;
+  var T=bilLaddTidslinje(),ut=null;
+  var dyr=/dyr period/.test(skal);
+  if(lage==='vänta'&&!dyr){
+    /* SÄKRINGSVAKTENS PAUS – startas om av energistyr när utrymmet finns. */
+    var led=(m=/utrymme (-?\d+) A\)/.exec(skal))?Number(m[1]):((m=/utrymme(?: för start)?, (-?\d+) A/.exec(skal))?Number(m[1]):null);
+    var pr=/\((\d+)\/(\d+) min\)/.exec(skal),gjort=pr?Number(pr[1]):0,krav=pr?Number(pr[2]):0;
+    var fas=(m=/högsta fas ([\d.]+) A/.exec(skal))?Number(m[1]):null;
+    var vantat=T.pausAt?(Date.now()-T.pausAt):0,trog=vantat>=BIL_TROG_MS;
+    var kravTxt='minst '+BIL_OMSTART_A+' A ledigt'+(krav?' i '+krav+' min i rad':'');
+    var fasTxt=(fas!=null?' Högsta fasen drar '+num(fas,1)+' A av '+sakVaktVarde()+' A.':'');
+    var falt=[];
+    if(led!=null)falt.push(['Ledigt nu',led>0?led+' A':'inget',led>=BIL_OMSTART_A?'ok':'warm',true]);
+    if(krav)falt.push(gjort>0?['Stabilt',gjort+' av '+krav+' min','ok']:['Krävs',BIL_OMSTART_A+' A','blue']);
+    falt.push(['Omstarter',T.omstarter+' av '+BIL_OMSTART_MAX,'blue']);
+    ut=trog
+      ?{niva:'varn',aktiv:true,rubrik:'Pausad sedan '+battKlAv(T.pausAt)+' – kommer inte igång',
+        text:'Säkringsvakten väntar fortfarande, men har inte fått utrymme på '+bilVantatText(vantat)+'. Den startar själv först när det finns '+kravTxt+'.'+fasTxt
+          +' Ladda nu startar direkt och nollställer väntetiden.',falt:falt,kort:'pausad '+battKlAv(T.pausAt),rad:'pausad sedan '+battKlAv(T.pausAt)+' · kommer inte igång',knapp:'Pausad'}
+      :{niva:'vantar',aktiv:true,rubrik:'Pausad – väntar på utrymme',
+        text:'Säkringsvakten har pausat laddningen'+(T.pausAt?' ('+battKlAv(T.pausAt)+')':'')+'. Den startar själv när det finns '+kravTxt+'.'+fasTxt,
+        falt:falt,kort:'pausad · väntar',rad:'pausad · väntar på utrymme',knapp:'Pausad'};
+  }else if(dyr){
+    ut={niva:'av',aktiv:false,rubrik:'Stoppad – dyr period',
+      text:'Laddningen var bokad med Lägsta pris och stoppades när det blev dyrt. Den startar inte igen av sig själv.',falt:[],kort:'stoppad · dyrt',rad:'stoppad · dyr period',knapp:''};
+  }else if(lage==='manuell'){
+    var gm=/(\d+) omstarter, startar inte fler/.exec(skal);
+    var nyss=T.omstartAt&&Date.now()-T.omstartAt<4*60000;   /* omstarten tar ett par minuter */
+    if(gm||T.uppgivenAt||T.omstarter>=BIL_OMSTART_MAX||(T.pausAt&&!nyss)){
+      /* Manuellt läge, står still, och det senaste som hände var vaktens paus:
+         den startar inte om. Antalet sägs när det är känt. */
+      var kant=!!(gm||T.uppgivenAt||T.omstarter>=BIL_OMSTART_MAX),nn=gm?Number(gm[1]):(T.max||BIL_OMSTART_MAX);
+      ut={niva:'larm',aktiv:false,rubrik:'Avstängd – säkringsvakten gav upp',
+        text:(kant?('Efter '+nn+' omstarter startar den inte fler gånger'+(T.uppgivenAt?' (sedan '+battKlAv(T.uppgivenAt)+')':'')+'.')
+            :('Säkringsvakten pausade laddningen '+battKlAv(T.pausAt)+' och startar den inte igen.'))
+          +' Laddningen står still tills du trycker Ladda.',
+        falt:[],kort:'avstängd',rad:'avstängd · säkringsvakten gav upp',knapp:''};
+    }else if(/väntar/.test(skal)){
+      ut={niva:'vantar',aktiv:true,rubrik:'Startar strax',text:'Väntar en minut medan husbatteriet sänker sin laddning.',falt:[],kort:'startar strax',knapp:''};
+    }else if(nyss||/omstart \d+ på|start – /.test(skal)){
+      ut={niva:'vantar',aktiv:true,rubrik:'Startar …',text:'Startkommandot är skickat till laddboxen.',falt:[],kort:'startar',knapp:''};
+    }else{
+      ut={niva:'av',aktiv:false,rubrik:'Laddar inte',
+        text:'Laddningen är startad, men bilen tar ingen ström – troligen full, eller stoppad i bilen eller appen.',falt:[],kort:'laddar inte',knapp:''};
+    }
+  }else{
+    ut={niva:'av',aktiv:false,rubrik:'Inte aktiv',text:'Bilen är inkopplad, men ingen laddning är startad eller bokad.',falt:[],kort:'',knapp:''};
+  }
+  /* En bokad start går före allt som står still: den startar laddningen på nytt. */
+  if(bk&&ut.aktiv===false)ut={niva:'bokad',aktiv:null,rubrik:'Bokad '+bilKlText(bk),
+    text:'Laddningen startar '+bilKlText(bk)+(bilBokTyp()==='pris'?' och stoppas när nästa dyra period börjar.':' och laddar tills bilen är full.'),falt:[],kort:'',knapp:''};
+  return ut;
+}
+/* Kortet överst under Styr: färg, rubrik, AKTIV eller INTE AKTIV, och skälet. */
+function bilStatusHTML(){
+  var S=null;try{S=bilLaddStatus();}catch(e){}
+  if(!S)return '';
+  var ik={ok:'lightning',vantar:'pause-bars',varn:'warning',larm:'power',bokad:'clock',av:'plug'}[S.niva]||'plug';
+  var tag=S.aktiv===true?'Aktiv':(S.aktiv===false?'Inte aktiv':(S.niva==='bokad'?'Bokad':''));
+  return '<div class="bl-status bl-'+S.niva+'"><div class="bl-st-topp"><span class="bl-st-ic">'+icon(ik)+'</span>'
+    +'<b>'+esc(S.rubrik)+'</b>'+(tag?'<span class="bl-st-tag">'+tag+'</span>':'')+'</div>'
+    +(S.text?'<p>'+esc(S.text)+'</p>':'')
+    +(S.falt&&S.falt.length?'<div class="zk-chips">'+S.falt.slice(0,3).map(function(x){return zkChip(esc(x[0]),esc(x[1]),x[2]||'blue',!!x[3]);}).join('')+'</div>':'')
+    +'</div>';
+}
+/* Sitter den här bilen i laddboxen hemma? Inkopplad och hemma – eller, när
+   avståndet saknas, inkopplad utan att den andra bilen är inkopplad hemma
+   (C40 kan sitta i en annan laddare i Göteborg). */
+function bilIBoxen(id){
+  if(!carPlugged(id))return false;
+  if(carHome(id))return true;
+  if(cap(id,'distance')!=null)return false;
+  var annan=(id===DEV.car)?DEV.car2:DEV.car;
+  return !(DATA[annan]&&carPlugged(annan)&&carHome(annan));
+}
+/* Rutans rad under bilens laddnivå när den sitter i laddboxen utan att ladda. */
+function bilLaddKort(){try{var S=bilLaddStatus();return (S&&S.kort)||'';}catch(e){return '';}}
 function bilLaddKnapp(){_blMal='bil';_bilStromUt=false;_bilStromUtk=null;openDetail('billadd');}   /* v892: strömgränsen infälld vid öppning */
 /* Bilens laddruta: samma väljare som husbatteriets, plus stopp och strömgräns. */
 function bilLaddPopHTML(){
@@ -511,6 +642,8 @@ function bilLaddPopHTML(){
       +'<button type="button" class="bl-stopp'+(arm?' arm':'')+'" onclick="bilTryck(\'stopp\')">'
       +'<b>'+(arm?'Stoppa?':'Stoppa laddning')+'</b><small>'+(arm?'tryck igen för att stoppa':'avbryter laddningen')+'</small></button>';
   }
+  /* v979: står laddningen still sägs varför, överst i laddrutan. */
+  if(!laddar&&!bk)h+=bilStatusHTML();
   if(bk)h+='<div class="dsec">Inbokad start</div>'+dRow('Startar',bilKlText(bk))
     /* v891: lägsta pris stoppas vid nästa dyra period, annat laddar till fullt. */
     +dRow('Slutar',bilBokTyp()==='pris'?'när nästa dyra period börjar':'när bilen är full')
