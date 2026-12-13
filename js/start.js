@@ -2793,7 +2793,7 @@ var _beType='dev',_beIcon=null,_beLabel=null,_beDev=null,_beAct=null,_beFlow=nul
 var _beIdx=null;
 
 /* ===== konfiguration (kugghjulet uppe till höger, sedan v675) ===== */
-const APP_VERSION='v983';
+const APP_VERSION='v984';
 const CFG_DEF={paNu:true,wxRubrik:true,wxRubrikPl:false,theme:'auto',scenario:0,glowmul:0.2,glowsharp:0.25,sharpV:2,night:0,nclock:'on',nclockOffset:0,krcOp:0.42,battkwh:24,showspot:true,sync:true,autoreload:true,
   priceGreen:0.20,priceRed:0.80,priceMoms:0,prisPaslag:0,shareLayout:true,
   /* Nollvärdena är de inställningar som visat sig fungera på plattan, inte
@@ -2833,7 +2833,7 @@ const SCENARIOS=[
    det man faktiskt andrar ofta (tema), och resten i undermenyer. Samma monster som
    openSizeMenu redan anvander: cfg-back-row med "‹ Tillbaka". */
 var _cfgSec=null;
-/* v983: undersidorna i Inställningar, i den ordning de visas. Femte fältet är
+/* v984: undersidorna i Inställningar, i den ordning de visas. Femte fältet är
    gruppen de står under på första sidan. Byggarna ligger i CFG_BYGG
    (js/installningar.js). 'wrench', inte 'gear', för System – kugghjulet är
    rotens egen ikon. */
@@ -2846,7 +2846,7 @@ var CFG_SECS=[['startsida','Startsidan','house-simple','Avsnitt, väder, spotpri
               ['notiser','Notiser','bell','Push till telefonen, morgon- och kvällsnotisen','Energi och notiser'],
               ['homey','Homey & synk','cloud','Anslutning, synk, huvudenhet och skärmarna','Anslutning och system'],
               ['system','System','wrench','Version, säkerhetskopia, felsökning och återställning','Anslutning och system']];
-/* v983: satt (till undersidans nyckel, '' = första sidan) medan en sida som
+/* v984: satt (till undersidans nyckel, '' = första sidan) medan en sida som
    öppnats ur Inställningar visas – då får den en Tillbaka-rad. false annars. */
 var _cfgRetur=false;
 let _isNight=false,_ncWakeUntil=0;

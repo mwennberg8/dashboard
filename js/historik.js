@@ -535,7 +535,7 @@ function dlgTop(){var b=$('dlg-body');_dlgY=0;if(b)b.scrollTop=0;dlgIdleReset();
      – inställningar, redigerare, listor – får ramen i blått i stället för den
      gamla stilen. */
   if(!(b&&b.querySelector&&b.querySelector('.zk-hero,.zk-stil')))popStilPa('blue');
-  /* v983: sidor som öppnats ur Inställningar får en väg tillbaka dit. */
+  /* v984: sidor som öppnats ur Inställningar får en väg tillbaka dit. */
   try{cfgReturRad(b);}catch(e){}}
 /* Färgen får anges som palettnamn ELLER som literal hex. Paletten har bara sex
    färger som går att skilja åt, och zonerna är åtta. Utan literalen tog två av

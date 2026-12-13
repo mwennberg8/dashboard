@@ -1634,7 +1634,7 @@ function cfgKrcOp(d){
   CFG.krcOp=Math.max(.1,Math.min(.8,Math.round((krcOpac()+d*0.04)*100)/100));
   saveCfg();var n=$('cfgnum-krcop');if(n)n.textContent=Math.round(krcOpac()*100)+' %';
   try{renderTiles('flode');}catch(e){}}
-/* v983: INSTÄLLNINGARNA SORTERADE. Förut låg saker där de råkat hamna –
+/* v984: INSTÄLLNINGARNA SORTERADE. Förut låg saker där de råkat hamna –
    huvudsäkringen under Utseende, Homey-anslutningen under Skärm & läge,
    notiserna under System och C40-nyckeln under Uppdatering. Nu har varje
    undersida ett ämne, och roten delar upp dem i tre grupper (CFG_SECS i
