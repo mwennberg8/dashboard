@@ -1626,6 +1626,23 @@ body.mobile #rum-toast,body.mobile .sync-note{bottom:calc(78px + env(safe-area-i
 .drow-t{cursor:pointer}
 .di-q{display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;border-radius:50%;border:1px solid var(--line);color:var(--faint);font-size:9px;font-weight:800;font-style:normal;margin-left:5px;vertical-align:middle}
 .drow-info{display:none;font-size:11.5px;color:var(--dim);line-height:1.42;padding:2px 0 9px}
+/* v985: ANDRA SKÄRMARS LAYOUT (js/fjarr.js) – förhandsvisningen på telefonen. */
+.fj-vy{position:fixed;inset:0;z-index:9000;background:var(--bg);display:flex;flex-direction:column}
+.fj-bar{display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 8px) 12px 8px;
+  border-bottom:1px solid var(--line);background:var(--bg)}
+.fj-t{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;text-align:center;gap:1px}
+.fj-t b{font-size:15px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.fj-t span{font-size:11.5px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.fj-knapp{flex:0 0 auto;min-width:72px;border:1px solid var(--line);background:var(--inset);color:var(--ink);font-family:var(--sans);
+  font-weight:700;font-size:13px;border-radius:10px;padding:9px 12px;cursor:pointer}
+.fj-skicka{background:var(--blue);border-color:var(--blue);color:#fff}
+.fj-skicka:disabled{opacity:.38;cursor:default}
+.fj-yta{flex:1;position:relative;overflow:hidden}
+.fj-fot{display:flex;gap:8px;padding:8px 12px calc(env(safe-area-inset-bottom) + 8px);border-top:1px solid var(--line)}
+.fj-fot .fj-knapp{flex:1}
+#fj-ram{position:absolute;left:0;top:0;border:0;display:block;transform-origin:0 0;background:var(--bg)}
+body.fj-oppen{overflow:hidden}
+.fj-st{font-weight:700}.fj-st.ok{color:var(--ok)}.fj-st.vant{color:var(--warm)}.fj-st.fel{color:var(--hot)}
 .dlg-body .enh{border:1px solid var(--line);border-radius:12px;padding:9px 11px;margin-bottom:7px;
   background:var(--inset)}
 .dlg-body .enh.jag{border-color:rgba(235,203,139,.45)}
@@ -4778,7 +4795,7 @@ body.vaggplatta .hus-tomte .tt-vink{animation:none}
    Läggs EFTER den riktiga sidan så att getElementById alltid hittar den riktiga
    först. Sparas av skissSpara och tas bort av skissDolj (js/sidan.js). */
 (function(){try{
-  if(/[?&]demo=1/.test(location.search))return;
+  if(/[?&](demo=1|fjarr=)/.test(location.search))return;
   var s=JSON.parse(localStorage.getItem('skiss_v1')||'null');
   if(!s||!s.h||s.h.length<200)return;
   var w=document.querySelector('.wrap');if(!w)return;
@@ -4807,6 +4824,7 @@ body.vaggplatta .hus-tomte .tt-vink{animation:none}
 <script src="js/huset.js"></script>
 <script src="js/el.js"></script>
 <script src="js/dator.js"></script>
+<script src="js/fjarr.js"></script>
 <script src="js/start.js"></script>
 <script>
 /* ===== husvakt 1.10.1 =====

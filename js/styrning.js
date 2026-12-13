@@ -510,6 +510,8 @@ function rumPopupUppdatera(){
    väggplattan och räknas därför likadant. */
 function arVaggplattaVy(){
   if(IS_SAMSUNG_TABLET)return true;
+  /* v985: förhandsvisningen av en annan skärm ser ut som den skärmen. */
+  if(FJ_RAM)return !!(FJ_RAM.snap&&FJ_RAM.snap.vagg);
   try{return window.self!==window.top&&/[?&]ram=1(&|$)/.test(location.search||'');}catch(e){return false;}}
 function rumAvsnittPa(){return !arVaggplattaVy();}
 function rumVisaMer(){_rumUtfallt=!_rumUtfallt;renderRooms();}

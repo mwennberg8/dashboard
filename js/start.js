@@ -8,6 +8,29 @@
  * Rubrikerna [fil.js] visar i vilken fil avsnittets funktioner ligger.
  */
 
+/* ---------- [fjarr.js] ---------- */
+/* v985: ANDRA SKÄRMARS LAYOUT. Står först av allt: i förhandsvisningen på
+   telefonen (en ram med ?fjarr=<id>) måste lagringen vara utbytt innan något
+   annat läser localStorage, och den fasta backupen ska tas innan något i den
+   här versionen hunnit röra layouten. Se js/fjarr.js. */
+/* Det en skärms layout består av – det som läggs upp, visas och skickas. */
+const FJ_LAYOUT=['cfg_v1','cfg_base_v1','buttons_v1','tilesFlode_v5','tilesEnergy_v1','tilesWeather_v1',
+  'secOrder_v1','secScale_v1','secDold_v1','egenlayout_v1','view_mode_v1','secScaleBas_v1','panuRutor_v1'];
+/* Läses aldrig ur telefonens lagring i ramen (telefonens skiss och huvudenhet). */
+const FJ_VIRT=['skiss_v1','huvudenhet_v1'];
+/* Engångsflaggor i layouten: sätts, men tas aldrig bort av en återställning. */
+const FJ_FLAGGOR=['secScaleBas_v1','panuRutor_v1','egenlayout_v1'];
+/* Lokalt: fasta backupen, läget före senaste fjärrändring, senast mottagna
+   ändring, senast upplagda layout, och om backupen lagts upp i appen. */
+const FJ_BACKUP='fjarr_backup_v1',FJ_FORE='fjarr_fore_v1',FJ_TAGEN='fjarr_tagen_v1',
+  FJ_PUB='fjarr_pub_v1',FJ_BKUP_UPP='fjarr_bkupp_v1';
+/* I appens backup, + enhetsid. */
+const FJ_PFX={snap:'skarm_',in:'skarmin_',kvitt:'skarmkvitt_',backup:'skarmbackup_'};
+/* typeof: index-backup.html delar js/ men laddar inte fjarr.js. */
+var FJ_RAM=(typeof fjarrRamStart==='function')?fjarrRamStart():null;
+if(typeof fjBackupSakra==='function')fjBackupSakra();
+var _fjBusy=false,_fjLista=null,_fjBekrafta='',_fjTimer=null,_fjKvittoT=null,_fjSlang=false;
+
 /* ---------- [grund.js] ---------- */
 const ICONS={
   /* v762: växla hus – samma pilar som husvaktens knapp i Göteborgsfilen. */
@@ -2793,7 +2816,7 @@ var _beType='dev',_beIcon=null,_beLabel=null,_beDev=null,_beAct=null,_beFlow=nul
 var _beIdx=null;
 
 /* ===== konfiguration (kugghjulet uppe till höger, sedan v675) ===== */
-const APP_VERSION='v984';
+const APP_VERSION='v985';
 const CFG_DEF={paNu:true,wxRubrik:true,wxRubrikPl:false,theme:'auto',scenario:0,glowmul:0.2,glowsharp:0.25,sharpV:2,night:0,nclock:'on',nclockOffset:0,krcOp:0.42,battkwh:24,showspot:true,sync:true,autoreload:true,
   priceGreen:0.20,priceRed:0.80,priceMoms:0,prisPaslag:0,shareLayout:true,
   /* Nollvärdena är de inställningar som visat sig fungera på plattan, inte
@@ -3248,6 +3271,9 @@ setInterval(function(){try{battLoggKoll();}catch(e){}},60000);
    vid varje temperaturändring på Attefall, så tätare läsning ger färskare kort
    utan att kosta något nämnvärt. */
 setInterval(function(){try{if(!document.hidden&&appKan()){brvHamta();diskHamta();}}catch(e){}},300000);
+/* [fjarr.js] v985: lägg upp layouten och ta emot ändringar från telefonen, varje minut. */
+setTimeout(function(){try{fjKoll();}catch(e){}},12000);
+setInterval(function(){try{fjKoll();}catch(e){}},60000);
 /* DYGNSBYTE. kronKoll ritar bara om när notisernas id ändras, så "idag" stod
    kvar på gårdagens notiser tills en ny kom — vilket kan dröja till klockan
    åtta. En gång i minuten räcker för att fånga midnatt. */

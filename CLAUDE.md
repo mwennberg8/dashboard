@@ -43,6 +43,16 @@ flyttar fönster och lampor i `hus-redigera.html` och skickar listorna som text.
   delar `js/` med `index.html` men har ingen `#huspanel`. Ändra den inte.
 - `index2.html` var betan och skickar nu vidare till `index.html`.
 
+### Andra skärmars layout (sedan v985)
+
+`js/fjarr.js`: varje skärm lägger upp sin layout i dashboard-appens backup
+(`skarm_<enhetsid>`), och telefonen kan öppna en annan skärm i en ram
+(`?ram=1&fjarr=<id>`), ändra och skicka (`skarmin_<id>`, kvitto i
+`skarmkvitt_<id>`). I ramen går alla skrivningar till localStorage till ett
+lager i värdsidan och bara GET går ut på nätet. Därför står avsnittet
+`[fjarr.js]` **först** i `js/start.js`. Den fasta backupen (`fjarr_backup_v1`
+lokalt, `skarmbackup_<id>` i appen) skrivs en gång och aldrig över.
+
 ## Göteborg: `gbg/gbg.html`
 
 En fil. Höj `APP_VERSION` (`v1.81.0` → `v1.82.0`) vid varje ändring.

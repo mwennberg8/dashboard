@@ -1711,6 +1711,8 @@ async function btnTap(i){
 function flashCtl(i,msg,err){const el=$('controls');if(!el||!el.querySelectorAll)return;const btns=el.querySelectorAll('.ctl');const btn=btns[i];if(!btn)return;
   const l=btn.querySelector('.ctl-l');if(l)l.textContent=msg;btn.classList.toggle('err',!!err);}
 function setViewMode(m){try{localStorage.setItem('view_mode_v1',m);}catch(e){}
+  /* v985: i förhandsvisningen laddas bara ramen om – värdsidan har ändringarna. */
+  if(FJ_RAM){try{location.reload();}catch(e){}return;}
   /* v737: i plattramen på telefonen är dashboarden en iframe – det är
      värdsidan som avgör ram eller inte, så det är den som ska laddas om. */
   try{(window.top&&window.top!==window?window.top:window).location.reload();}catch(e){try{location.reload();}catch(e2){}}}

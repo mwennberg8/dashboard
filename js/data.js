@@ -917,6 +917,7 @@ function deladVal(k,har,ts){
   if(!deladTs()&&har(k+'__telefon'))return {kalla:k+'__telefon',ts:0};
   return {hopp:'inget delat fack i kopian'};}
 async function deladFranApp(){
+  if(FJ_RAM)return false;
   if(Date.now()-_deladAppAt<60000)return false;
   _deladAppAt=Date.now();
   if(!appKan()||egenLayoutKlar())return false;
@@ -1173,6 +1174,7 @@ function huvudAuto(){
 /* Hämtar huvudenhetens inställningar. Körs på övriga enheter en gång per dygn
    och vid varje uppstart. Ritar bara om när något faktiskt ändrats. */
 async function huvudHamta(){
+  if(FJ_RAM)return false;   /* v985: förhandsvisningen synkar aldrig */
   var o=bkpGet(),k=dayKey();
   if(o.lastLas===k)return false;
   var fore=syncSign();
@@ -1190,6 +1192,7 @@ async function huvudHamta(){
   }
   return false;}
 async function syncFersk(){
+  if(FJ_RAM)return false;
   if(CFG.sync===false)return false;
   if(!CONFIG.TOKEN||CONFIG.TOKEN.indexOf('DIN_API')>=0)return false;
   if(Date.now()-_ferskAt<5*60000)return false;      /* högst var femte minut */
@@ -1217,6 +1220,7 @@ async function syncFersk(){
   return true;
 }
 async function backupTick(){
+  if(FJ_RAM)return;
   try{
     if(CFG.sync===false)return;
     if(!CONFIG.TOKEN||CONFIG.TOKEN.indexOf('DIN_API')>=0)return;
@@ -1342,6 +1346,7 @@ function pushIgen(orsak){
   setTimeout(function(){try{syncPushSoon();}catch(e){}},60000);
   return true;}
 function syncPushSoon(){try{
+  if(FJ_RAM)return;
   if(CFG.sync===false)return;
   if(!CONFIG.TOKEN||CONFIG.TOKEN.indexOf('DIN_API')>=0)return;
   if(_pushT)clearTimeout(_pushT);
@@ -1406,6 +1411,7 @@ function loggRad(vad,extra){
   if(extra)for(var k in extra)o[k]=extra[k];
   return o;}
 function loggSkriv(vad,extra){
+  if(FJ_RAM)return;
   try{
     _loggKo.push(loggRad(vad,extra));
     if(_loggKo.length>5)_loggKo.shift();
@@ -1471,6 +1477,7 @@ async function agareFarSkriva(manuell){
   }catch(e){return {ok:false,orsak:'kunde inte läsa ägarstämpeln: '+((e&&e.message)||'okänt')};}}
 
 async function appBackupSpara(manuell){
+  if(FJ_RAM)throw new Error('förhandsvisning');
   var obj={};
   for(var i=0;i<SYNC_KEYS.length;i++){
     var k=SYNC_KEYS[i], v=null;
@@ -1531,6 +1538,7 @@ function appSkickGet(){try{var o=JSON.parse(localStorage.getItem(APP_SKICK_KEY)|
 /* Kort fingeravtryck av en sträng (djb2) – bara för att se om en nyckel ändrats. */
 function strHash(s){s=String(s);var h=5381;for(var i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return (h>>>0).toString(36)+':'+s.length;}
 async function appBackupLas(){
+  if(FJ_RAM)return 0;
   var lista=await appGet('/backup');
   _appLasSist={rap:0,las:0,hopp:[],fel:[],aldre:false,tom:false};
   if(!lista||!lista.nycklar||!Object.keys(lista.nycklar).length){_appLasSist.tom=true;return 0;}
@@ -1643,6 +1651,7 @@ async function appBackupLas(){
   }
   return n;}
 async function saveToHomey(){
+  if(FJ_RAM)throw new Error('förhandsvisning');
   /* Homey-variabler har begränsat utrymme. Vi delar upp datan i bitar. Om allt inte får
      plats sparar vi ALLTID de viktiga inställningarna och hoppar över de tyngsta loggarna
      (som kan byggas upp igen från livedata) i stället för att misslyckas helt. */

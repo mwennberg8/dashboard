@@ -251,6 +251,7 @@ function scaleSammanfoga(rem){
   }catch(e){return rem;}
 }
 async function fetchFromHomey(){
+  if(FJ_RAM)return {applied:false,reason:'förhandsvisning'};   /* v985 */
   const list=await logicList(),byName={};logicArr(list).forEach(v=>{if(v&&v.name)byName[v.name]=v.value;});
   let srcVar=syncVar(),metaRaw=byName[srcVar];
   if(metaRaw==null&&byName[SYNC_OWN]!=null){srcVar=SYNC_OWN;metaRaw=byName[srcVar];}           /* reserv: enhetens egen tidigare slot */
@@ -1657,6 +1658,7 @@ function cfgTips(t,stil){return '<div class="cfg-hint"'+(stil?' style="'+stil+'"
 function cfgStartsidaHTML(){
   var h='<div class="cfg-sec">Avsnitt</div><div class="cfg-menu">';
   h+=cfgMiUnder('openSecMove(\'energy\')','arrow-fat-up','Ordna avsnitt','Flytta upp och ner, och dölj');
+  h+=cfgMiUnder('openSkarmar()','desktop','Andra skärmars layout','Se och ändra väggplattans och de andra skärmarnas layout härifrån');
   h+='</div>';
   h+='<div class="cfg-sec">Rutor och rader</div>';
   h+=cfgVal('Vädret på startsidan','cfgWxRubrik',wxRubrik()?'on':'off',[['on','I rubriken'],['off','Eget kort']]);
@@ -1831,6 +1833,7 @@ function cfgHomeyHTML(){
 
   h+='<div class="cfg-sec">Skärmarna</div><div class="cfg-menu">';
   h+=cfgMiUnder('openEnheter()','desktop','Enheter','Vilka skärmar som använder dashboarden, vem de tillhör och vilka som visar Göteborg');
+  h+=cfgMiUnder('openSkarmar()','desktop','Andra skärmars layout','Se och ändra väggplattans och de andra skärmarnas layout härifrån');
   h+='</div>';
   return h;}
 
@@ -2705,7 +2708,9 @@ async function loadKarna(){
   }catch(e){}
   let map=null;const notConf=!credFinns();
   /* Utan uppgifter: visa rutan i stallet for en dashboard full av streck. */
-  if(notConf&&!isDemo()&&!CONFIG.DATA_URL){try{setupVisa();}catch(e){}}
+  if(notConf&&!isDemo()&&!CONFIG.DATA_URL){
+    /* v985: förhandsvisningen av en annan skärm i demoläget – demodata, skärmens layout. */
+    if(typeof fjRamDemoKoll==='function'&&fjRamDemoKoll())fjRamDemo();else try{setupVisa();}catch(e){}}
   if(CONFIG.DATA_URL){try{const r=await fetch(CONFIG.DATA_URL,{cache:'no-store'});if(r.ok){map=await r.json();SOURCE='lokal data.json';BASE=CONFIG.HOMEY_URL||'';}}catch(e){}}
   if(!map&&!notConf){
     /* Vägen väljs om högst en gång per minut. Tidigare valdes den bara vid
