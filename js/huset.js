@@ -840,7 +840,7 @@ function husTempRita(el){
    klättrar en tomte upp ur skorstenen på vänstra taket, med säcken bredvid.
    Han vinkar, och ett tryck på honom ger en pratbubbla. Ritad för hand i SVG,
    i bildens koordinater med skorstenens mitt som origo. Eget lager ovanpå
-   ledningarna (solens ledning går tvärs över skorstenen). */
+   ledningarna (solens ledning går strax under skorstenen sedan v988). */
 function husTomteNu(d){
   var t=(typeof HUS_TOMTE!=='undefined')?HUS_TOMTE:null;if(!t)return false;
   d=d||new Date();var md=(d.getMonth()+1)*100+d.getDate();

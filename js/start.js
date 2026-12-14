@@ -2823,7 +2823,7 @@ var _beType='dev',_beIcon=null,_beLabel=null,_beDev=null,_beAct=null,_beFlow=nul
 var _beIdx=null;
 
 /* ===== konfiguration (kugghjulet uppe till höger, sedan v675) ===== */
-const APP_VERSION='v987';
+const APP_VERSION='v988';
 const CFG_DEF={paNu:true,wxRubrik:true,wxRubrikPl:false,theme:'auto',scenario:0,glowmul:0.2,glowsharp:0.25,sharpV:2,night:0,nclock:'on',nclockOffset:0,krcOp:0.42,battkwh:24,showspot:true,sync:true,autoreload:true,
   priceGreen:0.20,priceRed:0.80,priceMoms:0,prisPaslag:0,shareLayout:true,
   /* Nollvärdena är de inställningar som visat sig fungera på plattan, inte
@@ -3388,7 +3388,7 @@ var HUS_FALT={
             elcentralen. Lika tjock hela vägen, efter hela soleffekten.
    - batt:  batteriet → elcentralen (urladdning +, laddning −). */
 var HUS_LEDN=[
-  {id:'sol1', typ:'sol', d:'M423,656 H512'},          /* från solrutan */
+  {id:'sol1', typ:'sol', d:'M423,688 H512'},          /* v988: under skorstenen (förut y 656, tvärs över den) */
   {id:'sol2', typ:'sol', d:'M600,632 V612'},
   {id:'sol3', typ:'sol', d:'M684,582 H780 A10,10 0 0 0 790,572 V552'},
   {id:'sol4', typ:'sol', d:'M878,418 H900'},
