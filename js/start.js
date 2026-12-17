@@ -1048,12 +1048,13 @@ var INS_GEN=[
     if(ca==null||cb==null)return null;
     return {sc:80,g:'jamf',k:'leaf',c:'var(--ok)',big:ca+'<small>%</small>',lab:'Självförsörjning · '+m.mon,
       d:dlt(ca-cb,' p.e.','hib',0),
-      sub:'Andel av förbrukningen från egen sol och batteri.',
-      info:'Andelen av husets förbrukning under '+m.mon+' som INTE behövde köpas från nätet – alltså det egen sol och batteri täckte. Räknas på köpt el, så jämförelsen mellan åren blir rättvis. "p.e." betyder procentenheter.'};},
-  function(s){var y=yearPair();if(!y)return null;var d=pct(y.cur.so,y.prev.so);if(d==null)return null;
-    return {sc:78,g:'jamf',k:'chart-line',c:'var(--gold)',big:insKwh(y.cur.so)+' <small>kWh</small>',lab:'Solel '+y.lbl,
+      sub:'Andel av förbrukningen som inte köptes från nätet.',
+      info:'Andelen av husets förbrukning under '+m.mon+' som INTE behövde köpas från nätet – alltså det egen solel täckte, direkt eller via batteriet. El som batteriet laddat från nätet räknas som köpt, inte som egen. Räknas på köpt el, så jämförelsen mellan åren blir rättvis. "p.e." betyder procentenheter.'};},
+  /* v989: produktionen (p). Förut so = bara solel som gick direkt till huset. */
+  function(s){var y=yearPair();if(!y)return null;var d=pct(y.cur.p,y.prev.p);if(d==null)return null;
+    return {sc:78,g:'jamf',k:'chart-line',c:'var(--gold)',big:insKwh(y.cur.p)+' <small>kWh</small>',lab:'Solel '+y.lbl,
       d:dlt(d,'%','hib',0),
-      sub:'Mot '+insKwh(y.prev.so)+' kWh samma period i fjol.',
+      sub:'Mot '+insKwh(y.prev.p)+' kWh samma period i fjol.',
       info:'Solel producerad under årets '+y.n+' avslutade månader. +/− jämför med exakt samma månader i fjol, så jämförelsen blir rättvis. Halva månader räknas aldrig med.'};},
   function(s){var y=yearPair();if(!y)return null;var d=pct(y.cur.sa,y.prev.sa);if(d==null||!y.cur.sa)return null;
     return {sc:74,g:'jamf',k:'coins',c:'var(--ok)',big:insKwh(y.cur.sa)+' <small>kWh</small>',lab:'Såld el '+y.lbl,
@@ -1109,14 +1110,14 @@ var INS_GEN=[
     var pshare=(m.prev.f>0)?Math.round(Math.min(m.prev.so||0,m.prev.f)/m.prev.f*100):null;
     return {sc:kulSc('solandel'),g:'kul',k:'leaf',c:'var(--ok)',big:share+'<small>%</small>',lab:'Solens andel · '+m.mon,
       d:(pshare!=null?dlt(share-pshare,' p.e.','hib',0):null),
-      sub:'Så stor del av månadens el kom från taket.',
-      info:'Hur stor andel av all el huset använde under '+m.mon+' som kom från de egna panelerna. +/− jämför med samma månad i fjol.'};},
+      sub:'Så stor del av månadens el gick direkt från taket till huset.',
+      info:'Hur stor andel av all el huset använde under '+m.mon+' som gick direkt från panelerna till huset. Solel som först laddade batteriet räknas inte här – den syns i självförsörjningen. +/− jämför med samma månad i fjol.'};},
   function(s){var y=yearPair();if(!y||!(y.cur.b>0))return null;
-    var cyc=Math.round(y.cur.b/9.8);if(cyc<3)return null;
+    var kap=insBattKap(),cyc=Math.round(y.cur.b/kap);if(cyc<3)return null;
     return {sc:kulSc('battcykler'),g:'kul',k:'battery-high',c:'var(--cyan)',big:insKwh(cyc)+' <small>cykler</small>',lab:'Batteriets varv '+y.lbl,
       d:(y.prev.b>0?dlt(pct(y.cur.b,y.prev.b),'%','neu',0):null),
       sub:insKwh(y.cur.b)+' kWh har passerat genom batteriet.',
-      info:'En cykel motsvarar en full uppladdning och urladdning av husbatteriets 9,8 kWh. Antalet säger hur hårt batteriet arbetat – och hur mycket dyr kvällsel det kapat. +/− jämför med samma månader i fjol.'};},
+      info:'En cykel motsvarar en full uppladdning och urladdning av husbatteriets '+insNum(kap,0)+' kWh. Antalet säger hur hårt batteriet arbetat – laddat med sol eller billig nattel och använt när elen är dyr. +/− jämför med samma månader i fjol.'};},
   function(s){if(s.solTotal==null||s.solTotal<100)return null;
     var n=Math.round(s.solTotal/0.019);
     return {sc:kulSc('mobil'),g:'kul',k:'plug',c:'var(--cyan)',big:insKwh(n),lab:'Mobilladdningar',d:null,
@@ -1141,9 +1142,9 @@ var INS_GEN=[
       sub:'Solelen räcker '+insKwh(Math.round(mil/10)*10)+' mil i elbil.',
       info:'Jordens omkrets vid ekvatorn är 4 007 mil. Med ca 2 kWh per mil räcker all solel sedan start så här många varv runt jorden – om det bara hade gått att köra.'};},
   function(s){var b=bestMonth();if(!b)return null;
-    return {sc:kulSc('basta-man'),g:'kul',k:'sun',c:'var(--gold)',big:insKwh(b.so)+' <small>kWh</small>',lab:'Soligaste månaden i år',d:null,
+    return {sc:kulSc('basta-man'),g:'kul',k:'sun',c:'var(--gold)',big:insKwh(b.p)+' <small>kWh</small>',lab:'Soligaste månaden i år',d:null,
       sub:b.mon.charAt(0).toUpperCase()+b.mon.slice(1)+' toppar året.',
-      info:'Den hela månad i år då panelerna gav mest. Räknat ur månadsstatistiken, så innevarande månad räknas först när den är slut.'};},
+      info:'Den hela månad i år då panelerna producerade mest – allt de gav, oavsett om elen användes i huset, laddade batteriet eller såldes. Räknat ur månadsstatistiken, så innevarande månad räknas först när den är slut.'};},
   function(s){var e=sunPeak();if(e==null||e<=0)return null;
     return {sc:kulSc('solhojd'),g:'kul',k:'sun-dim',c:'var(--gold)',big:insNum(e,0)+'<small>°</small>',lab:'Solens högsta höjd idag',d:null,
       sub:'Så högt över horisonten når solen i dag.',
@@ -1217,12 +1218,28 @@ var INS_HL=[
     var mwh=s.solTotal/1000,next=Math.floor(mwh)+1,left=(next-mwh)*1000;if(left>60)return null;
     return {sc:66,k:'sparkle',c:'var(--violet)',lab:'Snart en milstolpe',big:insNum(mwh,2)+' <small>MWh</small>',
       sub:'Bara '+insNum(left,0)+' kWh kvar till '+next+' MWh sedan panelerna sattes upp.',info:'Total solproduktion sedan panelerna sattes upp. Nästa hela megawattimme är inom räckhåll.'};},
+  /* v989: sa att batteriet "redan är fullt" och att allt kom från panelerna
+     utan att titta efter. Nu bara när panelerna faktiskt ger exporten, och
+     batteriets del beskrivs som den är. */
   function(s){if(s.exportKw==null||s.exportKw<3)return null;
+    if(s.solarKw==null||s.solarKw<s.exportKw)return null;   /* exporten kommer inte (bara) från taket */
+    var bt=(s.battSoc!=null&&s.battSoc>=99)?' och batteriet är fullt':((s.battKw!=null&&s.battKw>0.2)?(' och batteriet tar '+insNum(s.battKw,1)+' kW'):'');
     return {sc:58,k:'lightning',c:'var(--ok)',lab:'Stort överskott ut på nätet',big:insNum(s.exportKw,1)+' <small>kW</small>',
-      sub:'Panelerna ger mer än huset och batteriet tar. Överskottet säljs just nu.',info:'Effekten som går ut på nätet just nu. Uppstår när panelerna ger mer än huset drar och batteriet redan är fullt.'};},
+      sub:'Panelerna ger '+insNum(s.solarKw,1)+' kW – mer än huset använder'+bt+'. Överskottet säljs just nu.',info:'Effekten som går ut på nätet just nu. Uppstår när panelerna ger mer än huset drar och batteriet inte tar emot resten.'};},
+  /* v989: "Solen har fyllt batteriet" stod där oavsett varifrån laddningen kom.
+     Nu avgör battLaddning() det ur batteriets och panelernas effekt. */
   function(s){if(s.battSoc==null||s.battSoc<99||s.time==='night')return null;
+    var L=null;try{L=battLaddning();}catch(e){}
+    if(!L&&typeof hist7Hamta==='function')try{hist7Hamta(false);}catch(e){}   /* underlaget kommer vid nästa omritning */
+    var kap=insBattKap(),ut=(s.exportKw!=null&&s.exportKw>0.2)?(' Överskottet på '+insNum(s.exportKw,1)+' kW går ut på nätet.'):'';
+    var sub,k1=function(v){return insNum(v,v<10?1:0);};
+    if(!L)sub='Husbatteriet är fullt.'+ut;
+    else if(L.solAndel>=0.8)sub='Solen har fyllt batteriet – '+k1(L.kwh)+' kWh från panelerna.'+ut;
+    else if(L.solAndel<=0.2)sub='Laddat från nätet kl '+insKl(L.fran)+'–'+insKl(L.till)+', '+k1(L.kwh)+' kWh'
+      +(L.pris!=null?(' för i snitt '+insNum(L.pris,2)+' kr/kWh'):'')+'.'+ut;
+    else sub='Laddat med '+k1(L.sol)+' kWh sol och '+k1(L.nat)+' kWh från nätet.'+ut;
     return {sc:52,k:'battery-high',c:'var(--cyan)',lab:'Batteriet är fulladdat',big:s.battSoc+' <small>%</small>',
-      sub:'Solen har fyllt batteriet'+((s.exportKw!=null&&s.exportKw>0.2)?(' – överskottet på '+insNum(s.exportKw,1)+' kW går ut på nätet.'):'.'),info:'Husbatteriet på 9,8 kWh är fulladdat. All ytterligare solel går nu till huset eller ut på nätet.'};},
+      sub:sub,info:'Husbatteriet på '+insNum(kap,0)+' kWh är fulladdat. Varifrån laddningen kom räknas ur batteriets och solpanelernas effekt det senaste dygnet: det batteriet tog emot medan panelerna gav ström räknas som sol, resten som el från nätet. Batteriplanen laddar ofta från nätet på natten när elen är billig.'};},
   /* alltid-fallback: dygnets högsta temperatur finns så länge det finns väderdata */
   function(s){if(s.tMax==null)return null;
     return {sc:30,k:'thermometer-simple',c:'var(--temp)',lab:'Högsta temperaturen idag',big:insNum(s.tMax,1)+' <small>°C</small>',
@@ -2823,7 +2840,7 @@ var _beType='dev',_beIcon=null,_beLabel=null,_beDev=null,_beAct=null,_beFlow=nul
 var _beIdx=null;
 
 /* ===== konfiguration (kugghjulet uppe till höger, sedan v675) ===== */
-const APP_VERSION='v988';
+const APP_VERSION='v989';
 const CFG_DEF={paNu:true,wxRubrik:true,wxRubrikPl:false,theme:'auto',scenario:0,glowmul:0.2,glowsharp:0.25,sharpV:2,night:0,nclock:'on',nclockOffset:0,krcOp:0.42,battkwh:24,showspot:true,sync:true,autoreload:true,
   priceGreen:0.20,priceRed:0.80,priceMoms:0,prisPaslag:0,shareLayout:true,
   /* Nollvärdena är de inställningar som visat sig fungera på plattan, inte
