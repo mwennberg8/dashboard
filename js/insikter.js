@@ -74,10 +74,54 @@ function buildInsState(){
   S.awning=cap(DEV.awning,'windowcoverings_state');
   S.dish=(typeof diskLage==='function')?(diskLage()==='kor'):cap(DEV.dish,'onoff');
   /* batteri-uthållighet */
-  S.battKwh=(S.battSoc==null?null:Math.round(S.battSoc/100*9.8*10)/10);
+  S.battKwh=(S.battSoc==null?null:Math.round(S.battSoc/100*insBattKap()*10)/10);
   S.battHours=(S.battKwh!=null&&S.powerKw!=null&&S.powerKw>0.2)?Math.round(S.battKwh/S.powerKw*10)/10:null;
   return S;
 }
+
+/* v989: husbatteriets storlek. Stod hårdkodat till 9,8 kWh i insikterna, men
+   batteriet är 23 kWh (Modbus batterymaxcap, uppmätt 2026-12-17). Läses från
+   växelriktaren, annars från inställningen Batteri kWh. */
+function insBattKap(){
+  var v=cap(BATT_MB,'batterymaxcap');
+  if(v!=null&&isFinite(v)&&v>=3&&v<=60)return v;
+  return (CFG&&CFG.battkwh)||24;}
+/* v989: VAR KOM BATTERIETS LADDNING IFRÅN? Insikten "Batteriet är fulladdat"
+   sa alltid att solen fyllt det — också en decembermorgon då batteriplanen
+   laddat 1 → 100 % från nätet i natt (16–17 dec: 5 kW kl 21:45–03:00, solen 0).
+   Här räknas den senaste laddningen ut ur batteriets effekt (HIST/HIST7
+   battpow, + = laddar) och solpanelernas effekt (solar). Varje laddande
+   intervall räknas som sol upp till vad panelerna gav just då, resten som nät.
+   Bakåt från nu tills batteriet laddat ur mer än en halv kWh före laddningen,
+   max ett dygn. null om det inte finns underlag. */
+function battLaddning(){
+  var nu=Date.now(),fran=nu-24*36e5;
+  var ser=function(k){
+    var a=[].concat((HIST7&&HIST7[k])||[],(HIST&&HIST[k])||[])
+      .filter(function(p){return p&&p.t>=fran&&p.t<=nu&&p.v!=null&&isFinite(p.v);});
+    a.sort(function(x,y){return x.t-y.t;});return a;};
+  var bp=ser('battpow');if(bp.length<2)return null;
+  var sol=ser('solar'),si=0;
+  var solVid=function(t){   /* senaste solpunkten före t, högst 15 min gammal */
+    while(si+1<sol.length&&sol[si+1].t<=t)si++;
+    var p=sol[si];return (p&&p.t<=t&&t-p.t<=15*60000)?Math.max(0,p.v):0;};
+  var steg=[];
+  for(var i=0;i<bp.length-1;i++){
+    var dt=Math.min(bp[i+1].t-bp[i].t,15*60000)/36e5;if(!(dt>0))continue;
+    var w=bp[i].v;
+    steg.push({t:bp[i].t,t2:bp[i].t+dt*36e5,w:w,s:w>50?Math.min(w,solVid(bp[i].t)):0,dt:dt});}
+  var ladd=0,solE=0,ur=0,start=null,slut=null;
+  for(var j=steg.length-1;j>=0;j--){var x=steg[j];
+    if(x.w>50){ladd+=x.w*x.dt/1000;solE+=x.s*x.dt/1000;start=x.t;if(slut==null)slut=x.t2;ur=0;}
+    else if(x.w<-50&&ladd>0){ur+=-x.w*x.dt/1000;if(ur>0.5)break;}}
+  if(!(ladd>=0.5))return null;
+  /* Snittpriset under laddningen, viktat med laddeffekten. */
+  var pr=ser('price'),pk=0,pw=0,pi=0;
+  if(pr.length){steg.forEach(function(x){if(x.w<=50||x.t<start||x.t>=slut)return;
+    while(pi+1<pr.length&&pr[pi+1].t<=x.t)pi++;
+    var p=pr[pi];if(p&&p.t<=x.t&&x.t-p.t<=2*36e5){pk+=p.v*x.w*x.dt;pw+=x.w*x.dt;}});}
+  return {kwh:ladd,sol:solE,nat:Math.max(0,ladd-solE),solAndel:solE/ladd,fran:start,till:slut,pris:pw>0?pk/pw:null};}
+function insKl(t){return new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Stockholm',hour:'2-digit',minute:'2-digit'}).format(new Date(t));}
 
 /* Generatorer: returnerar {sc,g,k,c,big,lab,sub[,hero,delta,spark]} eller null */
 /* ===== Kul-fakta: rotationsmotor =====
@@ -114,10 +158,12 @@ function frostN(){var o=daysGet(),yr=dayKey().slice(0,4),n=0,tot=0;
   Object.keys(o).forEach(function(k){if(k.slice(0,4)!==yr)return;var e=o[k];
     if(!e||e.tn==null||!isFinite(e.tn))return;tot++;if(e.tn<0)n++;});
   return tot?{n:n,tot:tot}:null;}
-/* Årets soligaste hela månad ur SEED_MONTHS */
+/* Årets soligaste hela månad ur SEED_MONTHS. v989: räknas på produktionen (p).
+   Förut på so, som är solel som gick DIREKT till huset – maj 2026 visades som
+   1 230 kWh fast panelerna gav 2 990. */
 function bestMonth(){var yr=String(new Date().getFullYear()),b=null;
-  SEED_MONTHS.forEach(function(x){if(x.m.slice(0,4)!==yr||!(x.so>0))return;if(!b||x.so>b.so)b=x;});
-  return b?{so:b.so,mon:INS_MON[+b.m.slice(5)-1]}:null;}
+  SEED_MONTHS.forEach(function(x){if(x.m.slice(0,4)!==yr||!(x.p>0))return;if(!b||x.p>b.p)b=x;});
+  return b?{p:b.p,mon:INS_MON[+b.m.slice(5)-1]}:null;}
 /* ===== Hjälpare för rekord/jämförelser/extremer ===== */
 function dayLbl(k){var q=String(k).split('-');return (q.length<3)?String(k):((+q[2])+' '+INS_MON[+q[1]-1]);}
 /* Färgen ska följa BETYDELSEN, inte räknetecknet.
