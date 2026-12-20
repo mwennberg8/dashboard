@@ -932,9 +932,13 @@ async function musikChromecast(){
    stoppar inte resten av knappen. */
 function musikHubVol(v){
   if(_musikHubT)clearTimeout(_musikHubT);_musikHubT=null;
+  /* v1006: felet visas i popupen med Homeys svar (förut en toast som
+     Chromecast-knappens egen toast skrev över direkt). */
+  var fel=function(e){_musikFel='Nest Hubs volym: '+((e&&e.message)||'Homey svarade inte');
+    try{console.warn('Nest Hub-volym misslyckades:',e);}catch(_){}musikOm();};
   var skriv=function(){return musikSkriv(MUSIK_HUB,'volume_set',v);};
-  skriv().catch(function(){try{rumToast('Kunde inte ställa Nest Hubs volym');}catch(_){}});
-  if(!isDemo())_musikHubT=setTimeout(function(){_musikHubT=null;skriv().catch(function(){});},MUSIK_HUB_IGEN_MS);}
+  skriv().catch(fel);
+  if(!isDemo())_musikHubT=setTimeout(function(){_musikHubT=null;skriv().catch(fel);},MUSIK_HUB_IGEN_MS);}
 async function musikKallaVal(k){
   var x=musikKallaDef(k);if(!x||_musikUpptagen)return;
   /* v983: bara när förstärkaren är på – källknapparna slår inte på den. */

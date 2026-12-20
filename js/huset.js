@@ -930,7 +930,7 @@ function husTomteHej(){
   window._husTomteHej=setTimeout(function(){s.classList.remove('hej');},4500);
 }
 
-/* v1005: HUSRAPPORTEN. Håll inne på vedboden (HUS_YTOR) så skriver Homey-appen
+/* v1007: HUSRAPPORTEN. Håll inne på vedboden (HUS_YTOR) så skriver Homey-appen
    en kort talad rapport om läget just nu och Home Assistant på minidatorn
    läser upp den på Nest Hub i köket med Gemini-rösten (Kore, 50 %). Sidan
    skickar bara det den själv ser just nu, som korta rader; appen lägger till
