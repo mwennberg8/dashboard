@@ -2845,7 +2845,7 @@ var _beType='dev',_beIcon=null,_beLabel=null,_beDev=null,_beAct=null,_beFlow=nul
 var _beIdx=null;
 
 /* ===== konfiguration (kugghjulet uppe till höger, sedan v675) ===== */
-const APP_VERSION='v1001';
+const APP_VERSION='v1002';
 const CFG_DEF={paNu:true,wxRubrik:true,wxRubrikPl:false,theme:'auto',scenario:0,glowmul:0.2,glowsharp:0.25,sharpV:2,night:0,nclock:'on',nclockOffset:0,krcOp:0.42,battkwh:24,showspot:true,sync:true,autoreload:true,
   priceGreen:0.20,priceRed:0.80,priceMoms:0,prisPaslag:0,shareLayout:true,
   /* Nollvärdena är de inställningar som visat sig fungera på plattan, inte
@@ -3597,21 +3597,25 @@ var HUS_GLASTAK=[
    skorstenen ungefär 34 × 38 enheter stor. */
 var HUS_TOMTE={x:466,y:653,s:1.5,fran:[12,23],till:[12,25]};
 var HUS_TEMP_KNAPP={x:946,y:880,s:72,luft:16};
+/* v1002: ett tryck på en etikett öppnar platsens popup (husTempOppna i
+   huset.js): pop = nyckeln i openDetail (rummen med egen rumspopup och
+   batteriet). Utan pop öppnas zonens rumspopup (openRum), och utan zon
+   givarens egen popup (Källare). */
 var HUS_TEMP=[
-  {namn:'Kök',x:338,y:492,zon:'2ab5a003-0120-4c01-80f2-a237dcf4ba14'},   /* v955: rakt ovanför vardagsrummet, i rad med hall och källare */
+  {namn:'Kök',x:338,y:492,zon:'2ab5a003-0120-4c01-80f2-a237dcf4ba14',pop:'kok'},   /* v955: rakt ovanför vardagsrummet, i rad med hall och källare */
   {namn:'Källare',x:628,y:492,enh:['kallare']},   /* v955: i linje med hallen */
   {namn:'Hall',x:497,y:492,zon:'478cfd92-6475-4214-80d9-27125e39863a'},   /* v955: mitt för entrétrappan */
   {namn:'Lekrum',x:640,y:560,zon:'b044ba53-b4f4-4a2c-b139-6ef1ab37ac64'},
-  {namn:'Vardagsrum',x:338,y:655,enh:['vard'],zon:'9eb2975d-49ea-4033-8db0-105a3e982117'},
+  {namn:'Vardagsrum',x:338,y:655,enh:['vard'],zon:'9eb2975d-49ea-4033-8db0-105a3e982117',pop:'vardagsrum'},
   {namn:'Kontor',x:600,y:690,zon:'1815c884-af06-4d53-a2c1-6f4c77e9eb4e'},
-  {namn:'Poolrum',x:800,y:640,enh:['poolrum'],zon:'3efd5258-2221-49c2-aa98-e22e8ac8425d',extra:{namn:'pool',enh:['pooltemp']},
+  {namn:'Poolrum',x:800,y:640,enh:['poolrum'],zon:'3efd5258-2221-49c2-aa98-e22e8ac8425d',pop:'poolrum',extra:{namn:'pool',enh:['pooltemp']},
     extra2:{namn:'inställd',enh:['bvp'],kap:'target_temperature.pool'}},   /* v958: poolens börvärde i bergvärmepumpen */
-  {namn:'Uterum',x:322,y:800,enh:['uterum'],zon:'5a349f9e-a371-44ec-bb9a-fbb8c555f9a3'},
-  {namn:'Snickarboa',x:108,y:432,enh:['snickarboa'],zon:'3f7e329d-97d7-4be5-83e3-94cc439b2f78'},
-  {namn:'Breveden',x:760,y:205,enh:['attefall'],zon:'04a44634-aa34-41ed-87c0-d1ab5ce4bedd'},
+  {namn:'Uterum',x:322,y:800,enh:['uterum'],zon:'5a349f9e-a371-44ec-bb9a-fbb8c555f9a3',pop:'uterum'},
+  {namn:'Snickarboa',x:108,y:432,enh:['snickarboa'],zon:'3f7e329d-97d7-4be5-83e3-94cc439b2f78',pop:'snickarboa'},
+  {namn:'Breveden',x:760,y:205,enh:['attefall'],zon:'04a44634-aa34-41ed-87c0-d1ab5ce4bedd',pop:'breveden'},
   /* v956: husbatteriets temperatur (SolarEdge Modbus), till höger om batteriet (v957). kap = annan
      capability än measure_temperature. Demon har ingen Modbus-enhet: 12,5° som i batterigrafen. */
-  {namn:'Batteri',x:972,y:548,enh:[BATT_MODBUS],kap:'measure_temperature.battery',demo:12.5}
+  {namn:'Batteri',x:972,y:548,enh:[BATT_MODBUS],kap:'measure_temperature.battery',demo:12.5,pop:'batt'}
 ];
 /* Väggplattan: orörd en minut → upp till toppen igen (husViloKoll). Varje
    beröring, tangent eller skrollning med fingret räknas som aktivitet. */

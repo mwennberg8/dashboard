@@ -4397,6 +4397,9 @@ body.vaggplatta .hus-tomte .tt-vink{animation:none}
   background:rgba(255,255,255,.78);-webkit-backdrop-filter:blur(6px) saturate(1.2);backdrop-filter:blur(6px) saturate(1.2);
   color:#2e3440;border:1px solid rgba(46,52,64,.12);box-shadow:0 .8cqw 2cqw -1.2cqw rgba(30,35,45,.55)}
 .hus-tet[hidden]{display:none}
+.hus-temp.pa .hus-tet{pointer-events:auto;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s}   /* v1002: tryck öppnar popupen */
+.hus-tet:active{transform:translate(-50%,-50%) scale(.95)}
+.hus-tet:focus-visible{outline:2px solid #d0703a;outline-offset:2px}
 .hus-tet .tn{font-size:max(1.7cqw,9px);font-weight:600;opacity:.7}
 .hus-tet .tv{font-size:max(3.1cqw,13px);font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
 .hus-tet .tx{font-size:max(1.7cqw,9px);font-weight:700;margin-top:.2cqw}

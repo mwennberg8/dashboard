@@ -794,6 +794,10 @@ function husTempBygg(el){
   HUS_TEMP.forEach(function(p,i){
     var e=document.createElement('span');e.className='hus-tet';
     e.style.left=(p.x/1040*100)+'%';e.style.top=(p.y/1120*100)+'%';
+    /* v1002: etiketten är en knapp till platsens popup */
+    e.setAttribute('role','button');e.tabIndex=0;e.setAttribute('aria-label',p.namn);
+    e.setAttribute('onclick','husTempOppna('+i+')');
+    e.addEventListener('keydown',function(ev){if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();husTempOppna(i);}});
     lag.appendChild(e);et[i]=e;});
   karta.appendChild(lag);karta.appendChild(b);
   el._temp={knapp:b,lag:lag,et:et};
@@ -809,6 +813,15 @@ function husTempPlats(el){
     var ov=ruta.offsetTop/H*1120;
     top=Math.max(0,ov-k.luft-k.s)/1120*100;}
   var v=top.toFixed(2)+'%';if(t.knapp.style.top!==v)t.knapp.style.top=v;
+}
+/* v1002: TRYCK PÅ EN TEMPERATURETIKETT öppnar platsens popup: pop i HUS_TEMP
+   (openDetail), annars zonens rumspopup, annars givarens egen popup. */
+function husTempOppna(i){
+  var p=(typeof HUS_TEMP!=='undefined')?HUS_TEMP[i]:null;if(!p)return;
+  if(p.pop){openDetail(p.pop);return;}
+  if(p.zon){openRum(p.zon);return;}
+  var k=p.enh&&p.enh[0],id=k?((DEV&&DEV[k])||k):null;if(!id)return;
+  openSensorDetail({type:'sensor',device:id,cap:p.kap||'measure_temperature',label:p.namn,unit:'°C',icon:'thermometer'});
 }
 function husTempVaxla(){
   CFG.husTemp=!husTempPa();
