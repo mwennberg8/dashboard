@@ -927,14 +927,18 @@ async function musikChromecast(){
     rumToast('Chromecast: förstärkaren på, V.AUX');
   }catch(e){musikFel(e);}
   finally{_musikUpptagen=false;_musikVanta=null;musikOm();if(!isDemo())setTimeout(load,900);}}
-/* v1004: Nest Hubs volym (0–1). Skrivs direkt och en gång till efter
-   MUSIK_HUB_IGEN_MS, när Bluetooth hunnit kopplas upp eller ned. Ett fel
-   stoppar inte resten av knappen. */
+/* v1004: Nest Hubs volym (0–1). Skrivs direkt och igen efter varje tid i
+   MUSIK_HUB_IGEN_MS (v1006), men bara så länge Chromecast-läget är det som
+   gällde när knappen trycktes. Ett fel stoppar inte resten av knappen. */
 function musikHubVol(v){
-  if(_musikHubT)clearTimeout(_musikHubT);_musikHubT=null;
+  _musikHubT.forEach(clearTimeout);_musikHubT=[];
+  var pa=(v===MUSIK_HUB_PA);
   var skriv=function(){return musikSkriv(MUSIK_HUB,'volume_set',v);};
   skriv().catch(function(){try{rumToast('Kunde inte ställa Nest Hubs volym');}catch(_){}});
-  if(!isDemo())_musikHubT=setTimeout(function(){_musikHubT=null;skriv().catch(function(){});},MUSIK_HUB_IGEN_MS);}
+  if(isDemo())return;
+  _musikHubT=MUSIK_HUB_IGEN_MS.map(function(ms){return setTimeout(function(){
+    if((musikLage()==='cc')!==pa)return;
+    skriv().catch(function(){});},ms);});}
 async function musikKallaVal(k){
   var x=musikKallaDef(k);if(!x||_musikUpptagen)return;
   /* v983: bara när förstärkaren är på – källknapparna slår inte på den. */

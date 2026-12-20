@@ -2307,10 +2307,13 @@ const MUSIK_UPPSTART_MS=3000;
 /* v1004: Nest Hub i köket (Chromecast-appens enhet "Kök"). Markus: volymen
    100 % när Chromecast slås på från Musik och 50 % när den stängs av. Homeys
    volume_set går 0–1, så 1 = 100 %. Värdet skrivs igen efter en stund,
-   ifall Huben byter volym när Bluetooth till förstärkaren kopplas upp/ned. */
+   ifall Huben byter volym när Bluetooth till förstärkaren kopplas upp/ned.
+   v1006: Huben bytte själv till 25 % cirka 14 s efter att Bluetooth kopplats
+   upp (HA 2026-12-20), så en omskrivning efter 12 s räckte inte. Nu skrivs
+   värdet efter 4, 15 och 30 s, så länge läget fortfarande stämmer. */
 const MUSIK_HUB='302d5573-a6aa-4163-b0d2-b4c828510053';
-const MUSIK_HUB_PA=1,MUSIK_HUB_AV=0.5,MUSIK_HUB_IGEN_MS=12000;
-var _musikHubT=null;
+const MUSIK_HUB_PA=1,MUSIK_HUB_AV=0.5,MUSIK_HUB_IGEN_MS=[4000,15000,30000];
+var _musikHubT=[];
 var _musikVanta=null,_musikFel=null,_musikUpptagen=false,_musikVolT=null,_musikVolN=0;
 
 /* SNABBVALEN.
@@ -2854,7 +2857,7 @@ var _beType='dev',_beIcon=null,_beLabel=null,_beDev=null,_beAct=null,_beFlow=nul
 var _beIdx=null;
 
 /* ===== konfiguration (kugghjulet uppe till höger, sedan v675) ===== */
-const APP_VERSION='v1004';
+const APP_VERSION='v1006';
 const CFG_DEF={paNu:true,wxRubrik:true,wxRubrikPl:false,theme:'auto',scenario:0,glowmul:0.2,glowsharp:0.25,sharpV:2,night:0,nclock:'on',nclockOffset:0,krcOp:0.42,battkwh:24,showspot:true,sync:true,autoreload:true,
   priceGreen:0.20,priceRed:0.80,priceMoms:0,prisPaslag:0,shareLayout:true,
   /* Nollvärdena är de inställningar som visat sig fungera på plattan, inte
