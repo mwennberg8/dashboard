@@ -1097,7 +1097,7 @@ function battLaddHTML(){
       +dRow('Startar',battKlAv(vald)+((new Date(vald)).getDate()!==battNu().getDate()?' imorgon':''))
       +'<div class="cfg-btns bl-rad"><button class="te-alt" onclick="battAvbokaStart()">Avboka</button></div>';
   }
-  return popStil('ok')+h+laddValHTML(false)+'</div>';   /* v963: nya stilen */
+  return popStil('ok')+battTillbakaHTML()+h+laddValHTML(false)+'</div>';   /* v963: nya stilen; v999: tillbaka */
 }
 /* Rutnätet (Ladda nu, Lägsta pris, Om 1 h, Om 3 h) och egen tid. laddarNu =
    bilen laddar redan, så "Ladda nu" har inget att göra. */

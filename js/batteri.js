@@ -581,7 +581,7 @@ function sparaPopHTML(){
        :'<button class="bl-b pri" disabled><b>Till dyr period</b><small>ingen dyr period i sikte</small></button>')
     +'<button class="bl-b bl-pris" onclick="battSparaTV(this)"><b>Tills vidare</b><small>tills du avbryter</small></button>'
     +'</div>';
-  return popStil('ok')+h+sparaTidslinjeHTML()+'</div>';   /* v963: nya stilen */
+  return popStil('ok')+battTillbakaHTML()+h+sparaTidslinjeHTML()+'</div>';   /* v963: nya stilen; v999: tillbaka */
 }
 /* Skriver bokningen: stoppet först (verkställaren ska aldrig se ett spara utan
    slut), sedan starten. Börjar det nu skickas spara direkt. */
@@ -758,16 +758,35 @@ async function battLaddMaxAv(tillAuto){
   try{renderControls();}catch(e){}
   setTimeout(function(){try{load();}catch(e){}},1500);
   try{regelHamta(true);}catch(e){}}
+/* v999: TILLBAKA till batteripopupen från Ladda- och Spara-rutorna (Markus). */
+function battTillbakaHTML(){
+  return '<button type="button" class="ac-tbk" onclick="openDetail(\'batt\')">'+icon('arrow-left')+'<span>Husbatteri</span></button>';}
+/* Ritar om batteriknapparna – i knapprutan och i den öppna popupen. */
+function battKnapparOm(){
+  try{renderControls();}catch(e){}
+  try{var b=$('dlg-body');if(!b)return;
+    if(typeof _popupRebuild==='function')b.innerHTML=_popupRebuild();
+    else if(typeof _grafOmRita==='function')_grafOmRita();}catch(e){}}
+function battAutoArmad(){return !!(_autoArm&&Date.now()-_autoArm<4000);}
 function battAutoKnapp(){
   var auto=battAutoPa(),man=battManLaddaPa(),pa=auto&&!man,P=null;try{P=battPlanData();}catch(e){}
   var lbl=man?(auto?'Auto · pausad':'Auto av'):(!auto?'Auto av':(P&&P.man==='bokat'?'Auto · väntar':'Auto · plan'));
-  return '<button type="button" class="ctl'+(pa?' on':'')+'" data-auto="1" onclick="battAutoTryck()">'
+  /* v999: att stänga av Auto kräver två tryck. */
+  var arm=pa&&battAutoArmad();if(arm)lbl='Stäng av Auto?';
+  return '<button type="button" class="ctl'+(pa&&!arm?' on':'')+(arm?' arm':'')+'" data-auto="1" onclick="battAutoTryck()">'
     +'<span class="ctl-ic">'+icon('sparkle')+'</span><span class="ctl-l">'+esc(lbl)+'</span></button>';
 }
 async function battAutoTryck(){
   if(typeof SOURCE!=='undefined'&&SOURCE==='demo-data'){toast('Demoläge – inget ändras');return;}
   /* v997: går ditt Ladda max stänger Auto av det och planen bestämmer igen. */
   if(battManLaddaPa()){await battLaddMaxAv(true);return;}
+  /* v999: BEKRÄFTA AVSTÄNGNING. Första trycket frågar, det andra inom 4 s
+     stänger av. Att slå på Auto går på ett tryck. */
+  if(battAutoPa()&&!battAutoArmad()){
+    _autoArm=Date.now();battKnapparOm();
+    setTimeout(function(){if(_autoArm&&Date.now()-_autoArm>=3900){_autoArm=0;battKnapparOm();}},4000);
+    return;}
+  _autoArm=0;
   var ny=battAutoPa()?0:1;
   try{var list=await logicList();await logicWrite(list,'battplan_auto',ny,'number');}
   catch(e){toast('Kunde inte ändra Auto: '+((e&&e.message)||'okänt'));return;}
