@@ -1395,7 +1395,8 @@ function syncPushSoon(){try{
       try{egetTsSatt(Date.now());}catch(e){}
       loggSkriv('push',{tecken:len});
       _pushForsok=0;
-      syncNote('Sparat till Homey');},
+      /* v998: ingen ruta när det gick bra (Markus) – bara när något är fel. */
+      },
       function(e){_pushBusy=false;
         if(!pushIgen('skrivningen misslyckades'+((e&&e.message)?(': '+e.message):'')+(appFel?' ('+appFel+')':'')))
           syncNote('Sparade inte – skrivningen misslyckades');});
