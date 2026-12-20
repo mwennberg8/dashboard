@@ -292,10 +292,10 @@ function hemLjusTryck(){
 async function hemSlackRum(zid){
   var l=rLjusIZon(zid).filter(function(d){return capOf(d,'onoff')===true;});
   if(!l.length)return;
-  try{await Promise.all(l.map(function(d){return isDemo()?(rSpegla(d.id,'onoff',false),true):rSatt(d.id,'onoff',false);}));
-    rumToast(l.length===1?'Släckte '+rNamn(l[0]):'Släckte '+l.length+' lampor');
-    rumRita();rumPopupUppdatera();if(!isDemo())setTimeout(load,900);}
-  catch(e){rumToast('Kunde inte nå Homey');}}
+  /* v990: släcks på skärmen direkt, tänds igen om Homey inte följer. */
+  var fel=await rVaxlaFlera(l,'onoff',false);
+  if(fel)rumToast(vaxlaFelText(fel,l.length));
+  else rumToast(l.length===1?'Släckte '+rNamn(l[0]):'Släckte '+l.length+' lampor');}
 function regelSpara(R){try{localStorage.setItem(REGEL_LS,JSON.stringify({start:R.start||0,spara:R.spara||0,stopp:R.stopp||0,
   max:(R.max==null?null:R.max),bilBokad:R.bilBokad||0,bilStrom:R.bilStrom||0,at:Date.now()}));}catch(e){}}
 function regelLasLokal(){

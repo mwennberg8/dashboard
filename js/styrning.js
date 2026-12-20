@@ -87,11 +87,79 @@ function rSpegla(id,c,v){const d=DATA[id];
   if(d&&d.capabilitiesObj&&d.capabilitiesObj[c])d.capabilitiesObj[c].value=v;}
 async function rSatt(id,c,v){await homeyPut(id,c,v);rSpegla(id,c,v);}
 
+/* ---- v990: direkta knappar (VANTA_MS i js/start.js) ----
+   rForvanta skriver det nya värdet i DATA direkt och minns det gamla.
+   vantaTillampa körs efter varje hämtning: står Homey på det nya värdet är
+   väntan klar; annars hålls det nya kvar tills VANTA_MS gått, och sedan får
+   Homeys värde stå – knappen slår tillbaka. */
+function rForvanta(id,c,v){
+  var d=DATA[id];if(!d||!d.capabilitiesObj||!d.capabilitiesObj[c])return null;
+  var k=id+'|'+c,f=_vanta[k];
+  /* Trycker man igen innan Homey svarat gäller det första gamla värdet. */
+  var p={id:id,c:c,v:v,fore:f?f.fore:capOf(d,c),t:Date.now()};
+  _vanta[k]=p;rSpegla(id,c,v);return p;}
+/* Skrivningen gav fel: tillbaka direkt. Bara om ingen nyare väntan tagit över. */
+function rForvantaAter(p){
+  if(!p)return false;var k=p.id+'|'+p.c;if(_vanta[k]!==p)return false;
+  delete _vanta[k];rSpegla(p.id,p.c,p.fore);return true;}
+function knappNyckel(b){
+  return [b.type,b.device||'',b.cap||'',b.moodOn||'',b.moodOff||'',b.flowOn||'',b.flowOff||''].join('|');}
+function knappForvanta(b,pa,fel){var q={pa:!!pa,t:Date.now(),fel:fel||''};_knappVanta[knappNyckel(b)]=q;return q;}
+function knappForvantaAter(b,q){var k=knappNyckel(b);if(_knappVanta[k]!==q)return false;delete _knappVanta[k];return true;}
+/* Knappens väntande läge, eller null när ingen väntan pågår. */
+function knappVantaLas(b){
+  var q=b&&_knappVanta[knappNyckel(b)];
+  return (q&&Date.now()-q.t<VANTA_MS)?q.pa:null;}
+/* Två kontroller efter ett tryck: en tidig (oftast är Homey klar då) och en
+   när väntan gått ut, så att en knapp som inte följts slår tillbaka i tid. */
+function vantaKoll(){
+  clearTimeout(_vantaT1);clearTimeout(_vantaT2);
+  _vantaT1=setTimeout(function(){try{load();}catch(e){}},1200);
+  _vantaT2=setTimeout(function(){try{load();}catch(e){}},VANTA_MS+400);}
+/* Efter DATA=map i loadKarna, före render(). */
+function vantaTillampa(){
+  var nu=Date.now(),fel=[];
+  Object.keys(_vanta).forEach(function(k){
+    var p=_vanta[k],d=DATA[p.id],hv=d?capOf(d,p.c):undefined;
+    if(hv===p.v){delete _vanta[k];return;}
+    if(nu-p.t<VANTA_MS){rSpegla(p.id,p.c,p.v);return;}
+    delete _vanta[k];
+    if(d)fel.push((rNamn(d)||'Enheten')+(p.c==='onoff'?(p.v?' gick inte på':' gick inte av'):' ändrades inte'));});
+  Object.keys(_knappVanta).forEach(function(k){
+    var q=_knappVanta[k],b=(CONFIG.BUTTONS||[]).find(function(x){return x&&knappNyckel(x)===k;});
+    if(!b){delete _knappVanta[k];return;}
+    if(btnStateRa(b)===q.pa){delete _knappVanta[k];return;}
+    if(nu-q.t<VANTA_MS)return;
+    delete _knappVanta[k];if(q.fel)fel.push(q.fel);});
+  if(fel.length)rumToast(fel.length===1?fel[0]+' – växlade tillbaka':(fel.length+' enheter följde inte – växlade tillbaka'));}
+/* Allt som visar ett på/av-läge: rummen, rumspopupen, knapparna, rutorna och
+   ljuset i husbilden. */
+function vaxlaRita(){
+  try{rumRita();}catch(e){}
+  try{renderControls();}catch(e){}
+  try{renderTiles('flode');}catch(e){}
+  try{var h=$('huspanel');if(h&&h._fonster)husLjusRita(h);}catch(e){}}
+/* Slår om en eller flera enheter direkt och skriver sedan till Homey.
+   Returnerar hur många skrivningar som gav fel (de har redan slagit tillbaka). */
+async function rVaxlaFlera(lista,c,v){
+  lista=(lista||[]).filter(Boolean);if(!lista.length)return 0;
+  if(isDemo()){lista.forEach(function(d){rSpegla(d.id,c,v);});vaxlaRita();return 0;}
+  var ps=lista.map(function(d){return rForvanta(d.id,c,v);});
+  vaxlaRita();
+  var fel=0,ater=false;
+  await Promise.all(lista.map(function(d,i){
+    return homeyPut(d.id,c,v).then(function(){
+      if(!ps[i])rSpegla(d.id,c,v);},function(){fel++;if(rForvantaAter(ps[i]))ater=true;});}));
+  if(ater)vaxlaRita();
+  if(fel<lista.length)vantaKoll();
+  return fel;}
+function vaxlaFelText(fel,n,vad){
+  return fel>=n?('Kunde inte nå Homey – '+(vad||'lamporna')+' växlade tillbaka'):(fel+' av '+n+' svarade inte – de växlade tillbaka');}
+
 async function devTanda(id){
   const d=DATA[id];if(!d)return;
   const ny=!(capOf(d,'onoff')===true);
-  try{await rSatt(id,'onoff',ny);rumRita();setTimeout(load,900);}
-  catch(e){rumToast('Kunde inte nå Homey');}
+  if(await rVaxlaFlera([d],'onoff',ny))rumToast(vaxlaFelText(1,1,rNamn(d)||'enheten'));
 }
 async function devDim(id,v){
   const d=DATA[id];if(!d)return;
@@ -104,11 +172,8 @@ async function devDim(id,v){
 }
 async function zonAlla(zid,pa){
   const lj=rLjusIZon(zid);if(!lj.length)return;
-  try{
-    await Promise.all(lj.map(d=>rSatt(d.id,'onoff',pa).catch(()=>{})));
-    lj.forEach(d=>rSpegla(d.id,'onoff',pa));
-    rumRita();setTimeout(load,900);
-  }catch(e){rumToast('Kunde inte nå Homey');}
+  const fel=await rVaxlaFlera(lj,'onoff',pa);
+  if(fel)rumToast(vaxlaFelText(fel,lj.length));
 }
 function zonTanda(zid){
   const lj=rLjusIZon(zid);if(!lj.length)return;

@@ -869,10 +869,10 @@ function zkEnheter(k){
 async function zkSlackAlla(k){
   var l=zkEnheter(k).filter(function(d){return zkArLampa(d)&&capOf(d,'onoff')===true;});
   if(!l.length)return;
-  try{await Promise.all(l.map(function(d){return rSatt(d.id,'onoff',false);}));
-    rumToast(l.length===1?'Släckte '+rNamn(l[0]):'Släckte '+l.length+' lampor');
-    rumRita();rumPopupUppdatera();setTimeout(load,900);}
-  catch(e){rumToast('Kunde inte nå Homey');}}
+  /* v990: släcks på skärmen direkt, tänds igen om Homey inte följer. */
+  var fel=await rVaxlaFlera(l,'onoff',false);
+  if(fel)rumToast(vaxlaFelText(fel,l.length));
+  else rumToast(l.length===1?'Släckte '+rNamn(l[0]):'Släckte '+l.length+' lampor');}
 /* v959: rumspopupens utseende – klassen och rummets färgton på själva rutan.
    Tas bort av dlgTop/closeDetail när något annat visas. */
 function zkPopPa(k){popStilPa((typeof ZK_ACC!=='undefined'&&ZK_ACC[k])||'blue');}

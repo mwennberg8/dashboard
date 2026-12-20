@@ -2840,7 +2840,7 @@ var _beType='dev',_beIcon=null,_beLabel=null,_beDev=null,_beAct=null,_beFlow=nul
 var _beIdx=null;
 
 /* ===== konfiguration (kugghjulet uppe till höger, sedan v675) ===== */
-const APP_VERSION='v989';
+const APP_VERSION='v990';
 const CFG_DEF={paNu:true,wxRubrik:true,wxRubrikPl:false,theme:'auto',scenario:0,glowmul:0.2,glowsharp:0.25,sharpV:2,night:0,nclock:'on',nclockOffset:0,krcOp:0.42,battkwh:24,showspot:true,sync:true,autoreload:true,
   priceGreen:0.20,priceRed:0.80,priceMoms:0,prisPaslag:0,shareLayout:true,
   /* Nollvärdena är de inställningar som visat sig fungera på plattan, inte
@@ -3652,6 +3652,17 @@ const rHar=(d,c)=>!!(d&&d.capabilitiesObj&&d.capabilitiesObj[c]);
 const rKlass=d=>(d&&(d.virtualClass||d.class||d.type))||'';
 const rNamn=d=>((d&&d.name)||'').trim();
 const rSort=(a,b)=>rNamn(a).localeCompare(rNamn(b),'sv');
+
+/* v990: DIREKTA KNAPPAR. Ett tryck på en lampa, ett rum eller en på/av-knapp
+   slår om på skärmen direkt, innan Homey svarat – förut stod knappen kvar i
+   det gamla läget tills svaret kom, och då tryckte man lätt en gång till.
+   Det nya läget står kvar i VANTA_MS även om en hämtning hinner säga det
+   gamla. Har Homey inte följt efter då, eller svarar skrivningen med fel,
+   slår knappen tillbaka och en ruta säger vad som hände. */
+const VANTA_MS=10000;
+var _vanta={};          /* 'id|cap' → {id,c,v,fore,t}: skrivningar som väntar på Homey */
+var _knappVanta={};     /* knappnyckel → {pa,t,fel}: mood- och flowknappar */
+var _vantaT1=null,_vantaT2=null;
 
 /* Ikon per rum. Nycklarna är Gottskärs faktiska zonnamn, hämtade ur Homey.
    "Utomhus " har ett efterföljande blanksteg i Homey — därför trim(). */

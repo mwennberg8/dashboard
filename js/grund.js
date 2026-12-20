@@ -1400,6 +1400,11 @@ function battStartKollGammal(){
   }catch(e){_battStartBusy=false;}
 }
 function btnState(b){ // returnerar true om "på/aktiv"
+  /* v990: ett tryck som väntar på Homey visar det nya läget direkt. */
+  var kv=knappVantaLas(b);if(kv!=null)return kv;
+  return btnStateRa(b);}
+/* Läget som Homey (eller minnet) säger, utan väntande tryck. */
+function btnStateRa(b){
   if(b.type==='toggle'){const v=cap(b.device,b.cap);return b.cap==='onoff'?v===true:v===b.on;}
   /* BREVEDEN: läget kommer från logikvariabeln, inte från något lokalt minne.
      Skriptet är auktoritativt — knappen speglar bara vad det säger. */
@@ -1594,10 +1599,15 @@ async function btnTap(i){
   if((b.confirm||battAktiv)&&!(armed.i===i&&Date.now()-armed.t<4000)){armed={i:i,t:Date.now()};renderControls();setTimeout(()=>{if(armed.i===i){armed={i:-1,t:0};renderControls();}},4000);return;}
   armed={i:-1,t:0};
   try{
-    flashCtl(i,'skickar…');
+    /* v990: vippor, mood och flow slår om direkt – ingen "skickar…". */
+    if(['toggle','set','moodtoggle','flowtoggle','allLightsOff'].indexOf(b.type)<0)flashCtl(i,'skickar…');
     if(b.type==='allLightsOff'){
-      const ps=[];for(const id in DATA){const d=DATA[id];if((d.class||d.type)==='light'&&capOf(d,'onoff')===true)ps.push(homeyPut(id,'onoff',false).catch(()=>{}));}
-      await Promise.allSettled(ps);
+      /* v990: lamporna släcks på skärmen direkt; de som Homey inte släcker tänds igen. */
+      const l=[];for(const id in DATA){const d=DATA[id];if((d.class||d.type)==='light'&&capOf(d,'onoff')===true)l.push(d);}
+      const fel=await rVaxlaFlera(l,'onoff',false);
+      if(fel)rumToast(vaxlaFelText(fel,l.length));
+      flashCtl(i,'släckt ✓');setTimeout(renderControls,1400);
+      return;
     }else if(b.type==='flow'){
       await homeyTriggerFlow(b.flowType||'standard',b.flowId);
       flashCtl(i,'startad ✓');setTimeout(renderControls,1400);
@@ -1680,9 +1690,16 @@ async function btnTap(i){
       var nf=fOn?(b.flowOff||''):(b.flowOn||'');
       var nt=fOn?(b.flowOffType||'standard'):(b.flowOnType||'standard');
       if(!nf){flashCtl(i,'inget flow valt',true);return;}
-      await homeyTriggerFlow(nt,nf);
-      try{localStorage.setItem('flowtog_'+(b.flowOn||'')+'_'+(b.flowOff||''),fOn?'off':'on');}catch(e){}
-      flashCtl(i,(fOn?'av ✓':'på ✓'));setTimeout(renderControls,1400);
+      /* v990: knappen slår om direkt. Med följ-enhet kontrolleras det mot
+         enheten och knappen slår tillbaka om den inte följer. */
+      var fk='flowtog_'+(b.flowOn||'')+'_'+(b.flowOff||'');
+      var fq=b.refDev?knappForvanta(b,!fOn,(b.label||'Knappen')+(fOn?' stängdes inte av':' startade inte')):null;
+      try{localStorage.setItem(fk,fOn?'off':'on');}catch(e){}
+      vaxlaRita();
+      try{await homeyTriggerFlow(nt,nf);}
+      catch(e){if(fq)knappForvantaAter(b,fq);try{localStorage.setItem(fk,fOn?'on':'off');}catch(e2){}
+        vaxlaRita();rumToast('Kunde inte nå Homey – knappen växlade tillbaka');throw e;}
+      vantaKoll();
       return;
     }else if(b.type==='moodtoggle'){
       /* Riktningen bestäms av knappens nuvarande läge (btnState): följ-enhet om vald,
@@ -1690,19 +1707,26 @@ async function btnTap(i){
          från Homey-appen eller en annan enhet. */
       var isOn=btnState(b);
       var next=isOn?b.moodOff:b.moodOn;
-      await homeySetMood(next);
-      /* Uppdatera lokalt minne som reserv (används bara om varken följ-enhet eller lampor finns). */
-      try{localStorage.setItem('moodtog_'+(b.moodOn||'')+'_'+(b.moodOff||''),isOn?'off':'on');}catch(e){}
-      flashCtl(i,(isOn?'av ✓':'på ✓'));setTimeout(renderControls,1400);
+      /* v990: knappen visar Tänt/Släckt direkt och slår tillbaka om lamporna
+         inte följt inom VANTA_MS. */
+      var mk='moodtog_'+(b.moodOn||'')+'_'+(b.moodOff||'');
+      var mq=knappForvanta(b,!isOn,isOn?'Lamporna släcktes inte':'Lamporna tändes inte');
+      /* Lokalt minne som reserv (används bara om varken följ-enhet eller lampor finns). */
+      try{localStorage.setItem(mk,isOn?'off':'on');}catch(e){}
+      vaxlaRita();
+      try{await homeySetMood(next);}
+      catch(e){knappForvantaAter(b,mq);try{localStorage.setItem(mk,isOn?'on':'off');}catch(e2){}
+        vaxlaRita();rumToast('Kunde inte nå Homey – knappen växlade tillbaka');throw e;}
+      vantaKoll();
       return;
-    }else if(b.type==='set'){
-      await homeyPut(b.device,b.cap,b.value);
-      if(DATA[b.device]&&DATA[b.device].capabilitiesObj&&DATA[b.device].capabilitiesObj[b.cap])DATA[b.device].capabilitiesObj[b.cap].value=b.value;
-    }else if(b.type==='toggle'){
-      const cur=cap(b.device,b.cap);let val;
-      if(b.cap==='onoff')val=!(cur===true);else val=(cur===b.on)?b.off:b.on;
-      await homeyPut(b.device,b.cap,val);
-      if(DATA[b.device]&&DATA[b.device].capabilitiesObj&&DATA[b.device].capabilitiesObj[b.cap])DATA[b.device].capabilitiesObj[b.cap].value=val; // optimistiskt
+    }else if(b.type==='set'||b.type==='toggle'){
+      /* v990: värdet slår om på skärmen före skrivningen (rVaxlaFlera). */
+      let val=b.value;
+      if(b.type==='toggle'){const cur=cap(b.device,b.cap);
+        if(b.cap==='onoff')val=!(cur===true);else val=(cur===b.on)?b.off:b.on;}
+      const d=DATA[b.device]||{id:b.device};
+      if(await rVaxlaFlera([d],b.cap,val)){rumToast('Kunde inte nå Homey – knappen växlade tillbaka');flashCtl(i,'fel',true);}
+      return;
     }
     renderControls();
     setTimeout(load,900);
