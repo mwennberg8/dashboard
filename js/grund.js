@@ -789,7 +789,10 @@ async function homeyPut(id,cap,value){
   const tk=CONFIG.WRITE_TOKEN||CONFIG.TOKEN,t=withTimeout(8000);
   const r=await fetch(BASE.replace(/\/$/,'')+'/api/manager/devices/device/'+id+'/capability/'+cap+'/',
     {method:'PUT',headers:{Authorization:'Bearer '+tk,'Content-Type':'application/json'},body:JSON.stringify({value}),signal:t.signal});
-  t.clear();if(!r.ok)throw new Error('HTTP '+r.status);return true;
+  t.clear();
+  /* v1006: Homeys feltext med i felet, så att den går att visa. */
+  if(!r.ok){var txt='';try{txt=(await r.text()).slice(0,160);}catch(e){}throw new Error('HTTP '+r.status+(txt?' '+txt:''));}
+  return true;
 }
 function moodDevAll(){
   if(_moodDev)return _moodDev;
