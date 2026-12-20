@@ -2305,11 +2305,11 @@ const MUSIK_VOL_STEG=3;
    medan den startar. */
 const MUSIK_UPPSTART_MS=3000;
 /* v1004: Nest Hub i köket (Chromecast-appens enhet "Kök"). Markus: volymen
-   10 när Chromecast slås på från Musik och 5 när den stängs av. Homeys
-   volume_set går 0–1, så 0.10 = 10 %. Värdet skrivs igen efter en stund,
+   100 % när Chromecast slås på från Musik och 50 % när den stängs av. Homeys
+   volume_set går 0–1, så 1 = 100 %. Värdet skrivs igen efter en stund,
    ifall Huben byter volym när Bluetooth till förstärkaren kopplas upp/ned. */
 const MUSIK_HUB='302d5573-a6aa-4163-b0d2-b4c828510053';
-const MUSIK_HUB_PA=0.10,MUSIK_HUB_AV=0.05,MUSIK_HUB_IGEN_MS=12000;
+const MUSIK_HUB_PA=1,MUSIK_HUB_AV=0.5,MUSIK_HUB_IGEN_MS=12000;
 var _musikHubT=null;
 var _musikVanta=null,_musikFel=null,_musikUpptagen=false,_musikVolT=null,_musikVolN=0;
 

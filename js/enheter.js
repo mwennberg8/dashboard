@@ -881,7 +881,7 @@ function musikPopHTML(){
       'Förstärkaren styrs med IR från Homey. Varje tryck på + eller − är '+MUSIK_VOL_STEG+' steg; håll in för att fortsätta. '
       +'Homey kan inte läsa av volymen eller vilken källa som är vald – källan här är den som senast valdes från dashboarden. '
       +'När förstärkaren slås på i Homey ansluter minidatorn Nest Hub över Bluetooth, och när den slås av kopplas Huben bort. '
-      +'Chromecast-knappen ställer Nest Hub på volym '+Math.round(MUSIK_HUB_PA*100)+' när den slår på och '+Math.round(MUSIK_HUB_AV*100)+' när den stänger av.')+'</div>';
+      +'Chromecast-knappen ställer Nest Hub på volym '+Math.round(MUSIK_HUB_PA*100)+' % när den slår på och '+Math.round(MUSIK_HUB_AV*100)+' % när den stänger av.')+'</div>';
   var vol=function(upp){return ' onpointerdown="musikVolStart('+upp+',event)" onpointerup="musikVolStopp()" onpointerleave="musikVolStopp()" onpointercancel="musikVolStopp()"'
     +' onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();musikVolFlera('+upp+',MUSIK_VOL_STEG);}" oncontextmenu="return false"';};
   h+='<div class="gtv-rad">'
