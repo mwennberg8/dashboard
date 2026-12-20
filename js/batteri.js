@@ -567,7 +567,7 @@ function battLageKort(){
 }
 function battSparaTryck(){_spFran=0;_spTill=0;_spVal='fran';openDetail('battspara');}
 function sparaPopHTML(){
-  var L=battSparaLage(),h='<div class="ladd-pop">';
+  var L=battSparaLage(),h=kvittoHTML()+'<div class="ladd-pop">';
   if(L.aktiv||L.bokad){
     h+='<div class="dsec">Just nu</div>'
       +(L.aktiv?dRow('Sparar',esc(tillKl(L.till)))
@@ -586,8 +586,12 @@ function sparaPopHTML(){
 /* Skriver bokningen: stoppet först (verkställaren ska aldrig se ett spara utan
    slut), sedan starten. Börjar det nu skickas spara direkt. */
 async function sparaSkriv(fran,till,txt){
-  if(typeof SOURCE!=='undefined'&&SOURCE==='demo-data'){toast('Demoläge – inget bokas');return false;}
+  if(typeof SOURCE!=='undefined'&&SOURCE==='demo-data'){kvittoVisa('Demoläge','Inget bokas i demoläget.','fel');return false;}
   var nu=Date.now(),direkt=!(fran>nu+60000);
+  /* v996: rutan står kvar med ett kvitto i stället för att stängas. */
+  var sub=direkt?('Husbatteriet laddas inte ur'+(till>=SPARA_TV_MS?' förrän du avbryter':' förrän '+regelKl(till))+'. Normal drift sedan.')
+                :('Husbatteriet börjar spara '+regelKl(fran)+' och går tillbaka till normal drift '+regelKl(till)+'.');
+  kvittoVisa(txt,sub,'vantar');
   try{
     var list=await logicList();
     await logicWrite(list,'battladd_stopp',till);
@@ -595,10 +599,9 @@ async function sparaSkriv(fran,till,txt){
     await logicWrite(list,'battladd_start',0);
     _regel=_regel||{};_regel.stopp=till;_regel.spara=direkt?nu:fran;_regel.start=0;
     try{localStorage.removeItem(BATT_START_KEY);}catch(e){}
-  }catch(e){toast('Kunde inte boka: '+((e&&e.message)||'okänt'));return false;}
-  closeDetail();
+  }catch(e){kvittoVisa('Kunde inte boka',(e&&e.message)||'okänt fel','fel');return false;}
+  kvittoVisa(txt,sub,'ok','Sparat i Homey');
   if(direkt){battKallaSkriv('manuell','spara');try{await homeyTriggerFlow('standard',BATT_FLOW_SPARA);}catch(e){}}
-  toast(txt);
   try{renderControls();}catch(e){}
   regelHamta(true);
   if(direkt)setTimeout(function(){try{load();}catch(e){}},1500);
@@ -614,15 +617,16 @@ function battSparaTV(el){sparaKvitto(el);return sparaSkriv(Date.now(),SPARA_TV_M
 async function battSparaAvbryt(){
   var L=battSparaLage();
   if(typeof SOURCE!=='undefined'&&SOURCE==='demo-data'){toast('Demoläge – inget ändras');return;}
-  if(L.aktiv){closeDetail();await regelNormal();try{renderControls();}catch(e){}return;}
+  if(L.aktiv){kvittoVisa('Spara avbrutet','Husbatteriet går tillbaka till normal drift.','vantar');
+    await regelNormal();try{renderControls();}catch(e){}kvittoRitaOm();return;}
   /* Bokat men inte börjat: bara bokningen bort, läget rörs inte. */
   try{
     var list=await logicList();
     await logicWrite(list,'battladd_spara',0);
     await logicWrite(list,'battladd_stopp',0);
     if(_regel){_regel.spara=0;_regel.stopp=0;}
-  }catch(e){toast('Kunde inte avboka: '+((e&&e.message)||'okänt'));return;}
-  closeDetail();toast('Spara avbokat');
+  }catch(e){kvittoVisa('Kunde inte avboka',(e&&e.message)||'okänt fel','fel');return;}
+  kvittoVisa('Spara avbokat','Bokningen är borttagen. Husbatteriet fortsätter i normal drift.','ok');
   try{renderControls();}catch(e){}
   regelHamta(true);
 }
@@ -680,9 +684,10 @@ function spVisa(){
 }
 function spValj(v){_spVal=v;spVisa();}
 function spSatt(ms){
-  var Q=900000;ms=Math.round(ms/Q)*Q;
+  var Q=900000;ms=Math.round(ms/Q)*Q;var fore=_spFran+'|'+_spTill;
   if(_spVal==='fran'){_spFran=ms;if(_spTill<_spFran+Q)_spTill=_spFran+Q;}
   else{_spTill=ms;if(_spTill<_spFran+Q)_spTill=_spFran+Q;}
+  if(_spDrar&&fore!==_spFran+'|'+_spTill)fjkTick();   /* v996: knäpp per kvart när man drar */
   spVisa();
 }
 function spKnuff(min){spSatt((_spVal==='fran'?_spFran:_spTill)+min*60000);}

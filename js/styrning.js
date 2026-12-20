@@ -74,7 +74,7 @@ function rumsZoner(){
    Efter en lyckad skrivning kastade anropet ReferenceError, catch-grenen
    anropade toast igen och kastade en gång till — kvittensen syntes aldrig.
    Samma ruta som rummen använder. */
-function toast(t){rumToast(t);}
+function toast(t){if(kvittoSvar(t))return;rumToast(t);}   /* v996: svar till kvittot i popupen */
 function rumToast(t){
   let e=$('rum-toast');
   if(!e){e=document.createElement('div');e.id='rum-toast';document.body.appendChild(e);}
@@ -750,6 +750,10 @@ function fjkUpp(){
 /* Vibrationen vid klicket, inte när fingret landar – annars surrar telefonen
    också när man bara börjar skrolla i popupen ovanpå en knapp. */
 function fjkKlick(e){
-  if(!fjkKnappAv(e))return;
-  try{if(navigator.vibrate)navigator.vibrate(FJK_VIB_MS);}catch(x){}}
+  var b=e&&e.target&&e.target.closest?e.target.closest(FJK_VIB_SEL):null;
+  if(!b||b.disabled)return;
+  fjkVibrera();}
+function fjkVibrera(){try{if(navigator.vibrate)navigator.vibrate(FJK_VIB_MS);}catch(x){}}
+/* Knäpp när markören passerar en ny kvart – inte oftare än FJK_TICK_MS. */
+function fjkTick(){var nu=Date.now();if(nu-_fjkTickAt<FJK_TICK_MS)return;_fjkTickAt=nu;fjkVibrera();}
 function tvPopOm(){try{if(_dlgWhich==='tv'){var b=$('dlg-body');if(b)b.innerHTML=gtvHTML();}}catch(e){}}

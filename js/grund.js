@@ -475,7 +475,9 @@ function bilTryck(k){
   }
   _bilArm={k:null,t:0};
   /* "stopp" (laddrutan) stoppar bara – har laddningen redan slutat startas den inte. */
-  if(k==='stopp'){if(cap(DEV.laddbox,'evcharger_charging')===true)bilLaddToggle();else bilStyrOm();}
+  if(k==='stopp'){if(cap(DEV.laddbox,'evcharger_charging')===true){
+      kvittoVisa('Laddningen stoppas','Automatiken tar över igen: sol och billiga timmar.','vantar');bilLaddToggle();}
+    else bilStyrOm();}
   else bilKlimatToggle();
 }
 /* v719: SAMMA KNAPPAR SOM BATTERIETS POPUP. Ladda och Klimat bredvid varandra
@@ -633,7 +635,7 @@ function bilLaddKort(){try{var S=bilLaddStatus();return (S&&S.kort)||'';}catch(e
 function bilLaddKnapp(){_blMal='bil';_bilStromUt=false;_bilStromUtk=null;openDetail('billadd');}   /* v892: strömgränsen infälld vid öppning */
 /* Bilens laddruta: samma väljare som husbatteriets, plus stopp och strömgräns. */
 function bilLaddPopHTML(){
-  var laddar=(cap(DEV.laddbox,'evcharger_charging')===true),bk=bilBokad(),h='<div class="ladd-pop">';
+  var laddar=(cap(DEV.laddbox,'evcharger_charging')===true),bk=bilBokad(),h=kvittoHTML()+'<div class="ladd-pop">';
   if(laddar){
     var w=chargerW(),arm=(_bilArm.k==='stopp'&&Date.now()-_bilArm.t<4000);
     /* v892: röd/orange stoppknapp, lika bred som raden ovanför och lika hög
@@ -652,7 +654,8 @@ function bilLaddPopHTML(){
 }
 /* Ladda nu ur rutan: valet i rutan är bekräftelsen, som för husbatteriet. */
 function bilLaddaNu(){
-  closeDetail();
+  /* v996: rutan står kvar med ett kvitto i stället för att stängas. */
+  kvittoVisa('Bilen börjar ladda','Laddar nu tills bilen är full. Stoppa i rutan när du vill.','vantar');
   if(cap(DEV.laddbox,'evcharger_charging')!==true)bilLaddToggle();
 }
 /* Lokalt skrivet värde gäller tills nästa hämtning visar Homeys. */
@@ -675,13 +678,16 @@ function bilKlText(ms){
 async function bilBoka(ms,typ){
   if(!(ms>Date.now())){toast('Tiden har redan passerat');return;}
   var t=(typ==='pris')?'pris':'';
-  /* v719: rutan stängs direkt, som husbatteriets. */
-  _bilLokal.bokad=ms;_bilLokal.typ=t;closeDetail();
+  /* v996: rutan står kvar med ett kvitto (förut stängdes den, v719). */
+  _bilLokal.bokad=ms;_bilLokal.typ=t;
+  var txt=t?'Startar vid lägsta priset och stoppas när nästa dyra period börjar.':'Startar '+bilKlText(ms)+' och laddar tills bilen är full.';
+  kvittoVisa('Laddning bokad '+bilKlText(ms),txt+' Avboka nedan om du ångrar dig.','vantar');
   /* v891: typen FÖRST – energistyr läser båda i samma varv, och en start som
      hittar tiden men inte typen skulle ladda tills bilen är full. */
   try{var L=await logicList();await logicWrite(L,BIL_TYP_VAR,t,'string');await logicWrite(L,BIL_BOKA_VAR,ms,'number');
-    toast('Laddning bokad '+bilKlText(ms)+(t?' – stoppas när det blir dyrt':''));}
-  catch(e){delete _bilLokal.bokad;delete _bilLokal.typ;bilStyrOm();toast('Kunde inte boka: '+((e&&e.message)||'okänt'));return;}
+    kvittoVisa('Laddning bokad '+bilKlText(ms),txt+' Avboka nedan om du ångrar dig.','ok','Sparat i Homey');}
+  catch(e){delete _bilLokal.bokad;delete _bilLokal.typ;bilStyrOm();
+    kvittoVisa('Kunde inte boka',(e&&e.message)||'okänt fel','fel');return;}
   try{regelHamta(true);}catch(e){}
 }
 /* v891: 'pris' när bokningen gjordes med Lägsta pris. */
@@ -690,9 +696,11 @@ function bilBokTyp(){
   return v==='pris'?'pris':'';
 }
 async function bilAvboka(){
-  _bilLokal.bokad=0;_bilLokal.typ='';bilStyrOm();
-  try{var L=await logicList();await logicWrite(L,BIL_BOKA_VAR,0,'number');try{await logicWrite(L,BIL_TYP_VAR,'','string');}catch(e3){}toast('Avbokad');}
-  catch(e){delete _bilLokal.bokad;bilStyrOm();toast('Kunde inte avboka: '+((e&&e.message)||'okänt'));return;}
+  _bilLokal.bokad=0;_bilLokal.typ='';
+  kvittoVisa('Bokningen borttagen','Bilen laddar inte av sig själv vid den tiden.','vantar');
+  try{var L=await logicList();await logicWrite(L,BIL_BOKA_VAR,0,'number');try{await logicWrite(L,BIL_TYP_VAR,'','string');}catch(e3){}
+    kvittoVisa('Bokningen borttagen','Bilen laddar inte av sig själv vid den tiden.','ok','Sparat i Homey');}
+  catch(e){delete _bilLokal.bokad;bilStyrOm();kvittoVisa('Kunde inte avboka',(e&&e.message)||'okänt fel','fel');return;}
   try{regelHamta(true);}catch(e){}
 }
 /* LADDSTRÖMMEN: samma mönster som Brevedens temperatur (v703) — − och + ändrar
@@ -1083,7 +1091,7 @@ function battKlAv(ms){
 }
 function battLaddHTML(){
   var vald=battStartAktiv();
-  var h='<div class="ladd-pop">';
+  var h=kvittoHTML()+'<div class="ladd-pop">';
   if(vald){
     h+='<div class="dsec">Inbokad start</div>'
       +dRow('Startar',battKlAv(vald)+((new Date(vald)).getDate()!==battNu().getDate()?' imorgon':''))
@@ -1209,7 +1217,9 @@ function blTlTill(e){
   var p=$('bl-tl-plot');if(!p)return;var r=p.getBoundingClientRect();if(!r.width)return;
   var F=blFonster(),f=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width));
   var min=Math.ceil((Date.now()+15*60000)/900000)*900000;
+  var fore=_blStart;
   _blStart=Math.max(min,Math.min(F.t1,Math.round((F.t0+f*24*3600000)/900000)*900000));
+  if(_blStart!==fore)fjkTick();   /* v996: knäpp per kvart */
   blTlVisa();
 }
 function blTlNer(e){_blDrar=true;try{e.currentTarget.setPointerCapture(e.pointerId);}catch(x){}blTlTill(e);}
@@ -1219,6 +1229,31 @@ function blTlKnuff(min){
   var F=blFonster(),lo=Math.ceil((Date.now()+15*60000)/900000)*900000;
   _blStart=Math.max(lo,Math.min(F.t1,blStartMs()+min*60000));blTlVisa();
 }
+/* ===== v996: KVITTOT I POPUPEN (_popKvitto i js/start.js) =====
+   ton: 'vantar' (skickat, svar väntas), 'ok', 'fel'. svar = Homeys svar. */
+function popOppen(){var b=$('dlg-back');return !!(b&&b.classList&&b.classList.contains('open'));}
+function kvittoVisa(rub,txt,ton,svar){
+  if(!popOppen()){rumToast(rub+(txt?' – '+txt:''));return;}
+  _popKvitto={rub:rub,txt:txt||'',ton:ton||'ok',svar:svar||'',t:Date.now(),which:_dlgWhich};
+  kvittoRitaOm();}
+/* Svar som kommer via toast() medan kortet är färskt hamnar i kortet. */
+function kvittoSvar(t){
+  var k=_popKvitto;
+  if(!k||!popOppen()||k.which!==_dlgWhich||Date.now()-k.t>KVITTO_SVAR_MS)return false;
+  k.svar=t;if(/^kunde inte/i.test(t))k.ton='fel';else if(k.ton==='vantar')k.ton='ok';
+  kvittoRitaOm();return true;}
+function kvittoRitaOm(){
+  try{var b=$('dlg-body');if(!b)return;
+    if(typeof _popupRebuild==='function')b.innerHTML=_popupRebuild();
+    else if(_dlgWhich==='billadd'||_dlgWhich==='cars')bilStyrOm();
+    var k=b.querySelector('.pop-kvitto');if(k&&k.scrollIntoView)k.scrollIntoView({block:'nearest',behavior:'smooth'});}catch(e){}}
+function kvittoHTML(){
+  var k=_popKvitto;if(!k||k.which!==_dlgWhich||!popOppen())return '';
+  var ic=k.ton==='fel'?'!':(k.ton==='vantar'?'\u2026':'\u2713');
+  return '<div class="pop-kvitto '+esc(k.ton)+'" role="status"><span class="pk-ic">'+ic+'</span>'
+    +'<div class="pk-t"><b>'+esc(k.rub)+'</b>'+(k.txt?'<small>'+esc(k.txt)+'</small>':'')
+    +(k.svar?'<em>'+esc(k.svar)+'</em>':(k.ton==='vantar'?'<em>Skickar till Homey\u2026</em>':''))+'</div>'
+    +'<button type="button" class="pk-x" onclick="closeDetail()">Stäng</button></div>';}
 /* KVITTERA OCH STÄNG DIREKT. Kvittensen sätts på knappen och åtgärden körs i
    samma tryck — ingen fördröjning. En paus på ett par tiondelar kändes som att
    rutan hängde sig, och kvittensen hinner ändå ritas innan stängningen. */
@@ -1260,7 +1295,9 @@ async function battStartaNu(){
      blev grå igen direkt när rutan stängdes. Jag har inte kunnat återskapa det
      i provmiljön, så den här vägen gör samma sak som den som bevisligen
      fungerar, i stället för att jag gissar vidare på orsaken. */
-  closeDetail();
+  /* v996: rutan står kvar med ett kvitto; svaret från Homey hamnar i det. */
+  kvittoVisa('Husbatteriet börjar ladda','Ladda max laddar från nätet till 100 %'
+    +(sparaTill?' och sparar sedan till '+regelKl(sparaTill):'')+'. Knappen visar Startar… tills batteriet bekräftar.','vantar');
   battVantaSatt(true);
   renderControls();
   var ix=battKnappIx();
@@ -1355,12 +1392,15 @@ function battBokaStart(ms){
   /* EXAKT SAMMA ORDNING SOM battStartaNu, som visar sig direkt: stäng, rita
      om, skriv i knappen — och toasten SIST. Toasten låg före omritningen och
      är det enda som skilde vägarna åt. */
-  closeDetail();
   try{renderControls();}catch(e){}
   try{var bix=battKnappIx();if(bix>=0)flashCtl(bix,'Bokad \u00b7 '+battKlAv(ms));}catch(e){}
-  toast('Laddning bokad '+battKlAv(ms)+(sparaTill?' \u00b7 fullt sparas till '+regelKl(sparaTill):''));
+  /* v996: rutan står kvar med ett kvitto och visar bokningen. */
+  var dag=(new Date(ms)).getDate()!==battNu().getDate()?' imorgon':'';
+  kvittoVisa('Laddning bokad '+battKlAv(ms)+dag,'Ladda max startar '+battKlAv(ms)+dag+' och laddar husbatteriet till 100 %'
+    +(sparaTill?', sedan sparas det till '+regelKl(sparaTill):'')+'. Avboka nedan om du ångrar dig.','ok');
 }
-function battAvbokaStart(){battStartSatt(null);battStoppAvboka();toast('Avbokad');renderControls();battLaddOm();}
+function battAvbokaStart(){battStartSatt(null);battStoppAvboka();renderControls();
+  kvittoVisa('Bokningen borttagen','Husbatteriet startar inte Ladda max av sig själv.','ok');}
 function blEgenMs(){return blStartMs();}   /* v893: tidslinjen */
 function battEgenTid(){battBokaStart(blEgenMs());}
 /* BEVAKNINGEN LIGGER I HOMEY sedan v666 — flödet "Batteri · inbokad start"
