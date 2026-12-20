@@ -1603,7 +1603,8 @@ async function btnTap(i){
     if(['toggle','set','moodtoggle','flowtoggle','allLightsOff'].indexOf(b.type)<0)flashCtl(i,'skickar…');
     if(b.type==='allLightsOff'){
       /* v990: lamporna släcks på skärmen direkt; de som Homey inte släcker tänds igen. */
-      const l=[];for(const id in DATA){const d=DATA[id];if((d.class||d.type)==='light'&&capOf(d,'onoff')===true)l.push(d);}
+      /* v991: Ambilight hör till TV:n och släcks inte med resten (Markus). */
+      const l=[];for(const id in DATA){const d=DATA[id];if(id!==AMBI_DEV&&(d.class||d.type)==='light'&&capOf(d,'onoff')===true)l.push(d);}
       const fel=await rVaxlaFlera(l,'onoff',false);
       if(fel)rumToast(vaxlaFelText(fel,l.length));
       flashCtl(i,'släckt ✓');setTimeout(renderControls,1400);

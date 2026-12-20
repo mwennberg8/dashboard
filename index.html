@@ -782,6 +782,13 @@ body{--rum-luft:calc(var(--pg-gap) * 3);--rum-h:19px}
   background:var(--inset);color:var(--dim);font:inherit;font-size:12.5px;font-weight:700;
   border-radius:12px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dlg-body .gtv-a:active{transform:scale(.97)}
+/* v991: TRYCKKVITTO. Hela knappen fylls med popupens färg medan den trycks
+   (klassen sätts av fjkNer i js/styrning.js) och tonar sedan ut. */
+.dlg-body .gtv-k,.dlg-body .gtv-a,.dlg-body .mu-stor{transition:background-color .35s ease-out,border-color .35s ease-out,color .35s ease-out,transform .1s}
+.dlg-body .gtv-k.tryckt,.dlg-body .gtv-a.tryckt,.dlg-body .mu-stor.tryckt{transition:none;
+  background:var(--acc,var(--blue))!important;border-color:var(--acc,var(--blue))!important;color:var(--bg,#fff)!important}
+.dlg-body .mu-stor.tryckt small{color:inherit;opacity:.85}
+.dlg-body .mu-stor.tryckt .mu-ic{background:color-mix(in srgb,var(--bg,#fff) 22%,transparent);color:inherit}
 .tv-k{appearance:none;flex:0 0 auto;width:42px;height:36px;border:1px solid var(--line);
   background:var(--inset);color:var(--dim);font-family:var(--sans);font-size:16px;font-weight:700;
   border-radius:12px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;

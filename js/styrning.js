@@ -735,4 +735,21 @@ function gtvHTML(){
 }
 /* v713: TV-popupen öppnas från TV-rutan (openDetail('tv')). Står den öppen
    ritas den om när mute eller av ändrats, så knappen svarar direkt. */
+/* v991: tryckkvittot (FJK_* i js/start.js). */
+function fjkKnappAv(e){
+  var b=e&&e.target&&e.target.closest?e.target.closest(FJK_SEL):null;
+  return (b&&!b.disabled)?b:null;}
+function fjkNer(e){
+  var b=fjkKnappAv(e);if(!b)return;
+  if(_fjkKnapp&&_fjkKnapp!==b)_fjkKnapp.classList.remove('tryckt');
+  clearTimeout(b._fjkT);b._fjkAt=Date.now();b.classList.add('tryckt');_fjkKnapp=b;}
+function fjkUpp(){
+  var b=_fjkKnapp;if(!b)return;_fjkKnapp=null;
+  clearTimeout(b._fjkT);
+  b._fjkT=setTimeout(function(){b.classList.remove('tryckt');},Math.max(0,FJK_MIN_MS-(Date.now()-(b._fjkAt||0))));}
+/* Vibrationen vid klicket, inte när fingret landar – annars surrar telefonen
+   också när man bara börjar skrolla i popupen ovanpå en knapp. */
+function fjkKlick(e){
+  if(!fjkKnappAv(e))return;
+  try{if(navigator.vibrate)navigator.vibrate(FJK_VIB_MS);}catch(x){}}
 function tvPopOm(){try{if(_dlgWhich==='tv'){var b=$('dlg-body');if(b)b.innerHTML=gtvHTML();}}catch(e){}}

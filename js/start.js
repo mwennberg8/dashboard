@@ -2840,7 +2840,7 @@ var _beType='dev',_beIcon=null,_beLabel=null,_beDev=null,_beAct=null,_beFlow=nul
 var _beIdx=null;
 
 /* ===== konfiguration (kugghjulet uppe till höger, sedan v675) ===== */
-const APP_VERSION='v990';
+const APP_VERSION='v991';
 const CFG_DEF={paNu:true,wxRubrik:true,wxRubrikPl:false,theme:'auto',scenario:0,glowmul:0.2,glowsharp:0.25,sharpV:2,night:0,nclock:'on',nclockOffset:0,krcOp:0.42,battkwh:24,showspot:true,sync:true,autoreload:true,
   priceGreen:0.20,priceRed:0.80,priceMoms:0,prisPaslag:0,shareLayout:true,
   /* Nollvärdena är de inställningar som visat sig fungera på plattan, inte
@@ -3803,9 +3803,21 @@ const GTV_APPNAMN={'com.netflix.ninja':'Netflix','com.google.android.youtube.tv'
 /* AMBILIGHT i fjarrkontrollen. Den hor till tittandet, inte till rummet, och
    ar det man vill justera mitt i en film utan att leta upp vardagsrummet. */
 const AMBI_DEV='15fdcee6-0d9d-479c-8692-db892747899a';
+/* v991: TRYCKKVITTO på TV- och musikfjärrens knappar (Markus: svårt att se om
+   man tryckt). Hela knappen fylls med popupens färg medan fingret ligger på
+   och minst FJK_MIN_MS, sedan tonar den ut. Ett klick ger en kort vibration
+   (Android; iPhone saknar navigator.vibrate). */
+const FJK_SEL='.dlg-body .gtv-k,.dlg-body .gtv-a,.dlg-body .mu-stor';
+const FJK_MIN_MS=220,FJK_VIB_MS=14;
+var _fjkKnapp=null;
 (function(){
   if(typeof document==='undefined'||!document.addEventListener)return;
   document.addEventListener('pointerdown',slxNer,true);
+  /* v991: fjärrarnas knappar lyser i färg och telefonen vibrerar vid tryck. */
+  document.addEventListener('pointerdown',fjkNer,{capture:true,passive:true});
+  document.addEventListener('pointerup',fjkUpp,{capture:true,passive:true});
+  document.addEventListener('pointercancel',fjkUpp,{capture:true,passive:true});
+  document.addEventListener('click',fjkKlick,{capture:true,passive:true});
   document.addEventListener('pointermove',slxRor,true);
   document.addEventListener('pointerup',slxUpp,true);
   document.addEventListener('pointercancel',slxUpp,true);
