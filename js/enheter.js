@@ -880,7 +880,8 @@ function musikPopHTML(){
   h+='<div class="dsec">Förstärkare'+infoBlock('musikamp',
       'Förstärkaren styrs med IR från Homey. Varje tryck på + eller − är '+MUSIK_VOL_STEG+' steg; håll in för att fortsätta. '
       +'Homey kan inte läsa av volymen eller vilken källa som är vald – källan här är den som senast valdes från dashboarden. '
-      +'När förstärkaren slås på i Homey ansluter minidatorn Nest Hub över Bluetooth, och när den slås av kopplas Huben bort.')+'</div>';
+      +'När förstärkaren slås på i Homey ansluter minidatorn Nest Hub över Bluetooth, och när den slås av kopplas Huben bort. '
+      +'Chromecast-knappen ställer Nest Hub på volym '+Math.round(MUSIK_HUB_PA*100)+' % när den slår på och '+Math.round(MUSIK_HUB_AV*100)+' % när den stänger av.')+'</div>';
   var vol=function(upp){return ' onpointerdown="musikVolStart('+upp+',event)" onpointerup="musikVolStopp()" onpointerleave="musikVolStopp()" onpointercancel="musikVolStopp()"'
     +' onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();musikVolFlera('+upp+',MUSIK_VOL_STEG);}" oncontextmenu="return false"';};
   h+='<div class="gtv-rad">'
@@ -910,7 +911,7 @@ async function musikPa(pa){
    fjärrkontrollen. Efter ett påslag väntar vi tills den tar emot IR igen. */
 async function musikChromecast(){
   if(_musikUpptagen)return;
-  if(musikLage()==='cc'){await musikPa(false);return;}
+  if(musikLage()==='cc'){await musikPa(false);musikHubVol(MUSIK_HUB_AV);return;}
   var varPa=musikAmpPa(),vx=musikKallaDef('vaux');
   _musikUpptagen=true;_musikFel=null;
   try{
@@ -922,9 +923,18 @@ async function musikChromecast(){
     _musikVanta={t:Date.now(),txt:'Väljer V.AUX…'};musikOm();
     await musikSkriv(MUSIK_AMP,vx[3],true);
     musikKallaSpara('vaux');
+    musikHubVol(MUSIK_HUB_PA);
     rumToast('Chromecast: förstärkaren på, V.AUX');
   }catch(e){musikFel(e);}
   finally{_musikUpptagen=false;_musikVanta=null;musikOm();if(!isDemo())setTimeout(load,900);}}
+/* v1004: Nest Hubs volym (0–1). Skrivs direkt och en gång till efter
+   MUSIK_HUB_IGEN_MS, när Bluetooth hunnit kopplas upp eller ned. Ett fel
+   stoppar inte resten av knappen. */
+function musikHubVol(v){
+  if(_musikHubT)clearTimeout(_musikHubT);_musikHubT=null;
+  var skriv=function(){return musikSkriv(MUSIK_HUB,'volume_set',v);};
+  skriv().catch(function(){try{rumToast('Kunde inte ställa Nest Hubs volym');}catch(_){}});
+  if(!isDemo())_musikHubT=setTimeout(function(){_musikHubT=null;skriv().catch(function(){});},MUSIK_HUB_IGEN_MS);}
 async function musikKallaVal(k){
   var x=musikKallaDef(k);if(!x||_musikUpptagen)return;
   /* v983: bara när förstärkaren är på – källknapparna slår inte på den. */
@@ -950,7 +960,7 @@ async function musikSkivspelare(){
     catch(e){musikFel(e);}
     finally{_musikUpptagen=false;_musikVanta=null;musikOm();if(!isDemo())setTimeout(load,900);}
     return;}
-  var varPa=musikAmpPa(),ph=musikKallaDef('phono');
+  var varPa=musikAmpPa(),ph=musikKallaDef('phono'),varCc=(musikLage()==='cc');
   _musikUpptagen=true;_musikVanta={t:Date.now(),txt:'Slår på skivspelaren…'};musikOm();
   try{
     await musikSkriv(MUSIK_SKIV,'onoff',true);
@@ -961,6 +971,8 @@ async function musikSkivspelare(){
       _musikVanta={t:Date.now(),txt:'Väljer PHONO…'};musikOm();
       await musikSkriv(MUSIK_AMP,ph[3],true);
       musikKallaSpara('phono');}
+    /* v1004: skivspelaren tar över från Chromecast = Chromecast stängs av. */
+    if(varCc)musikHubVol(MUSIK_HUB_AV);
     rumToast('Skivspelaren på, PHONO');
   }catch(e){musikFel(e);}
   finally{_musikUpptagen=false;_musikVanta=null;musikOm();if(!isDemo())setTimeout(load,900);}}
