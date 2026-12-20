@@ -1837,6 +1837,18 @@ function cfgHomeyHTML(){
   h+='</div>';
   return h;}
 
+/* v993: vibrationstest (Inställningar → System). "true" = webbläsaren lämnade
+   över till telefonen; "false" = webbläsaren stoppade den. */
+function vibTest(){
+  var r,rader=[];
+  try{r=navigator.vibrate?navigator.vibrate(500):'saknas';}catch(e){r='fel: '+(e&&e.message);}
+  rader.push('navigator.vibrate: '+(navigator.vibrate?'finns':'saknas'));
+  rader.push('svar: '+r);
+  try{rader.push('användartryck aktivt: '+(navigator.userActivation?navigator.userActivation.isActive:'okänt'));}catch(e){}
+  try{rader.push('i ram: '+(window.self!==window.top));}catch(e){rader.push('i ram: ja (annan domän)');}
+  try{rader.push('app från hemskärmen: '+matchMedia('(display-mode: standalone)').matches);}catch(e){}
+  rader.push('webbläsare: '+navigator.userAgent);
+  var el=$('vib-diag');if(el)el.textContent=rader.join('\n');}
 function cfgSystemHTML(){
   var h='<div class="cfg-sec">Om dashboarden</div>';
   h+='<div class="cfg-row"><span class="cfg-row-l">Version</span><span class="cfg-num">'+APP_VERSION+'</span></div>';
@@ -1859,6 +1871,12 @@ function cfgSystemHTML(){
   h+='<div class="cfg-row"><span class="cfg-row-l">Vem skrev senast</span><span class="dv"><button class="te-use" onclick="loggVisa()">Visa skrivlogg</button>'
     +'<button class="te-alt" onclick="kopieraFalt(\'sync-logg\',this)">Kopiera</button></span></div>';
   h+='<pre class="cfg-diag" id="sync-logg">Varje skrivning mot Homey antecknas här: enhet, tidpunkt, antal nycklar och om det var ett tryck eller automatiken.</pre>';
+
+  /* v993: vibrationen i fjärrarna kändes inte på Markus telefon – testet visar
+     om webbläsaren släpper igenom den eller om det stannar i telefonen. */
+  h+='<div class="cfg-row"><span class="cfg-row-l">Vibration</span><span class="dv"><button class="te-use" onclick="vibTest()">Testa vibration</button>'
+    +'<button class="te-alt" onclick="kopieraFalt(\'vib-diag\',this)">Kopiera</button></span></div>';
+  h+='<pre class="cfg-diag" id="vib-diag">Telefonen ska vibrera en halv sekund. Här syns sedan vad webbläsaren svarade.</pre>';
 
   h+='<div class="cfg-sec">Återställ</div>';
   h+='<div class="cfg-row"><span class="cfg-row-l">Alla inställningar</span>'
