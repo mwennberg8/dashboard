@@ -131,6 +131,8 @@ function vantaTillampa(){
     if(btnStateRa(b)===q.pa){delete _knappVanta[k];return;}
     if(nu-q.t<VANTA_MS)return;
     delete _knappVanta[k];if(q.fel)fel.push(q.fel);});
+  /* v1007: AC-fjärren och rumspopupen (poolens börvärde) visar tillbakaväxlingen. */
+  if(fel.length){try{brvPopRita();}catch(e){}try{rumPopupUppdatera();}catch(e){}}
   if(fel.length)rumToast(fel.length===1?fel[0]+' – växlade tillbaka':(fel.length+' enheter följde inte – växlade tillbaka'));}
 /* Allt som visar ett på/av-läge: rummen, rumspopupen, knapparna, rutorna och
    ljuset i husbilden. */
@@ -567,8 +569,8 @@ function openRum(zid){
    _popupRebuild pekar på rumHTML enbart medan rutan är öppen; closeDetail
    nollställer den. */
 function rumPopupUppdatera(){
-  try{if(_popupRebuild===rumHTML){const b=$('dlg-body');if(b)b.innerHTML=rumHTML();}
-    else if(_popupRebuild&&_popupRebuild._zk){const b=$('dlg-body');if(b)b.innerHTML=_popupRebuild();}}catch(e){}
+  try{if(_popupRebuild===rumHTML){const b=$('dlg-body');if(b)fjkOmRita(b,rumHTML());}
+    else if(_popupRebuild&&_popupRebuild._zk){const b=$('dlg-body');if(b)fjkOmRita(b,_popupRebuild());}}catch(e){}
 }
 /* Väggplattan känns igen på IS_SAMSUNG_TABLET (Samsung, plattläge, fysisk
    plattskärm). Plattramen på telefonen (v737, ?ram=1 i en iframe) ska se ut som
@@ -753,6 +755,16 @@ function fjkKlick(e){
   var b=e&&e.target&&e.target.closest?e.target.closest(FJK_VIB_SEL):null;
   if(!b||b.disabled)return;
   fjkVibrera();}
+/* v1007: ritas popupen om i samma tryck (AC, poolens börvärde) byts knappen ut
+   och fyllningen försvann direkt. Den nya knappen på samma plats får den i stället. */
+function fjkOmRita(b,html){
+  var ix=[];
+  try{var g=b.querySelectorAll(FJK_SEL);for(var i=0;i<g.length;i++)if(g[i].classList.contains('tryckt'))ix.push(i);}catch(e){}
+  b.innerHTML=html;
+  if(!ix.length)return;
+  var n=b.querySelectorAll(FJK_SEL);
+  ix.forEach(function(i){var e=n[i];if(!e)return;e.classList.add('tryckt');e._fjkAt=Date.now();
+    e._fjkT=setTimeout(function(){e.classList.remove('tryckt');},FJK_MIN_MS);});}
 function fjkVibrera(){try{if(navigator.vibrate)navigator.vibrate(FJK_VIB_MS);}catch(x){}}
 /* Knäpp när markören passerar en ny kvart – inte oftare än FJK_TICK_MS. */
 function fjkTick(){var nu=Date.now();if(nu-_fjkTickAt<FJK_TICK_MS)return;_fjkTickAt=nu;fjkVibrera();}
