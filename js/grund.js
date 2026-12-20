@@ -1203,9 +1203,41 @@ function blTidslinjeHTML(){
     +(lagst?'<span class="bl-tl-lagst" style="left:'+pct(lagst.t+H/2)+'">\u25bc lägst</span>':'')
     +'<span class="bl-tl-h" id="bl-tl-h" style="left:'+pct(ms)+'"></span></div>'
     +'<div class="bl-tl-ax">'+ax+'</div></div>'
-    +'<button type="button" class="bl-boka bl-boka-stor" id="bl-boka" onclick="blValt(this,\'egen\')"><b id="bl-boka-t">Boka '+battKlAv(ms)+'</b>'
-    +'<small>'+(_blMal==='bil'?'laddar tills bilen är full':'startar Ladda max på husbatteriet')+'</small></button>';
+    +blBokaKnappHTML(ms);
 }
+/* ===== v997: BOKA-KNAPPEN VISAR BOKNINGEN (Markus) =====
+   Står markören på den bokade tiden säger knappen "Bokad 23:30", och två tryck
+   avbokar (det första frågar). Flyttas markören erbjuder den att flytta
+   bokningen. Bokningen = bilens billadd_bokad eller batteriets inbokade start. */
+function blBokadMs(){
+  var v=null;try{v=(_blMal==='bil')?bilBokad():battStartAktiv();}catch(e){}
+  return (v&&v>Date.now())?v:0;}
+function blBokaLage(ms){
+  var bk=blBokadMs(),kl=battKlAv(ms),dag=function(t){return (new Date(t)).getDate()!==(new Date()).getDate()?' imorgon':'';};
+  if(bk&&Math.abs(ms-bk)<60000){
+    if(_blAvArm&&Date.now()-_blAvArm<4000)return {cls:' arm',b:'Avboka '+kl+'?',s:'tryck igen för att avboka'};
+    return {cls:' pa',b:'Bokad '+kl+dag(bk),s:'tryck för att avboka'};}
+  if(bk)return {cls:'',b:'Flytta till '+kl,s:'bokad '+battKlAv(bk)+dag(bk)+' – den ersätts'};
+  return {cls:'',b:'Boka '+kl,s:(_blMal==='bil'?'laddar tills bilen är full':'startar Ladda max på husbatteriet')};}
+function blBokaKnappHTML(ms){
+  var L=blBokaLage(ms);
+  return '<button type="button" class="bl-boka bl-boka-stor'+L.cls+'" id="bl-boka" onclick="blBokaTryck(this)"><b id="bl-boka-t">'+esc(L.b)+'</b>'
+    +'<small id="bl-boka-s">'+esc(L.s)+'</small></button>';}
+function blBokaVisa(){
+  var e=$('bl-boka');if(!e)return;var L=blBokaLage(blStartMs());
+  e.className='bl-boka bl-boka-stor'+L.cls;
+  var b=$('bl-boka-t');if(b)b.textContent=L.b;var s=$('bl-boka-s');if(s)s.textContent=L.s;}
+function blBokaTryck(el){
+  var bk=blBokadMs(),ms=blStartMs();
+  if(bk&&Math.abs(ms-bk)<60000){
+    if(_blAvArm&&Date.now()-_blAvArm<4000){_blAvArm=0;
+      if(_blMal==='bil')bilAvboka();else battAvbokaStart();
+      return;}
+    _blAvArm=Date.now();blBokaVisa();
+    setTimeout(function(){if(_blAvArm&&Date.now()-_blAvArm>=3900){_blAvArm=0;blBokaVisa();}},4000);
+    return;}
+  _blAvArm=0;
+  blValt(el,'egen');}
 function blTlSub(ms,P){
   var t=Math.floor(ms/3600000)*3600000,kr=(P||blPrisTim())[t],d=new Date(ms),i=new Date();
   var dag=(d.getDate()!==i.getDate());
@@ -1217,7 +1249,7 @@ function blTlVisa(){
   var h=$('bl-tl-h');if(h)h.style.left=((ms-F.t0)/(24*3600000)*100).toFixed(3)+'%';
   var k=$('bl-tl-kl');if(k)k.textContent=battKlAv(ms);
   var s=$('bl-tl-sub');if(s)s.textContent=blTlSub(ms);
-  var b=$('bl-boka-t');if(b)b.textContent='Boka '+battKlAv(ms);
+  _blAvArm=0;blBokaVisa();   /* v997: Boka / Bokad / Flytta */
 }
 function blTlTill(e){
   var p=$('bl-tl-plot');if(!p)return;var r=p.getBoundingClientRect();if(!r.width)return;

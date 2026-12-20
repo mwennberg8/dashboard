@@ -1131,7 +1131,8 @@ function openDetailKarna(which){
     _popupRebuild=sparaPopHTML;
     if(!_prisJ){_prisAt=0;try{prisVarHamta();}catch(e){}}
     body=sparaPopHTML();
-  }else if(which==='battladd'){title='Ladda husbatteriet';_blMal='batt';
+  }else if(which==='battladd'){title='Ladda husbatteriet';_blMal='batt';_blAvArm=0;
+    try{var _bk=blBokadMs();if(_bk)_blStart=_bk;}catch(e){}   /* v997: markören på bokningen */
     /* Rutan ritas om när priserna landar, så prisvalen dyker upp av sig själva. */
     _popupRebuild=battLaddHTML;
     if(!_prisJ){_prisAt=0;try{prisVarHamta();}catch(e){}}
@@ -1207,7 +1208,8 @@ function openDetailKarna(which){
     _popupRebuild=bilarPopHTML;
     _bilStromUtk=null;try{regelHamta(false);}catch(e){}
     body=bilarPopHTML();
-  }else if(which==='billadd'){title='Ladda bilen';_blMal='bil';
+  }else if(which==='billadd'){title='Ladda bilen';_blMal='bil';_blAvArm=0;
+    try{var _bk2=blBokadMs();if(_bk2)_blStart=_bk2;}catch(e){}   /* v997: markören på bokningen */
     /* v719: bilens laddruta. Ritas om när priserna landar, som husbatteriets. */
     _popupRebuild=bilLaddPopHTML;_bilStromUtk=null;
     if(!_prisJ){_prisAt=0;try{prisVarHamta();}catch(e){}}

@@ -672,6 +672,8 @@ var _blMal='batt';
 /* v893: vald starttid på tidslinjen (ms) – börjar på en jämn kvart en timme
    fram – och om fingret drar i den just nu. */
 var _blStart=null,_blDrar=false;
+/* v997: Boka-knappen under grafen avbokar med två tryck; tid för första trycket. */
+var _blAvArm=0;
 /* ===== VÄNTELÄGE =====
    Mellan trycket och att batteriet faktiskt gått över tar det några sekunder:
    flödet ska köras i Homey, modbus ska skriva och nästa hämtning ska läsa
