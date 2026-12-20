@@ -565,21 +565,24 @@ function battLageKort(){
   var m={ladda:'Laddar från nätet',spara:'Sparar',normal:'Normal drift',fullt:'Fullt',egen:'Egenförbrukning'};
   return (m[L.lage]||L.txt)+(battAutoPa()?' · auto':'');
 }
-function battSparaTryck(){_spFran=0;_spTill=0;_spVal='fran';openDetail('battspara');}
+function battSparaTryck(){_spFran=0;_spTill=0;_spVal='fran';
+  /* v1001: en bokning gjord på tidslinjen visas där – handtagen läggs på den. */
+  try{var L=battSparaLage(),k=spKalla(L);
+    if(k==='boka'){_spFran=L.bokad?L.fran:Date.now();_spTill=L.till;}}catch(e){}
+  openDetail('battspara');}
 function sparaPopHTML(){
-  var L=battSparaLage(),h=kvittoHTML()+'<div class="ladd-pop">';
-  if(L.aktiv||L.bokad){
-    h+='<div class="dsec">Just nu</div>'
-      +(L.aktiv?dRow('Sparar',esc(tillKl(L.till)))
-               :dRow('Bokat spara',esc(regelKl(L.fran)+' – '+regelKl(L.till))))
-      +'<button type="button" class="bl-stopp" onclick="battSparaAvbryt()"><b>'+(L.aktiv?'Avbryt spara':'Avboka spara')+'</b>'
-      +'<small>'+(L.aktiv?'batteriet går tillbaka till normal drift':'bokningen tas bort')+'</small></button>';
-  }
+  /* v1001 (Markus): ingen "Just nu"-rad och ingen separat Avbryt-knapp längre.
+     Knappen som startade sparandet visar det, och två tryck avbryter
+     (det första frågar) – som Lägsta pris och Boka i Ladda-rutan. */
+  var L=battSparaLage(),k=spKalla(L),h=kvittoHTML()+'<div class="ladd-pop">';
   var m=null;try{m=sparaMal(prisDygn(0),prisDygn(1),Date.now());}catch(e){}
+  var dyr=(k==='dyr')?spKnappLage('dyr',L):null,tv=(k==='tv')?spKnappLage('tv',L):null;
   h+='<div class="dsec">Spara nu</div><div class="bl-val">'
-    +(m?'<button class="bl-b pri" onclick="battSparaDyr(this)"><b>Till dyr period</b><small>till '+esc(regelKl(m.franMs))+'</small></button>'
+    +(dyr?'<button class="bl-b pri'+dyr.cls+'" onclick="spTryck(\'dyr\',this)"><b>'+esc(dyr.b)+'</b><small>'+esc(dyr.s)+'</small></button>'
+      :m?'<button class="bl-b pri" onclick="spTryck(\'dyr\',this)"><b>Till dyr period</b><small>till '+esc(regelKl(m.franMs))+'</small></button>'
        :'<button class="bl-b pri" disabled><b>Till dyr period</b><small>ingen dyr period i sikte</small></button>')
-    +'<button class="bl-b bl-pris" onclick="battSparaTV(this)"><b>Tills vidare</b><small>tills du avbryter</small></button>'
+    +(tv?'<button class="bl-b bl-pris'+tv.cls+'" onclick="spTryck(\'tv\',this)"><b>'+esc(tv.b)+'</b><small>'+esc(tv.s)+'</small></button>'
+      :'<button class="bl-b bl-pris" onclick="spTryck(\'tv\',this)"><b>Tills vidare</b><small>tills du avbryter</small></button>')
     +'</div>';
   return popStil('ok')+battTillbakaHTML()+h+sparaTidslinjeHTML()+'</div>';   /* v963: nya stilen; v999: tillbaka */
 }
@@ -613,7 +616,7 @@ function battSparaDyr(el){
   if(!m){toast('Ingen dyr period i sikte i elpriset');return;}
   sparaKvitto(el);return sparaSkriv(Date.now(),m.franMs,'Sparar till '+regelKl(m.franMs));
 }
-function battSparaTV(el){sparaKvitto(el);return sparaSkriv(Date.now(),SPARA_TV_MS,'Sparar tills vidare – avbryt med Spara-knappen');}
+function battSparaTV(el){sparaKvitto(el);return sparaSkriv(Date.now(),SPARA_TV_MS,'Sparar tills vidare');}
 async function battSparaAvbryt(){
   var L=battSparaLage();
   if(typeof SOURCE!=='undefined'&&SOURCE==='demo-data'){toast('Demoläge – inget ändras');return;}
@@ -663,9 +666,53 @@ function sparaTidslinjeHTML(){
     +'<span class="bl-tl-h sp-h'+(_spVal==='fran'?' akt':'')+'" id="sp-h-fran" style="left:'+pct(_spFran)+'"></span>'
     +'<span class="bl-tl-h sp-h'+(_spVal==='till'?' akt':'')+'" id="sp-h-till" style="left:'+pct(_spTill)+'"></span></div>'
     +'<div class="bl-tl-ax">'+S.ax+'</div></div>'
-    +'<button type="button" class="bl-boka bl-boka-stor sp-boka" onclick="spBoka(this)"><b id="sp-boka-t">'+esc(spBokaTxt())+'</b>'
-    +'<small>ingen urladdning under tiden</small></button>';
+    +spBokaKnappHTML();
 }
+/* ===== v1001: SPARA-KNAPPARNA VISAR SITT LÄGE =====
+   spKalla: vilken knapp som äger det som pågår eller är bokat –
+   'tv' (Tills vidare), 'dyr' (Till dyr period), 'boka' (tidslinjen) eller ''. */
+function spKalla(L){
+  if(!L||(!L.aktiv&&!L.bokad))return '';
+  if(L.aktiv&&L.till>=SPARA_TV_MS)return 'tv';
+  if(L.aktiv){var m=null;try{m=sparaMal(prisDygn(0),prisDygn(1),Date.now());}catch(e){}
+    if(m&&Math.abs(m.franMs-L.till)<60000)return 'dyr';}
+  return 'boka';}
+function spArmad(k){return _spArm.k===k&&Date.now()-_spArm.t<4000;}
+/* Står handtagen på det som pågår eller är bokat? */
+function spPaBokning(L){
+  if(!L||spKalla(L)!=='boka')return false;
+  if(Math.abs(_spTill-L.till)>=60000)return false;
+  return L.bokad?Math.abs(_spFran-L.fran)<60000:_spFran<=Date.now()+60000;}
+function spKnappLage(k,L){
+  var av=L.aktiv?'avbryta':'avboka';
+  if(spArmad(k))return {cls:' arm',b:(L.aktiv?'Avbryt spara?':'Avboka spara?'),s:'tryck igen för att '+av};
+  var b=L.aktiv?(L.till>=SPARA_TV_MS?'Sparar tills vidare':'Sparar till '+regelKl(L.till))
+               :'Bokat '+avlKl(L.fran)+'\u2013'+regelKl(L.till);
+  return {cls:' pa',b:b,s:'tryck för att '+av};}
+function spBokaLage(){
+  var L=battSparaLage();
+  if(spPaBokning(L))return spKnappLage('boka',L);
+  var s='ingen urladdning under tiden';
+  if(L.aktiv||L.bokad)s='ersätter: '+(L.aktiv?(L.till>=SPARA_TV_MS?'sparar tills vidare':'sparar till '+regelKl(L.till))
+    :'bokat '+avlKl(L.fran)+'\u2013'+regelKl(L.till));
+  return {cls:'',b:spBokaTxt(),s:s};}
+function spBokaKnappHTML(){
+  var B=spBokaLage();
+  return '<button type="button" class="bl-boka bl-boka-stor sp-boka'+B.cls+'" id="sp-boka" onclick="spTryck(\'boka\',this)"><b id="sp-boka-t">'+esc(B.b)+'</b>'
+    +'<small id="sp-boka-s">'+esc(B.s)+'</small></button>';}
+function spOmRita(){
+  if(_dlgWhich!=='battspara')return;var b=$('dlg-body');if(b)b.innerHTML=sparaPopHTML();}
+/* Tryck på Till dyr period / Tills vidare / Boka. Äger knappen det som pågår
+   frågar första trycket, andra avbryter. Annars startas eller bokas det. */
+function spTryck(k,el){
+  var L=battSparaLage(),egen=(k==='boka')?spPaBokning(L):(spKalla(L)===k);
+  if(egen){
+    if(spArmad(k)){_spArm={k:'',t:0};battSparaAvbryt();return;}
+    _spArm={k:k,t:Date.now()};spOmRita();
+    setTimeout(function(){if(_spArm.k===k&&Date.now()-_spArm.t>=3900){_spArm={k:'',t:0};spOmRita();}},4000);
+    return;}
+  _spArm={k:'',t:0};
+  if(k==='tv')battSparaTV(el);else if(k==='dyr')battSparaDyr(el);else spBoka(el);}
 /* Ritar bara om handtagen och texterna – fingret ska inte tappa linjen. */
 function spVisa(){
   spNorm();
@@ -680,7 +727,11 @@ function spVisa(){
   if((e=$('sp-v-till')))e.classList.toggle('on',_spVal==='till');
   if((e=$('sp-kl')))e.textContent=avlKl(Math.max(_spFran,Date.now()))+'–'+avlKl(_spTill);
   if((e=$('sp-sub')))e.textContent=spLangd();
-  if((e=$('sp-boka-t')))e.textContent=spBokaTxt();
+  _spArm={k:'',t:0};   /* v1001: flyttas handtagen gäller ingen fråga längre */
+  var B=spBokaLage();
+  if((e=$('sp-boka')))e.className='bl-boka bl-boka-stor sp-boka'+B.cls;
+  if((e=$('sp-boka-t')))e.textContent=B.b;
+  if((e=$('sp-boka-s')))e.textContent=B.s;
 }
 function spValj(v){_spVal=v;spVisa();}
 function spSatt(ms){
@@ -1146,7 +1197,7 @@ function openDetailKarna(which){
     if(!_prisJ){_prisAt=0;try{prisVarHamta();}catch(e){}}
     try{regelHamta(false);}catch(e){}
     body=elPopHTML();
-  }else if(which==='battspara'){title='Spara husbatteriet';   /* v920 */
+  }else if(which==='battspara'){title='Spara husbatteriet';_spArm={k:'',t:0};   /* v920 */
     _popupRebuild=sparaPopHTML;
     if(!_prisJ){_prisAt=0;try{prisVarHamta();}catch(e){}}
     body=sparaPopHTML();

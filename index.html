@@ -802,6 +802,9 @@ body{--rum-luft:calc(var(--pg-gap) * 3);--rum-h:19px}
 .dlg-body .bl-boka.pa b,.dlg-body .bl-boka.pa small{color:var(--bg,#fff)!important}
 .dlg-body .bl-boka.arm{background:var(--hot);border-color:var(--hot)}
 .dlg-body .bl-boka.arm b,.dlg-body .bl-boka.arm small{color:var(--bg,#fff)!important}
+/* v1001: Spara-rutans knappar när de äger det som pågår/är bokat. */
+.dlg-body .bl-b.pri.arm,.dlg-body .bl-b.bl-pris.arm{background:var(--hot);border-color:var(--hot)}
+.dlg-body .bl-b.pri.arm b,.dlg-body .bl-b.pri.arm small{color:var(--bg,#fff)!important}
 /* v1000: Lägsta pris när den är bokad (fylld blå) och när den frågar om avbokning. */
 .dlg-body .bl-b.bl-pris.pa{background:var(--blue);border-color:var(--blue)}
 .dlg-body .bl-b.bl-pris.arm{background:var(--hot);border-color:var(--hot)}
@@ -2493,6 +2496,10 @@ body.tabprev.cmp-open{overflow:auto}
 .seg-row.sp-val span{font-variant-numeric:tabular-nums}
 .bl-boka.bl-boka-stor.sp-boka b{color:var(--blue)}
 .bl-boka.bl-boka-stor.sp-boka{border-color:var(--blue);background:rgba(129,161,193,.14)}
+/* v1001: Spara-bokningen fylld när den är bokad, röd när den frågar. */
+.dlg-body .bl-boka.sp-boka.pa{background:var(--blue);border-color:var(--blue)}
+.dlg-body .bl-boka.sp-boka.arm{background:var(--hot);border-color:var(--hot)}
+.dlg-body .bl-boka.sp-boka.pa b,.dlg-body .bl-boka.sp-boka.arm b{color:var(--bg,#fff)!important}
 .bl-tl-ax span{position:absolute;transform:translateX(-50%);font-size:10.5px;font-weight:700;color:var(--faint)}
 .bl-tl-ax span:first-child{transform:none}.bl-tl-ax span:last-child{transform:translateX(-100%)}
 .bl-boka.bl-boka-stor{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:100%;
