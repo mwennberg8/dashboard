@@ -1109,9 +1109,15 @@ function laddValHTML(laddarNu){
      så knappen blev högre än de andra. Nu är texterna korta nog att rymmas på
      en rad, och en gemensam minsta höjd håller rutnätet jämnt. */
   h+='<div class="dsec">Starta laddning</div><div class="bl-val">';
+  /* v997: husbatteriets Ladda nu är av/på. Går ditt Ladda max syns det på
+     knappen, och ett tryck stänger av det (Auto tar över om Auto är på). */
+  var batt=(_blMal!=='bil'),man=false,plan=false;
+  if(batt){try{man=battManLaddaPa();plan=!man&&battPlanLaddar();}catch(e){}}
   if(laddarNu)h+='<button class="bl-b pri" disabled><b>Ladda nu</b><small>laddar redan</small></button>';
+  else if(man)h+='<button class="bl-b pri pa" onclick="blValt(this,\'av\')">'
+    +'<b>Laddar nu</b><small>tryck för att stänga av</small></button>';
   else h+='<button class="bl-b pri" onclick="blValt(this,\'nu\')">'
-    +'<b>Ladda nu</b><small>direkt</small></button>';
+    +'<b>Ladda nu</b><small>'+(plan?'Auto laddar redan':'direkt')+'</small></button>';
   /* PRISVALET är det enda som ändrar sig av sig själv. Pilen är borttagen i
      v655 — den blå ramen och den blå rubriken räcker för att skilja knappen
      från de fasta klockslagen, och ikonen konkurrerade med texten på en knapp
@@ -1235,7 +1241,9 @@ function popOppen(){var b=$('dlg-back');return !!(b&&b.classList&&b.classList.co
 function kvittoVisa(rub,txt,ton,svar){
   if(!popOppen()){rumToast(rub+(txt?' – '+txt:''));return;}
   _popKvitto={rub:rub,txt:txt||'',ton:ton||'ok',svar:svar||'',t:Date.now(),which:_dlgWhich};
-  kvittoRitaOm();}
+  kvittoRitaOm();
+  /* v997: en popup utan kvittoplats får den lilla rutan i stället. */
+  try{var b=$('dlg-body');if(b&&!b.querySelector('.pop-kvitto')){_popKvitto=null;rumToast(rub+(txt?' – '+txt:''));}}catch(e){}}
 /* Svar som kommer via toast() medan kortet är färskt hamnar i kortet. */
 function kvittoSvar(t){
   var k=_popKvitto;
@@ -1246,6 +1254,7 @@ function kvittoRitaOm(){
   try{var b=$('dlg-body');if(!b)return;
     if(typeof _popupRebuild==='function')b.innerHTML=_popupRebuild();
     else if(_dlgWhich==='billadd'||_dlgWhich==='cars')bilStyrOm();
+    else if(typeof _grafOmRita==='function')_grafOmRita();   /* v997: batteripopupen */
     var k=b.querySelector('.pop-kvitto');if(k&&k.scrollIntoView)k.scrollIntoView({block:'nearest',behavior:'smooth'});}catch(e){}}
 function kvittoHTML(){
   var k=_popKvitto;if(!k||k.which!==_dlgWhich||!popOppen())return '';
@@ -1264,7 +1273,8 @@ function blValt(el,vad,ms){
     else bilBoka(vad==='egen'?blEgenMs():ms,vad==='pris'?'pris':'');
     return;
   }
-  if(vad==='nu')battStartaNu();
+  if(vad==='av')battLaddMaxAv(false);
+  else if(vad==='nu')battStartaNu();
   else if(vad==='egen')battEgenTid();
   else battBokaStart(ms);
 }
@@ -1296,9 +1306,9 @@ async function battStartaNu(){
      i provmiljön, så den här vägen gör samma sak som den som bevisligen
      fungerar, i stället för att jag gissar vidare på orsaken. */
   /* v996: rutan står kvar med ett kvitto; svaret från Homey hamnar i det. */
+  battVantaSatt(true);   /* v997: före kvittot, så att Ladda nu och Auto visar läget direkt */
   kvittoVisa('Husbatteriet börjar ladda','Ladda max laddar från nätet till 100 %'
-    +(sparaTill?' och sparar sedan till '+regelKl(sparaTill):'')+'. Knappen visar Startar… tills batteriet bekräftar.','vantar');
-  battVantaSatt(true);
+    +(sparaTill?' och sparar sedan till '+regelKl(sparaTill):'')+'. Auto pausar medan det pågår. Tryck Laddar nu eller Auto för att stänga av.','vantar');
   renderControls();
   var ix=battKnappIx();
   if(ix>=0)flashCtl(ix,'Startar\u2026');
