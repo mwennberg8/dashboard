@@ -2840,7 +2840,7 @@ var _beType='dev',_beIcon=null,_beLabel=null,_beDev=null,_beAct=null,_beFlow=nul
 var _beIdx=null;
 
 /* ===== konfiguration (kugghjulet uppe till höger, sedan v675) ===== */
-const APP_VERSION='v994';
+const APP_VERSION='v995';
 const CFG_DEF={paNu:true,wxRubrik:true,wxRubrikPl:false,theme:'auto',scenario:0,glowmul:0.2,glowsharp:0.25,sharpV:2,night:0,nclock:'on',nclockOffset:0,krcOp:0.42,battkwh:24,showspot:true,sync:true,autoreload:true,
   priceGreen:0.20,priceRed:0.80,priceMoms:0,prisPaslag:0,shareLayout:true,
   /* Nollvärdena är de inställningar som visat sig fungera på plattan, inte
@@ -3808,7 +3808,7 @@ const AMBI_DEV='15fdcee6-0d9d-479c-8692-db892747899a';
    och minst FJK_MIN_MS, sedan tonar den ut. Ett klick ger en kort vibration
    (Android; iPhone saknar navigator.vibrate). */
 const FJK_SEL='.dlg-body .gtv-k,.dlg-body .gtv-a,.dlg-body .mu-stor';
-const FJK_MIN_MS=220,FJK_VIB_MS=20;   /* v994: 40 ms var lite för mycket (Markus); 14 ms märktes inte när telefonens tryckåterkoppling var av */
+const FJK_MIN_MS=220,FJK_VIB_MS=12;   /* v995: Markus ville ha den svagare två gånger (40 → 20 → 12 ms). Märks bara med telefonens tryckåterkoppling på. */
 var _fjkKnapp=null;
 (function(){
   if(typeof document==='undefined'||!document.addEventListener)return;
