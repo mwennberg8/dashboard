@@ -794,6 +794,11 @@ body{--rum-luft:calc(var(--pg-gap) * 3);--rum-h:19px}
 .dlg-body .bl-b.tryckt,.dlg-body .bl-boka.tryckt,.dlg-body .bl-stopp.tryckt,.dlg-body .bl-knuff.tryckt,.dlg-body .bl-rad .te-alt.tryckt{transition:none;
   background:var(--acc,var(--ok))!important;border-color:var(--acc,var(--ok))!important;color:var(--bg,#fff)!important}
 .dlg-body .bl-b.tryckt b,.dlg-body .bl-b.tryckt small,.dlg-body .bl-boka.tryckt b,.dlg-body .bl-boka.tryckt small,.dlg-body .bl-stopp.tryckt b,.dlg-body .bl-stopp.tryckt small{color:inherit!important}
+/* v1007: samma tryckkvitto på AC-fjärren och börvärdesknapparna (AC, pool, bilens ström). */
+.dlg-body .brv-q,.dlg-body .brv-step,.dlg-body .brv-ok,.dlg-body .brv-pop .cfg-opt{transition:background-color .35s ease-out,border-color .35s ease-out,color .35s ease-out,transform .1s}
+.dlg-body .brv-q.tryckt,.dlg-body .brv-step.tryckt,.dlg-body .brv-ok.tryckt,.dlg-body .brv-pop .cfg-opt.tryckt{transition:none;
+  background:var(--acc,var(--blue))!important;border-color:var(--acc,var(--blue))!important;color:var(--bg,#fff)!important}
+.dlg-body .brv-q.tryckt .ic,.dlg-body .brv-pop .cfg-opt.tryckt .ic{color:inherit!important}
 /* v997: husbatteriets Ladda nu när ditt Ladda max går – fylld, som en tänd knapp. */
 .dlg-body .bl-b.pri.pa{background:var(--ok);border-color:var(--ok)}
 .dlg-body .bl-b.pri.pa b,.dlg-body .bl-b.pri.pa small{color:var(--bg,#fff)!important}

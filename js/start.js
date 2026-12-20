@@ -2331,6 +2331,7 @@ var BRV_SNABB=[
   {k:'av',  lbl:'Stäng av',ic:'power',             av:true}
 ];
 var _brvSkriver=false,_brvFel=null;
+var _brvKo=Promise.resolve();   /* v1007: AC-skrivningar i tur och ordning */
 /* Öppet eller hopfällt lever utanför DOM:en: rutan byggs om vid varje skrivning
    och varje hämtning, och ett läge som bara fanns i markupen hade fällts ihop
    mitt i inställningen. Samma skäl som dragpunktens _avlVald. */
@@ -2854,7 +2855,7 @@ var _beType='dev',_beIcon=null,_beLabel=null,_beDev=null,_beAct=null,_beFlow=nul
 var _beIdx=null;
 
 /* ===== konfiguration (kugghjulet uppe till höger, sedan v675) ===== */
-const APP_VERSION='v1006';
+const APP_VERSION='v1007';
 const CFG_DEF={paNu:true,wxRubrik:true,wxRubrikPl:false,theme:'auto',scenario:0,glowmul:0.2,glowsharp:0.25,sharpV:2,night:0,nclock:'on',nclockOffset:0,krcOp:0.42,battkwh:24,showspot:true,sync:true,autoreload:true,
   priceGreen:0.20,priceRed:0.80,priceMoms:0,prisPaslag:0,shareLayout:true,
   /* Nollvärdena är de inställningar som visat sig fungera på plattan, inte
@@ -3826,7 +3827,8 @@ const AMBI_DEV='15fdcee6-0d9d-479c-8692-db892747899a';
    och minst FJK_MIN_MS, sedan tonar den ut. Ett klick ger en kort vibration
    (Android; iPhone saknar navigator.vibrate). */
 /* v996: också ladd-, boka- och sparaknapparna i bilens och batteriets rutor. */
-const FJK_SEL='.dlg-body .gtv-k,.dlg-body .gtv-a,.dlg-body .mu-stor,.dlg-body .bl-b,.dlg-body .bl-boka,.dlg-body .bl-stopp,.dlg-body .bl-knuff,.dlg-body .bl-rad .te-alt';
+const FJK_SEL='.dlg-body .gtv-k,.dlg-body .gtv-a,.dlg-body .mu-stor,.dlg-body .bl-b,.dlg-body .bl-boka,.dlg-body .bl-stopp,.dlg-body .bl-knuff,.dlg-body .bl-rad .te-alt'
+  +',.dlg-body .brv-q,.dlg-body .brv-step,.dlg-body .brv-ok,.dlg-body .brv-pop .cfg-opt';   /* v1007: AC och poolens börvärde */
 /* Bara vibration (egen färg för läget finns redan): snabbknapparna och
    Ladda/Spara/Klimat i bilens och batteriets popuper. */
 const FJK_VIB_SEL=FJK_SEL+',.ctl';

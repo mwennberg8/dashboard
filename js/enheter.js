@@ -112,21 +112,29 @@ async function brvSnabb(k){
 }
 /* Skriver en sekvens och läser tillbaka. homeyPut svarar inte med värdet, så
    det som visas direkt efteråt är optimistiskt — nästa hämtning rättar det. */
-async function brvSkriv(steg){
-  if(_brvSkriver)return;
-  _brvSkriver=true;_brvFel=null;brvPopRita();
-  var id=brvDev();
-  try{
-    for(var i=0;i<steg.length;i++){
-      await homeyPut(id,steg[i][0],steg[i][1]);
-      var o=brvCapObj(steg[i][0]);
-      if(o)o.value=steg[i][1];
-    }
-  }catch(e){_brvFel=(e&&e.message)||'kunde inte nå Homey';}
-  _brvSkriver=false;brvPopRita();
-  /* Skriptets logikvariabel läses om: den styr brickans läge och "Auto"-valet,
-     och den vet inget om att vi just ställt om enheten för hand. */
-  if(acCfg().skript)try{brvHamta();}catch(e){}
+/* v1007 (Markus): DIREKT, SOM LAMPKNAPPARNA (v990). Det nya värdet visas när
+   man trycker; skrivningen går sedan i kö (tryck i följd skrivs i ordning, inget
+   tryck slängs). Ger Homey fel växlar det tillbaka direkt, och följer enheten
+   inte inom VANTA_MS växlar vantaTillampa tillbaka vid nästa hämtning. */
+function brvSkriv(steg){
+  var id=brvDev();_brvFel=null;
+  if(isDemo()){steg.forEach(function(s){rSpegla(id,s[0],s[1]);});brvPopRita();return Promise.resolve();}
+  var ps=steg.map(function(s){return rForvanta(id,s[0],s[1]);});
+  brvPopRita();
+  _brvKo=_brvKo.then(async function(){
+    try{
+      for(var i=0;i<steg.length;i++){
+        await homeyPut(id,steg[i][0],steg[i][1]);
+        if(!ps[i])rSpegla(id,steg[i][0],steg[i][1]);
+      }
+    }catch(e){_brvFel=(e&&e.message)||'kunde inte nå Homey';
+      ps.forEach(function(p){rForvantaAter(p);});brvPopRita();return;}
+    vantaKoll();
+    /* Skriptets logikvariabel läses om: den styr brickans läge och "Auto"-valet,
+       och den vet inget om att vi just ställt om enheten för hand. */
+    if(acCfg().skript)try{brvHamta();}catch(e){}
+  });
+  return _brvKo;
 }
 /* Löftet lämnas vidare, inte bara startas: annars går det inte att veta när
    skrivningen är klar — varken i ett prov eller i en framtida kedja. */
@@ -173,7 +181,8 @@ function brvTempOk(){
   if(_brvUtkast==null||_brvUtkast===g.v)return Promise.resolve();
   var v=brvTempKlamp(_brvUtkast,g);
   try{if(f&&f.blur)f.blur();}catch(e){}
-  return brvSkriv([['target_temperature',v]]).then(function(){if(!_brvFel)_brvUtkast=null;brvPopRita();});
+  _brvUtkast=null;   /* v1007: det nya värdet står kvar direkt */
+  return brvSkriv([['target_temperature',v]]);
 }
 function brvSattCap(c,v){return brvSkriv([[c,v]]);}
 
@@ -253,7 +262,7 @@ function brvPopRita(){
   try{
     if(_dlgWhich!=='ac')return;
     var b=$('dlg-body');
-    if(b)b.innerHTML=brvPopHTML();
+    if(b)fjkOmRita(b,brvPopHTML());   /* v1007: tryckfyllningen följer med */
   }catch(e){}
 }
 /* rahtml=true betyder att fmt lämnar färdig HTML (en ikon plus text) och inte
@@ -300,8 +309,8 @@ function brvPopHTML(){
       +icon(q.ic)+'<span>'+esc(q.lbl)+'</span></button>';
   }
   h+='</div>';
-  if(_brvSkriver)h+='<div class="brv-status">Skickar till Homey…</div>';
-  else if(_brvFel)h+='<div class="brv-status brv-fel">Gick inte: '+esc(_brvFel)+'</div>';
+  /* v1007: ingen "Skickar…"-rad – knappen visar valet direkt, bara fel syns. */
+  if(_brvFel)h+='<div class="brv-status brv-fel">Gick inte: '+esc(_brvFel)+'</div>';
 
   /* FRAMME: temperaturen. Den ändrar man ofta och den hör ihop med snabbvalen. */
   var tO=brvCapObj('target_temperature');
