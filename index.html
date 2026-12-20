@@ -789,6 +789,28 @@ body{--rum-luft:calc(var(--pg-gap) * 3);--rum-h:19px}
   background:var(--acc,var(--blue))!important;border-color:var(--acc,var(--blue))!important;color:var(--bg,#fff)!important}
 .dlg-body .mu-stor.tryckt small{color:inherit;opacity:.85}
 .dlg-body .mu-stor.tryckt .mu-ic{background:color-mix(in srgb,var(--bg,#fff) 22%,transparent);color:inherit}
+/* v996: samma tryckkvitto på ladd-, boka- och sparaknapparna. */
+.dlg-body .bl-b,.dlg-body .bl-boka,.dlg-body .bl-stopp,.dlg-body .bl-knuff,.dlg-body .bl-rad .te-alt{transition:background-color .35s ease-out,border-color .35s ease-out,color .35s ease-out,transform .1s}
+.dlg-body .bl-b.tryckt,.dlg-body .bl-boka.tryckt,.dlg-body .bl-stopp.tryckt,.dlg-body .bl-knuff.tryckt,.dlg-body .bl-rad .te-alt.tryckt{transition:none;
+  background:var(--acc,var(--ok))!important;border-color:var(--acc,var(--ok))!important;color:var(--bg,#fff)!important}
+.dlg-body .bl-b.tryckt b,.dlg-body .bl-b.tryckt small,.dlg-body .bl-boka.tryckt b,.dlg-body .bl-boka.tryckt small,.dlg-body .bl-stopp.tryckt b,.dlg-body .bl-stopp.tryckt small{color:inherit!important}
+/* v996: KVITTOT överst i popupen efter ladda/boka/spara/avboka. */
+.pop-kvitto{--k:var(--ok);display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;
+  margin:4px 0 14px;padding:14px 14px 14px 12px;border-radius:16px;border:1.5px solid var(--k);
+  background:color-mix(in srgb,var(--k) 14%,transparent);animation:pkIn .28s ease-out}
+.pop-kvitto.vantar{--k:var(--acc,var(--blue))}
+.pop-kvitto.fel{--k:var(--hot)}
+.pop-kvitto .pk-ic{width:40px;height:40px;border-radius:999px;display:flex;align-items:center;justify-content:center;
+  background:var(--k);color:var(--bg,#fff);font-size:22px;font-weight:900;line-height:1}
+.pop-kvitto.vantar .pk-ic{animation:pkPuls 1.1s ease-in-out infinite}
+.pop-kvitto .pk-t{display:flex;flex-direction:column;gap:3px;min-width:0}
+.pop-kvitto .pk-t b{font-size:16px;font-weight:800;color:var(--ink);line-height:1.2}
+.pop-kvitto .pk-t small{font-size:12.5px;color:var(--dim);font-weight:600;line-height:1.35}
+.pop-kvitto .pk-t em{font-style:normal;font-size:11.5px;font-weight:700;color:var(--k)}
+.pop-kvitto .pk-x{appearance:none;font:inherit;font-size:12.5px;font-weight:750;color:var(--ink);background:var(--inset);
+  border:1px solid var(--line);border-radius:10px;padding:8px 11px;cursor:pointer;align-self:start}
+@keyframes pkIn{from{opacity:0;transform:translateY(-6px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes pkPuls{50%{opacity:.55}}
 .tv-k{appearance:none;flex:0 0 auto;width:42px;height:36px;border:1px solid var(--line);
   background:var(--inset);color:var(--dim);font-family:var(--sans);font-size:16px;font-weight:700;
   border-radius:12px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;
