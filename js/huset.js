@@ -929,3 +929,54 @@ function husTomteHej(){
   s.classList.add('hej');clearTimeout(window._husTomteHej);
   window._husTomteHej=setTimeout(function(){s.classList.remove('hej');},4500);
 }
+
+/* v1005: HUSRAPPORTEN. Håll inne på vedboden (HUS_YTOR) så skriver Homey-appen
+   en kort talad rapport om läget just nu och Home Assistant på minidatorn
+   läser upp den på Nest Hub i köket med Gemini-rösten (Kore, 50 %). Sidan
+   skickar bara det den själv ser just nu, som korta rader; appen lägger till
+   priser och batteriplan, låter Gemini skriva texten och skickar den vidare.
+   Appen svarar direkt och gör resten i bakgrunden – uppläsningen kommer
+   ungefär tio sekunder senare. */
+function husRapportFakta(){
+  var f=[],lagg=function(t){if(t)f.push(String(t).replace(/\s+/g,' ').trim());};
+  var ok=function(v){return v!=null&&isFinite(v);};
+  var kw=function(w){return Math.abs(w)<1000?(Math.round(Math.abs(w))+' W'):(num(Math.abs(w)/1000,1)+' kW');};
+  /* Vädret: ute nu, vind och SMHI:s närmaste timmar. */
+  try{var ute=cap(DEV.outdoor,'measure_temperature'),vind=null;try{vind=vindMs();}catch(e){}
+    if(ok(ute))lagg('Ute just nu: '+num(ute,1)+' °C'+(ok(vind)?(', vind '+num(vind,0)+' m/s'):'')+'.');}catch(e){}
+  try{if(typeof FORECAST!=='undefined'&&FORECAST&&FORECAST.length){
+    var nuH=new Date().getHours(),pk=[];
+    for(var h=nuH+1;h<=nuH+9&&pk.length<3;h+=3){var fc=forecastAt(dayStart()+h*3600000);
+      if(fc){var s=nmVad(fc);pk.push('kl '+nmHH(h)+' '+(s[1]||'')+(fc.temp!=null?(' '+num(fc.temp,0)+' °C'):''));}}
+    if(pk.length)lagg('Prognos (SMHI): '+pk.join(', ')+'.');}}catch(e){}
+  /* Elen: sol, batteri, nätet, förbrukningen och priset. */
+  try{var v=husVarden();
+    if(ok(v.sol))lagg('Solceller nu: '+kw(v.sol)+(function(){var d=cap(DEV.solar,'meter_power.day');return ok(d)?(', idag hittills '+num(d,1)+' kWh'):'';})()+'.');
+    if(ok(v.soc))lagg('Husbatteriet: '+Math.round(v.soc)+' %'+(ok(v.batt)?(v.batt>50?(', laddar ur '+kw(v.batt)):v.batt<-50?(', laddar '+kw(v.batt)):', vilar'):'')+'.');
+    if(ok(v.nat))lagg('Elnätet: '+(v.nat>=50?('köper '+kw(v.nat)):v.nat<=-50?('säljer '+kw(v.nat)):'nästan inget utbyte')+'.');
+    if(ok(v.last))lagg('Huset förbrukar nu: '+kw(v.last)+'.');
+    if(v.bil>=50)lagg(v.bilNamn+' laddar med '+kw(v.bil)+(ok(v.bilSoc)?(', bilens batteri '+Math.round(v.bilSoc)+' %'):'')+'.');
+    else if(v.inkopplad)lagg(v.bilNamn+' är inkopplad men laddar inte'+(ok(v.bilSoc)?(', bilens batteri '+Math.round(v.bilSoc)+' %'):'')+'.');}catch(e){}
+  try{var p=elprisNow();if(ok(p))lagg('Elpriset nu: '+num(p,2)+' kr/kWh.');}catch(e){}
+  /* Bokningar och batteriets läge – samma rader som På nu. */
+  try{paNuLista().forEach(function(x){lagg((x.varn?'Varning: ':'')+x.txt+'.');});}catch(e){}
+  /* Poolen och rummen. */
+  try{var pool=cap(DEV.pooltemp,'measure_temperature');if(ok(pool))lagg('Poolvattnet: '+num(pool,1)+' °C.');}catch(e){}
+  try{var rum=[];Object.keys(ZK).forEach(function(k){try{var t=zkVarden(k).t;if(ok(t))rum.push(ZK[k].lab+' '+num(t,1)+' °C');}catch(e){}});
+    if(rum.length)lagg('Inne nu: '+rum.join(', ')+'.');}catch(e){}
+  /* Det som är fel just nu (notisvyns Just nu), allvarligast först. */
+  try{notAktLista().slice(0,5).forEach(function(x){lagg((x.niva==='larm'?'Larm: ':'Att veta: ')+x.rubrik+(x.sub?(' ('+x.sub+')'):'')+'.');});}catch(e){}
+  return f.slice(0,30);
+}
+var _husRapportAt=0;
+function husRapport(){
+  try{if(isDemo()){toast('Husrapporten läses bara upp med Homey, inte i demoläget');return;}}catch(e){}
+  if(Date.now()-_husRapportAt<20000){toast('Rapporten är redan på väg');return;}
+  _husRapportAt=Date.now();
+  toast('Huset skriver en rapport …');
+  appPost('/lasupp',{fakta:husRapportFakta(),volym:0.5}).then(function(r){
+    if(r&&r.upptagen)toast('En rapport läses redan upp');
+    else if(r&&r.ok===false)toast('Rapporten gick inte: '+(r.fel||'okänt fel'));
+    else toast('Rapporten läses upp i köket om en liten stund');
+  }).catch(function(e){_husRapportAt=0;toast('Kunde inte nå Homey-appen: '+((e&&e.message)||e));});
+}
