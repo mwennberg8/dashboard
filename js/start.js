@@ -674,6 +674,8 @@ var _blMal='batt';
 var _blStart=null,_blDrar=false;
 /* v997: Boka-knappen under grafen avbokar med två tryck; tid för första trycket. */
 var _blAvArm=0;
+/* v999: Auto-knappen – tid för första trycket när Auto ska stängas av. */
+var _autoArm=0;
 /* ===== VÄNTELÄGE =====
    Mellan trycket och att batteriet faktiskt gått över tar det några sekunder:
    flödet ska köras i Homey, modbus ska skriva och nästa hämtning ska läsa
@@ -2842,7 +2844,7 @@ var _beType='dev',_beIcon=null,_beLabel=null,_beDev=null,_beAct=null,_beFlow=nul
 var _beIdx=null;
 
 /* ===== konfiguration (kugghjulet uppe till höger, sedan v675) ===== */
-const APP_VERSION='v998';
+const APP_VERSION='v999';
 const CFG_DEF={paNu:true,wxRubrik:true,wxRubrikPl:false,theme:'auto',scenario:0,glowmul:0.2,glowsharp:0.25,sharpV:2,night:0,nclock:'on',nclockOffset:0,krcOp:0.42,battkwh:24,showspot:true,sync:true,autoreload:true,
   priceGreen:0.20,priceRed:0.80,priceMoms:0,prisPaslag:0,shareLayout:true,
   /* Nollvärdena är de inställningar som visat sig fungera på plattan, inte
