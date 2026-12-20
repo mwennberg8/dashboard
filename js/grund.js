@@ -646,10 +646,8 @@ function bilLaddPopHTML(){
   }
   /* v979: står laddningen still sägs varför, överst i laddrutan. */
   if(!laddar&&!bk)h+=bilStatusHTML();
-  if(bk)h+='<div class="dsec">Inbokad start</div>'+dRow('Startar',bilKlText(bk))
-    /* v891: lägsta pris stoppas vid nästa dyra period, annat laddar till fullt. */
-    +dRow('Slutar',bilBokTyp()==='pris'?'när nästa dyra period börjar':'när bilen är full')
-    +'<div class="cfg-btns bl-rad"><button class="te-alt" onclick="bilAvboka()">Avboka</button></div>';
+  /* v1000: "Inbokad start" och lilla Avboka är borta – bokningen syns på
+     knappen den gjordes med (Lägsta pris eller Boka under grafen). */
   return popStil('blue')+h+laddValHTML(laddar)+bilStromHTML()+'</div>';   /* v963: nya stilen */
 }
 /* Ladda nu ur rutan: valet i rutan är bekräftelsen, som för husbatteriet. */
@@ -681,11 +679,11 @@ async function bilBoka(ms,typ){
   /* v996: rutan står kvar med ett kvitto (förut stängdes den, v719). */
   _bilLokal.bokad=ms;_bilLokal.typ=t;
   var txt=t?'Startar vid lägsta priset och stoppas när nästa dyra period börjar.':'Startar '+bilKlText(ms)+' och laddar tills bilen är full.';
-  kvittoVisa('Laddning bokad '+bilKlText(ms),txt+' Avboka nedan om du ångrar dig.','vantar');
+  kvittoVisa('Laddning bokad '+bilKlText(ms),txt+' Tryck på knappen igen för att avboka.','vantar');
   /* v891: typen FÖRST – energistyr läser båda i samma varv, och en start som
      hittar tiden men inte typen skulle ladda tills bilen är full. */
   try{var L=await logicList();await logicWrite(L,BIL_TYP_VAR,t,'string');await logicWrite(L,BIL_BOKA_VAR,ms,'number');
-    kvittoVisa('Laddning bokad '+bilKlText(ms),txt+' Avboka nedan om du ångrar dig.','ok','Sparat i Homey');}
+    kvittoVisa('Laddning bokad '+bilKlText(ms),txt+' Tryck på knappen igen för att avboka.','ok','Sparat i Homey');}
   catch(e){delete _bilLokal.bokad;delete _bilLokal.typ;bilStyrOm();
     kvittoVisa('Kunde inte boka',(e&&e.message)||'okänt fel','fel');return;}
   try{regelHamta(true);}catch(e){}
@@ -1090,13 +1088,8 @@ function battKlAv(ms){
   return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2);
 }
 function battLaddHTML(){
-  var vald=battStartAktiv();
+  /* v1000: bokningen syns på Lägsta pris- eller Boka-knappen, inte i en egen rad. */
   var h=kvittoHTML()+'<div class="ladd-pop">';
-  if(vald){
-    h+='<div class="dsec">Inbokad start</div>'
-      +dRow('Startar',battKlAv(vald)+((new Date(vald)).getDate()!==battNu().getDate()?' imorgon':''))
-      +'<div class="cfg-btns bl-rad"><button class="te-alt" onclick="battAvbokaStart()">Avboka</button></div>';
-  }
   return popStil('ok')+battTillbakaHTML()+h+laddValHTML(false)+'</div>';   /* v963: nya stilen; v999: tillbaka */
 }
 /* Rutnätet (Ladda nu, Lägsta pris, Om 1 h, Om 3 h) och egen tid. laddarNu =
@@ -1122,11 +1115,12 @@ function laddValHTML(laddarNu){
      v655 — den blå ramen och den blå rubriken räcker för att skilja knappen
      från de fasta klockslagen, och ikonen konkurrerade med texten på en knapp
      som är halva rutans bredd. */
-  var b=battBilligKl();
-  if(b){
-    h+='<button class="bl-b bl-pris" onclick="blValt(this,\'pris\','+battTidTill(b.off,b.h)+')">'
-      +'<b>L\u00e4gsta pris</b>'
-      +'<small>'+battKl(b.h*60)+(b.off?' imorgon':'')+' \u00b7 '+oren(b.pris)+'</small></button>';
+  var b=battBilligKl(),pm=b?battTidTill(b.off,b.h):0,PL=blPrisLage(pm);
+  if(b||PL.bokad){
+    /* v1000: bokat med Lägsta pris = knappen visar bokningen, två tryck avbokar. */
+    h+='<button class="bl-b bl-pris'+PL.cls+'" id="bl-pris" onclick="blPrisTryck(this,'+pm+')">'
+      +'<b id="bl-pris-t">'+esc(PL.b||'L\u00e4gsta pris')+'</b>'
+      +'<small id="bl-pris-s">'+esc(PL.s||(battKl(b.h*60)+(b.off?' imorgon':'')+' \u00b7 '+oren(b.pris)))+'</small></button>';
   }else{
     h+='<button class="bl-b bl-pris" disabled>'
       +'<b>L\u00e4gsta pris</b>'
@@ -1238,6 +1232,36 @@ function blBokaTryck(el){
     return;}
   _blAvArm=0;
   blValt(el,'egen');}
+/* ===== v1000: LÄGSTA PRIS-KNAPPEN VISAR SIN BOKNING (Markus) =====
+   Samma sätt som Boka-knappen: "Bokad 02:00", första trycket frågar
+   "Avboka 02:00?", andra avbokar. Bilen minns att bokningen gjordes med
+   Lägsta pris (billadd_typ); husbatteriet räknas som bokat med Lägsta pris
+   när bokningen ligger på den billigaste timmen. */
+function blPrisBokad(pm){
+  var bk=blBokadMs();if(!bk)return 0;
+  if(_blMal==='bil'){var t='';try{t=bilBokTyp();}catch(e){}if(t==='pris')return bk;}
+  return (pm&&Math.abs(bk-pm)<60000)?bk:0;}
+function blPrisLage(pm){
+  var bk=blPrisBokad(pm);if(!bk)return {cls:'',b:'',s:'',bokad:0};
+  var kl=battKlAv(bk)+((new Date(bk)).getDate()!==(new Date()).getDate()?' imorgon':'');
+  if(_blPrisArm&&Date.now()-_blPrisArm<4000)return {cls:' arm',b:'Avboka '+battKlAv(bk)+'?',s:'tryck igen för att avboka',bokad:bk};
+  return {cls:' pa',b:'Bokad '+kl,s:'tryck för att avboka',bokad:bk};}
+function blPrisVisa(pm){
+  var e=$('bl-pris');if(!e)return;var L=blPrisLage(pm);if(!L.bokad)return;
+  e.className='bl-b bl-pris'+L.cls;
+  var b=$('bl-pris-t');if(b)b.textContent=L.b;var s=$('bl-pris-s');if(s)s.textContent=L.s;}
+function blPrisTryck(el,pm){
+  if(blPrisBokad(pm)){
+    if(_blPrisArm&&Date.now()-_blPrisArm<4000){_blPrisArm=0;
+      if(_blMal==='bil')bilAvboka();else battAvbokaStart();
+      return;}
+    _blPrisArm=Date.now();blPrisVisa(pm);
+    setTimeout(function(){if(_blPrisArm&&Date.now()-_blPrisArm>=3900){_blPrisArm=0;blPrisVisa(pm);}},4000);
+    return;}
+  _blPrisArm=0;
+  /* Markören följer med, så Boka-knappen under grafen säger samma sak och
+     inte "Flytta till …". */
+  if(pm){_blStart=pm;_blAvArm=0;blValt(el,'pris',pm);}}
 function blTlSub(ms,P){
   var t=Math.floor(ms/3600000)*3600000,kr=(P||blPrisTim())[t],d=new Date(ms),i=new Date();
   var dag=(d.getDate()!==i.getDate());
@@ -1439,7 +1463,7 @@ function battBokaStart(ms){
   /* v996: rutan står kvar med ett kvitto och visar bokningen. */
   var dag=(new Date(ms)).getDate()!==battNu().getDate()?' imorgon':'';
   kvittoVisa('Laddning bokad '+battKlAv(ms)+dag,'Ladda max startar '+battKlAv(ms)+dag+' och laddar husbatteriet till 100 %'
-    +(sparaTill?', sedan sparas det till '+regelKl(sparaTill):'')+'. Avboka nedan om du ångrar dig.','ok');
+    +(sparaTill?', sedan sparas det till '+regelKl(sparaTill):'')+'. Tryck på knappen igen för att avboka.','ok');
 }
 function battAvbokaStart(){battStartSatt(null);battStoppAvboka();renderControls();
   kvittoVisa('Bokningen borttagen','Husbatteriet startar inte Ladda max av sig själv.','ok');}
