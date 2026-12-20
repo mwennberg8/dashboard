@@ -991,14 +991,16 @@ function poolBorOk(){
   if(_poolBorUtkast==null||_poolBorUtkast===g.v||_poolBorSkickar)return Promise.resolve();
   var v=poolBorKlamp(_poolBorUtkast,g);
   try{if(f&&f.blur)f.blur();}catch(e){}
-  _poolBorSkickar=true;_poolBorFel=null;rumPopupUppdatera();
-  var p=isDemo()?Promise.resolve(true):homeyPut(DEV.bvp,'target_temperature.pool',v);
-  return p.then(function(){
-    rSpegla(DEV.bvp,'target_temperature.pool',v);_poolBorUtkast=null;
-    try{rumToast('Poolen ställd på '+poolBorText(v)+' \u00b0C');}catch(e){}
-    try{husRita();}catch(e){}
-  },function(e){_poolBorFel=(e&&e.message)||'Homey svarade inte';})
-  .then(function(){_poolBorSkickar=false;rumPopupUppdatera();});}
+  /* v1007 (Markus): direkt, som lampknapparna. Värdet visas när man trycker OK;
+     ger Homey fel eller följer pumpen inte inom VANTA_MS går det tillbaka. */
+  _poolBorFel=null;_poolBorUtkast=null;
+  var C='target_temperature.pool',p=isDemo()?null:rForvanta(DEV.bvp,C,v);
+  if(!p)rSpegla(DEV.bvp,C,v);
+  rumPopupUppdatera();try{husRita();}catch(e){}
+  if(isDemo())return Promise.resolve();
+  return homeyPut(DEV.bvp,C,v).then(function(){vantaKoll();},function(e){
+    rForvantaAter(p);_poolBorFel=(e&&e.message)||'Homey svarade inte';
+    rumPopupUppdatera();try{husRita();}catch(e2){}});}
 /* v740: poolens dygn och vecka – ur Pool-popupen, så att Poolrum-popupen
    visar exakt samma rader. */
 function poolDygnRader(){

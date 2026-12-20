@@ -2331,6 +2331,7 @@ var BRV_SNABB=[
   {k:'av',  lbl:'Stäng av',ic:'power',             av:true}
 ];
 var _brvSkriver=false,_brvFel=null;
+var _brvKo=Promise.resolve();   /* v1007: AC-skrivningar i tur och ordning */
 /* Öppet eller hopfällt lever utanför DOM:en: rutan byggs om vid varje skrivning
    och varje hämtning, och ett läge som bara fanns i markupen hade fällts ihop
    mitt i inställningen. Samma skäl som dragpunktens _avlVald. */
@@ -3829,7 +3830,8 @@ const AMBI_DEV='15fdcee6-0d9d-479c-8692-db892747899a';
    och minst FJK_MIN_MS, sedan tonar den ut. Ett klick ger en kort vibration
    (Android; iPhone saknar navigator.vibrate). */
 /* v996: också ladd-, boka- och sparaknapparna i bilens och batteriets rutor. */
-const FJK_SEL='.dlg-body .gtv-k,.dlg-body .gtv-a,.dlg-body .mu-stor,.dlg-body .bl-b,.dlg-body .bl-boka,.dlg-body .bl-stopp,.dlg-body .bl-knuff,.dlg-body .bl-rad .te-alt';
+const FJK_SEL='.dlg-body .gtv-k,.dlg-body .gtv-a,.dlg-body .mu-stor,.dlg-body .bl-b,.dlg-body .bl-boka,.dlg-body .bl-stopp,.dlg-body .bl-knuff,.dlg-body .bl-rad .te-alt'
+  +',.dlg-body .brv-q,.dlg-body .brv-step,.dlg-body .brv-ok,.dlg-body .brv-pop .cfg-opt';   /* v1007: AC och poolens börvärde */
 /* Bara vibration (egen färg för läget finns redan): snabbknapparna och
    Ladda/Spara/Klimat i bilens och batteriets popuper. */
 const FJK_VIB_SEL=FJK_SEL+',.ctl';
