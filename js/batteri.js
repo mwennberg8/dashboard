@@ -722,14 +722,52 @@ function battAutoPa(){
   return false;
 }
 function battAutoMinns(pa){try{localStorage.setItem(BATT_AUTO_LS,JSON.stringify({v:pa?1:0,at:Date.now()}));}catch(e){}}
+/* v997: ETT MANUELLT LADDA MAX OCH AUTO UTESLUTER VARANDRA (Markus). Medan
+   ditt eget Ladda max går är Auto släckt; ett tryck på Auto stänger av det och
+   låter planen bestämma igen. battplan_auto skrivs inte om när Ladda max
+   startas – planen pausar själv (batteriplan 1.3.0, man:'ladda') och tar över
+   när Ladda max är av, så Auto kommer tillbaka av sig själv. */
+function battManLaddaPa(){
+  /* Ett tryck som väntar på batteriet avgör: på = ditt Ladda max, av = inte längre. */
+  try{var v=battVantar();if(v)return !!v.pa;}catch(e){}
+  var l=false;try{l=battMaxMark()===1||battLaddLage()===true;}catch(e){}
+  if(!l)return false;
+  var P=null;try{P=battPlanData();}catch(e){}
+  if(P&&P.man==='ladda')return true;
+  try{return battKalla('ladda')==='manuellt';}catch(e){return false;}}
+/* Ladda max som planen själv startat (Auto på, inte ditt). */
+function battPlanLaddar(){
+  if(!battAutoPa()||battManLaddaPa())return false;
+  try{return battMaxMark()===1||battLaddLage()===true;}catch(e){return false;}}
+/* Stänger av ditt Ladda max. tillAuto: Auto slås också på (Auto-knappen).
+   Med Auto på tar planen över inom en minut, annars normal drift. */
+async function battLaddMaxAv(tillAuto){
+  if(typeof SOURCE!=='undefined'&&SOURCE==='demo-data'){kvittoVisa('Demoläge','Inget ändras i demoläget.','fel');return;}
+  var auto=battAutoPa()||!!tillAuto;
+  battStartSatt(null);battStoppSkriv(0);battVantaSatt(false);
+  try{battKallaSkriv(auto?'auto':'manuell','normal');}catch(e){}
+  kvittoVisa(auto?'Ladda max av – Auto styr igen':'Ladda max av',
+    auto?'Batteriplanen bestämmer igen inom en minut.':'Husbatteriet går till normal drift.','vantar');
+  try{renderControls();}catch(e){}
+  if(tillAuto&&!battAutoPa()){
+    try{var list=await logicList();await logicWrite(list,'battplan_auto',1,'number');_regel=_regel||{};_regel.auto=true;battAutoMinns(true);}
+    catch(e){toast('Kunde inte slå på Auto: '+((e&&e.message)||'okänt'));}}
+  try{await homeyTriggerFlow('standard',BATT_FLOW_AV);toast(auto?'Normal drift skickat – planen tar över':'Normal drift skickat');}
+  catch(e){var m=(e&&e.message)?e.message:'okänt';
+    toast(isAbort(e)?'Stänger av… (Homey svarade inte i tid)':'Stänger av… (Homey svarade: '+m+')');}
+  try{renderControls();}catch(e){}
+  setTimeout(function(){try{load();}catch(e){}},1500);
+  try{regelHamta(true);}catch(e){}}
 function battAutoKnapp(){
-  var pa=battAutoPa(),P=null;try{P=battPlanData();}catch(e){}
-  var lbl=!pa?'Auto av':(P&&P.man==='bokat'?'Auto · väntar':(P&&P.man==='ladda'?'Auto · väntar':'Auto · plan'));
+  var auto=battAutoPa(),man=battManLaddaPa(),pa=auto&&!man,P=null;try{P=battPlanData();}catch(e){}
+  var lbl=man?(auto?'Auto · pausad':'Auto av'):(!auto?'Auto av':(P&&P.man==='bokat'?'Auto · väntar':'Auto · plan'));
   return '<button type="button" class="ctl'+(pa?' on':'')+'" data-auto="1" onclick="battAutoTryck()">'
     +'<span class="ctl-ic">'+icon('sparkle')+'</span><span class="ctl-l">'+esc(lbl)+'</span></button>';
 }
 async function battAutoTryck(){
   if(typeof SOURCE!=='undefined'&&SOURCE==='demo-data'){toast('Demoläge – inget ändras');return;}
+  /* v997: går ditt Ladda max stänger Auto av det och planen bestämmer igen. */
+  if(battManLaddaPa()){await battLaddMaxAv(true);return;}
   var ny=battAutoPa()?0:1;
   try{var list=await logicList();await logicWrite(list,'battplan_auto',ny,'number');}
   catch(e){toast('Kunde inte ändra Auto: '+((e&&e.message)||'okänt'));return;}
@@ -787,7 +825,7 @@ function byggBatt(){
   /* v963: laddnivån stort överst med en stapel, vad batteriet gör bredvid och
      räcker/temperatur i raden under. Rutorna under Nu är därför borta. */
   var vad=(bw==null)?'–':((Math.abs(bw)<50||bsx==='idle')?'Vilar':((bsx==='charging'?'Laddar ':bsx==='discharging'?'Matar ut ':'')+W(Math.abs(bw))));
-  return popStil('ok')+popHero({tal:bp==null?null:Math.round(bp),enhet:'%',lab:vad,sub:'Läge: '+esc(battLageKort()),mat:bp,
+  return popStil('ok')+kvittoHTML()+popHero({tal:bp==null?null:Math.round(bp),enhet:'%',lab:vad,sub:'Läge: '+esc(battLageKort()),mat:bp,
       falt:[[bsx==='charging'?'Fulladdat':'Räcker',bt||null,'ok'],['Temperatur',bTemp==null?null:num(bTemp,1)+' °C','warm']]})
     +grafRubrik('g2-batt','Batteri',infoBlock('battgraf',
       'Skalan är watt. Effekten är positiv och grön när batteriet laddas, negativ '
@@ -1093,7 +1131,8 @@ function openDetailKarna(which){
     _popupRebuild=sparaPopHTML;
     if(!_prisJ){_prisAt=0;try{prisVarHamta();}catch(e){}}
     body=sparaPopHTML();
-  }else if(which==='battladd'){title='Ladda husbatteriet';_blMal='batt';
+  }else if(which==='battladd'){title='Ladda husbatteriet';_blMal='batt';_blAvArm=0;
+    try{var _bk=blBokadMs();if(_bk)_blStart=_bk;}catch(e){}   /* v997: markören på bokningen */
     /* Rutan ritas om när priserna landar, så prisvalen dyker upp av sig själva. */
     _popupRebuild=battLaddHTML;
     if(!_prisJ){_prisAt=0;try{prisVarHamta();}catch(e){}}
@@ -1169,7 +1208,8 @@ function openDetailKarna(which){
     _popupRebuild=bilarPopHTML;
     _bilStromUtk=null;try{regelHamta(false);}catch(e){}
     body=bilarPopHTML();
-  }else if(which==='billadd'){title='Ladda bilen';_blMal='bil';
+  }else if(which==='billadd'){title='Ladda bilen';_blMal='bil';_blAvArm=0;
+    try{var _bk2=blBokadMs();if(_bk2)_blStart=_bk2;}catch(e){}   /* v997: markören på bokningen */
     /* v719: bilens laddruta. Ritas om när priserna landar, som husbatteriets. */
     _popupRebuild=bilLaddPopHTML;_bilStromUtk=null;
     if(!_prisJ){_prisAt=0;try{prisVarHamta();}catch(e){}}

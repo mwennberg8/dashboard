@@ -1109,9 +1109,15 @@ function laddValHTML(laddarNu){
      så knappen blev högre än de andra. Nu är texterna korta nog att rymmas på
      en rad, och en gemensam minsta höjd håller rutnätet jämnt. */
   h+='<div class="dsec">Starta laddning</div><div class="bl-val">';
+  /* v997: husbatteriets Ladda nu är av/på. Går ditt Ladda max syns det på
+     knappen, och ett tryck stänger av det (Auto tar över om Auto är på). */
+  var batt=(_blMal!=='bil'),man=false,plan=false;
+  if(batt){try{man=battManLaddaPa();plan=!man&&battPlanLaddar();}catch(e){}}
   if(laddarNu)h+='<button class="bl-b pri" disabled><b>Ladda nu</b><small>laddar redan</small></button>';
+  else if(man)h+='<button class="bl-b pri pa" onclick="blValt(this,\'av\')">'
+    +'<b>Laddar nu</b><small>tryck för att stänga av</small></button>';
   else h+='<button class="bl-b pri" onclick="blValt(this,\'nu\')">'
-    +'<b>Ladda nu</b><small>direkt</small></button>';
+    +'<b>Ladda nu</b><small>'+(plan?'Auto laddar redan':'direkt')+'</small></button>';
   /* PRISVALET är det enda som ändrar sig av sig själv. Pilen är borttagen i
      v655 — den blå ramen och den blå rubriken räcker för att skilja knappen
      från de fasta klockslagen, och ikonen konkurrerade med texten på en knapp
@@ -1197,9 +1203,41 @@ function blTidslinjeHTML(){
     +(lagst?'<span class="bl-tl-lagst" style="left:'+pct(lagst.t+H/2)+'">\u25bc lägst</span>':'')
     +'<span class="bl-tl-h" id="bl-tl-h" style="left:'+pct(ms)+'"></span></div>'
     +'<div class="bl-tl-ax">'+ax+'</div></div>'
-    +'<button type="button" class="bl-boka bl-boka-stor" id="bl-boka" onclick="blValt(this,\'egen\')"><b id="bl-boka-t">Boka '+battKlAv(ms)+'</b>'
-    +'<small>'+(_blMal==='bil'?'laddar tills bilen är full':'startar Ladda max på husbatteriet')+'</small></button>';
+    +blBokaKnappHTML(ms);
 }
+/* ===== v997: BOKA-KNAPPEN VISAR BOKNINGEN (Markus) =====
+   Står markören på den bokade tiden säger knappen "Bokad 23:30", och två tryck
+   avbokar (det första frågar). Flyttas markören erbjuder den att flytta
+   bokningen. Bokningen = bilens billadd_bokad eller batteriets inbokade start. */
+function blBokadMs(){
+  var v=null;try{v=(_blMal==='bil')?bilBokad():battStartAktiv();}catch(e){}
+  return (v&&v>Date.now())?v:0;}
+function blBokaLage(ms){
+  var bk=blBokadMs(),kl=battKlAv(ms),dag=function(t){return (new Date(t)).getDate()!==(new Date()).getDate()?' imorgon':'';};
+  if(bk&&Math.abs(ms-bk)<60000){
+    if(_blAvArm&&Date.now()-_blAvArm<4000)return {cls:' arm',b:'Avboka '+kl+'?',s:'tryck igen för att avboka'};
+    return {cls:' pa',b:'Bokad '+kl+dag(bk),s:'tryck för att avboka'};}
+  if(bk)return {cls:'',b:'Flytta till '+kl,s:'bokad '+battKlAv(bk)+dag(bk)+' – den ersätts'};
+  return {cls:'',b:'Boka '+kl,s:(_blMal==='bil'?'laddar tills bilen är full':'startar Ladda max på husbatteriet')};}
+function blBokaKnappHTML(ms){
+  var L=blBokaLage(ms);
+  return '<button type="button" class="bl-boka bl-boka-stor'+L.cls+'" id="bl-boka" onclick="blBokaTryck(this)"><b id="bl-boka-t">'+esc(L.b)+'</b>'
+    +'<small id="bl-boka-s">'+esc(L.s)+'</small></button>';}
+function blBokaVisa(){
+  var e=$('bl-boka');if(!e)return;var L=blBokaLage(blStartMs());
+  e.className='bl-boka bl-boka-stor'+L.cls;
+  var b=$('bl-boka-t');if(b)b.textContent=L.b;var s=$('bl-boka-s');if(s)s.textContent=L.s;}
+function blBokaTryck(el){
+  var bk=blBokadMs(),ms=blStartMs();
+  if(bk&&Math.abs(ms-bk)<60000){
+    if(_blAvArm&&Date.now()-_blAvArm<4000){_blAvArm=0;
+      if(_blMal==='bil')bilAvboka();else battAvbokaStart();
+      return;}
+    _blAvArm=Date.now();blBokaVisa();
+    setTimeout(function(){if(_blAvArm&&Date.now()-_blAvArm>=3900){_blAvArm=0;blBokaVisa();}},4000);
+    return;}
+  _blAvArm=0;
+  blValt(el,'egen');}
 function blTlSub(ms,P){
   var t=Math.floor(ms/3600000)*3600000,kr=(P||blPrisTim())[t],d=new Date(ms),i=new Date();
   var dag=(d.getDate()!==i.getDate());
@@ -1211,7 +1249,7 @@ function blTlVisa(){
   var h=$('bl-tl-h');if(h)h.style.left=((ms-F.t0)/(24*3600000)*100).toFixed(3)+'%';
   var k=$('bl-tl-kl');if(k)k.textContent=battKlAv(ms);
   var s=$('bl-tl-sub');if(s)s.textContent=blTlSub(ms);
-  var b=$('bl-boka-t');if(b)b.textContent='Boka '+battKlAv(ms);
+  _blAvArm=0;blBokaVisa();   /* v997: Boka / Bokad / Flytta */
 }
 function blTlTill(e){
   var p=$('bl-tl-plot');if(!p)return;var r=p.getBoundingClientRect();if(!r.width)return;
@@ -1235,7 +1273,9 @@ function popOppen(){var b=$('dlg-back');return !!(b&&b.classList&&b.classList.co
 function kvittoVisa(rub,txt,ton,svar){
   if(!popOppen()){rumToast(rub+(txt?' – '+txt:''));return;}
   _popKvitto={rub:rub,txt:txt||'',ton:ton||'ok',svar:svar||'',t:Date.now(),which:_dlgWhich};
-  kvittoRitaOm();}
+  kvittoRitaOm();
+  /* v997: en popup utan kvittoplats får den lilla rutan i stället. */
+  try{var b=$('dlg-body');if(b&&!b.querySelector('.pop-kvitto')){_popKvitto=null;rumToast(rub+(txt?' – '+txt:''));}}catch(e){}}
 /* Svar som kommer via toast() medan kortet är färskt hamnar i kortet. */
 function kvittoSvar(t){
   var k=_popKvitto;
@@ -1246,6 +1286,7 @@ function kvittoRitaOm(){
   try{var b=$('dlg-body');if(!b)return;
     if(typeof _popupRebuild==='function')b.innerHTML=_popupRebuild();
     else if(_dlgWhich==='billadd'||_dlgWhich==='cars')bilStyrOm();
+    else if(typeof _grafOmRita==='function')_grafOmRita();   /* v997: batteripopupen */
     var k=b.querySelector('.pop-kvitto');if(k&&k.scrollIntoView)k.scrollIntoView({block:'nearest',behavior:'smooth'});}catch(e){}}
 function kvittoHTML(){
   var k=_popKvitto;if(!k||k.which!==_dlgWhich||!popOppen())return '';
@@ -1264,7 +1305,8 @@ function blValt(el,vad,ms){
     else bilBoka(vad==='egen'?blEgenMs():ms,vad==='pris'?'pris':'');
     return;
   }
-  if(vad==='nu')battStartaNu();
+  if(vad==='av')battLaddMaxAv(false);
+  else if(vad==='nu')battStartaNu();
   else if(vad==='egen')battEgenTid();
   else battBokaStart(ms);
 }
@@ -1296,9 +1338,9 @@ async function battStartaNu(){
      i provmiljön, så den här vägen gör samma sak som den som bevisligen
      fungerar, i stället för att jag gissar vidare på orsaken. */
   /* v996: rutan står kvar med ett kvitto; svaret från Homey hamnar i det. */
+  battVantaSatt(true);   /* v997: före kvittot, så att Ladda nu och Auto visar läget direkt */
   kvittoVisa('Husbatteriet börjar ladda','Ladda max laddar från nätet till 100 %'
-    +(sparaTill?' och sparar sedan till '+regelKl(sparaTill):'')+'. Knappen visar Startar… tills batteriet bekräftar.','vantar');
-  battVantaSatt(true);
+    +(sparaTill?' och sparar sedan till '+regelKl(sparaTill):'')+'. Auto pausar medan det pågår. Tryck Laddar nu eller Auto för att stänga av.','vantar');
   renderControls();
   var ix=battKnappIx();
   if(ix>=0)flashCtl(ix,'Startar\u2026');

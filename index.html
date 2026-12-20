@@ -794,6 +794,14 @@ body{--rum-luft:calc(var(--pg-gap) * 3);--rum-h:19px}
 .dlg-body .bl-b.tryckt,.dlg-body .bl-boka.tryckt,.dlg-body .bl-stopp.tryckt,.dlg-body .bl-knuff.tryckt,.dlg-body .bl-rad .te-alt.tryckt{transition:none;
   background:var(--acc,var(--ok))!important;border-color:var(--acc,var(--ok))!important;color:var(--bg,#fff)!important}
 .dlg-body .bl-b.tryckt b,.dlg-body .bl-b.tryckt small,.dlg-body .bl-boka.tryckt b,.dlg-body .bl-boka.tryckt small,.dlg-body .bl-stopp.tryckt b,.dlg-body .bl-stopp.tryckt small{color:inherit!important}
+/* v997: husbatteriets Ladda nu när ditt Ladda max går – fylld, som en tänd knapp. */
+.dlg-body .bl-b.pri.pa{background:var(--ok);border-color:var(--ok)}
+.dlg-body .bl-b.pri.pa b,.dlg-body .bl-b.pri.pa small{color:var(--bg,#fff)!important}
+/* v997: Boka-knappen när tiden är bokad (fylld) och när den frågar om avbokning. */
+.dlg-body .bl-boka.pa{background:var(--ok);border-color:var(--ok)}
+.dlg-body .bl-boka.pa b,.dlg-body .bl-boka.pa small{color:var(--bg,#fff)!important}
+.dlg-body .bl-boka.arm{background:var(--hot);border-color:var(--hot)}
+.dlg-body .bl-boka.arm b,.dlg-body .bl-boka.arm small{color:var(--bg,#fff)!important}
 /* v996: KVITTOT överst i popupen efter ladda/boka/spara/avboka. */
 .pop-kvitto{--k:var(--ok);display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;
   margin:4px 0 14px;padding:14px 14px 14px 12px;border-radius:16px;border:1.5px solid var(--k);
