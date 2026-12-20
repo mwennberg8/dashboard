@@ -435,7 +435,7 @@ var HUS_SKARV_MS=10*60000;
 const TRACK=[['price',()=>capLive(DEV.tibber,'measure_price_total')],['solar',()=>capLive(DEV.solar,'measure_power')],['house',()=>capLive(DEV.consume,husCap())],
   ['batt',()=>capLive(DEV.battery,'measure_battery')],['t_kok',()=>capLive(DEV.vader,'measure_temperature')],
   ['t_vard',()=>capLive('1a3527b2-8e53-4551-9d36-f92793f2256a','measure_temperature')],['t_ute',()=>capLive(DEV.outdoor,'measure_temperature')],['co2',()=>capLive(DEV.vader,'measure_co2')],
-  ['grid',()=>capLive(DEV.pulse,'measure_power')],['pool',()=>capLive(DEV.pooltemp,'measure_temperature')],['hum',()=>capLive(DEV.outdoor,'measure_humidity')],['press',()=>capLive(DEV.vader,'measure_pressure')],['battpow',()=>battEffektNu()],
+  ['grid',()=>capLive(DEV.pulse,'measure_power')],['pool',()=>capLive(DEV.pooltemp,'measure_temperature')],['laddw',()=>capLive(DEV.laddbox,'measure_power')],['hum',()=>capLive(DEV.outdoor,'measure_humidity')],['press',()=>capLive(DEV.vader,'measure_pressure')],['battpow',()=>battEffektNu()],
   /* v929: strömmen per fas (Pulse) för fasgrafen i elnätspopupen. */
   ['fas1',()=>capLive(DEV.pulse,'measure_current.L1')],['fas2',()=>capLive(DEV.pulse,'measure_current.L2')],['fas3',()=>capLive(DEV.pulse,'measure_current.L3')],
   ['wind',()=>vindMs(true)],['gust',()=>byMs(true)],['winddir',()=>capLive(DEV.windNet,'measure_wind_angle')],['rain',()=>capLive(DEV.rain,'measure_rain.24h')],['t_uterum',()=>capLive(DEV.uterum,'measure_temperature')],
@@ -463,6 +463,8 @@ var TRACK_DEV={price:[()=>DEV.tibber,'measure_price_total'],solar:[()=>DEV.solar
   t_kok:[()=>DEV.vader,'measure_temperature'],
   t_vard:[()=>'1a3527b2-8e53-4551-9d36-f92793f2256a','measure_temperature'],
   t_ute:[()=>DEV.outdoor,'measure_temperature'],co2:[()=>DEV.vader,'measure_co2'],
+  /* v1003: laddboxens effekt, för nattens bilhändelse i morgonnotisen. */
+  laddw:[()=>DEV.laddbox,'measure_power'],
   grid:[()=>DEV.pulse,'measure_power'],pool:[()=>DEV.pooltemp,'measure_temperature'],
   hum:[()=>DEV.outdoor,'measure_humidity'],press:[()=>DEV.vader,'measure_pressure'],
   /* Appen loggar rådata i km/h — omräkningen sker när vi läser, inte när den
@@ -2124,7 +2126,7 @@ var SHM_SHADED=0.78;        /* under denna kvot raknas cellen som skuggad */
 var SHM_READY_AZ=6;         /* sa manga azimutkolumner maste ha mogen data */
 /* Anlaggningens halsa: dagens basta klarhimmelskvot */
 var HLT_KEY='health_v2', HLT_KEEP=90;
-const TM_HIST=[['solar','measure_power',DEV.solar],['house',HUS_CAP,DEV.consume],['batt','measure_battery',DEV.battery],['battpow','measure_power',DEV.battery],['price','measure_price_total',DEV.tibber],['t_ute','measure_temperature',DEV.outdoor],['t_kok','measure_temperature',DEV.vader],['co2','measure_co2',DEV.vader],['grid','measure_power',DEV.pulse],['pool','measure_temperature',DEV.pooltemp],['hum','measure_humidity',DEV.outdoor],['press','measure_pressure',DEV.vader],['wind','measure_wind_strength',DEV.windMs],['gust','measure_gust_strength',DEV.windMs],['winddir','measure_wind_angle',DEV.windNet],['rain','measure_rain.24h',DEV.rain]];
+const TM_HIST=[['solar','measure_power',DEV.solar],['house',HUS_CAP,DEV.consume],['batt','measure_battery',DEV.battery],['battpow','measure_power',DEV.battery],['price','measure_price_total',DEV.tibber],['t_ute','measure_temperature',DEV.outdoor],['t_kok','measure_temperature',DEV.vader],['co2','measure_co2',DEV.vader],['grid','measure_power',DEV.pulse],['pool','measure_temperature',DEV.pooltemp],['hum','measure_humidity',DEV.outdoor],['press','measure_pressure',DEV.vader],['laddw','measure_power',DEV.laddbox],['wind','measure_wind_strength',DEV.windMs],['gust','measure_gust_strength',DEV.windMs],['winddir','measure_wind_angle',DEV.windNet],['rain','measure_rain.24h',DEV.rain]];
 let FORECAST=null,_fcLast=0;
 /* Utfallet av senaste hämtningen. Prognosen degraderar tyst — parsern ger null
    i stället för att kasta om SMHI lägger om strukturen, och raderna blir bara
@@ -2845,7 +2847,7 @@ var _beType='dev',_beIcon=null,_beLabel=null,_beDev=null,_beAct=null,_beFlow=nul
 var _beIdx=null;
 
 /* ===== konfiguration (kugghjulet uppe till höger, sedan v675) ===== */
-const APP_VERSION='v1002';
+const APP_VERSION='v1003';
 const CFG_DEF={paNu:true,wxRubrik:true,wxRubrikPl:false,theme:'auto',scenario:0,glowmul:0.2,glowsharp:0.25,sharpV:2,night:0,nclock:'on',nclockOffset:0,krcOp:0.42,battkwh:24,showspot:true,sync:true,autoreload:true,
   priceGreen:0.20,priceRed:0.80,priceMoms:0,prisPaslag:0,shareLayout:true,
   /* Nollvärdena är de inställningar som visat sig fungera på plattan, inte

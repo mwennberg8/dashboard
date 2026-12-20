@@ -1395,6 +1395,8 @@ function dagTal(t){
    en rad med fyra värden som öppnar samma popupper som rutorna gjorde.
    Notiser från äldre appversioner har inga delar och visas som förut. */
 function notDagHTML(n){
+  /* v1003: dagens morgonnotis får grafik (nmHTML längst ner). */
+  if(nmDagens(n)){try{return nmHTML(n);}catch(e){}}
   var tg=n.tidning;
   if(!tg||!tg.rubrik)return notDagGammal(n);
   var kv=n.nar==='kvall',rub=String(n.rubrik||''),del=rub.split(' · ');
@@ -1914,3 +1916,281 @@ function energiSerier(kalla,cid){
              col:(P.cyan||'#57b6c2'),label:'Batteri %'}
   };
 }
+
+/* ===== v1003: MORGONSIDAN MED GRAFIK =====
+   Markus 2026-12-20: notiserna kändes tråkiga. Samma korta text, men skärmen
+   ska fyllas av bilder över natten och dagen. Förslag D (tidslinjen ihop med
+   rutorna) valdes, se projektfilerna notis-grafik/.
+
+   Appen skriver fortfarande rubrik, ingress och tre saker. Allt grafiskt ritas
+   här av data som dashboarden redan har:
+     natten   – HIST t_ute, batt och laddw (laddboxen) 20:00 igår till 08:00
+     rummen   – notNatt() per rum i ZK, mot rummets gränser
+     elen igår– monSrcDag() sju dygn bakåt (Tibbers facit)
+     nu       – samma värden som startsidan
+     idag     – prisVisas(0), progDagE(0), solar() och FORECAST (SMHI)
+   De tre sakerna läggs på den händelse de handlar om (billigast, dyrast,
+   solen, vädret) och blir dess förklaring. En sak som inte passar någonstans
+   står överst under Idag. Bara DAGENS morgonnotis ritas så – äldre notiser
+   har ingen data kvar i HIST och visas som förut. Saknas en datakälla hoppas
+   just den biten över. */
+function nmDagens(n){
+  try{return !!(n&&n.nar==='morgon'&&n.tidning&&n.tidning.rubrik&&n.at&&dayKey(new Date(n.at))===dayKey());}
+  catch(e){return false;}}
+function nmSer(k,t0,t1){
+  return ((typeof HIST==='object'&&HIST&&HIST[k])||[]).filter(function(p){
+    return p&&p.t>=t0&&p.t<=t1&&p.v!=null&&isFinite(p.v);}).sort(function(a,b){return a.t-b.t;});}
+function nmKr(v){return num(v,2)+' kr';}
+function nmGr(v){return num(v,1)+'°';}
+function nmHH(h){h=((Math.floor(h)%24)+24)%24;return (h<10?'0':'')+h;}
+function nmVad(f){try{return vpSym(f);}catch(e){return ['cloud',''];}}
+
+/* Nattens händelser ur serierna. Batteriet: största höjningen i fönstret.
+   Bilen: sammanhängande laddning över 1 kW. Kallast ute: lägsta punkten. */
+function nmNattData(){
+  var t1=dayStart()+8*3600000,t0=t1-12*3600000,nu=Date.now();
+  var D={t0:t0,t1:t1,slut:Math.min(nu,t1),ute:nmSer('t_ute',t0,t1),bat:nmSer('batt',t0,t1),ladd:nmSer('laddw',t0,t1),hand:[]};
+  var b=D.bat;
+  if(b.length>=3){
+    var mx=-1,mxI=0;b.forEach(function(p,i){if(p.v>mx+0.4){mx=p.v;mxI=i;}});
+    var mn=101,mnI=0;for(var i=0;i<=mxI;i++)if(b[i].v<=mn){mn=b[i].v;mnI=i;}
+    if(mx-mn>=8){
+      var st=mnI;while(st<mxI&&b[st+1].v<=mn+0.5)st++;
+      D.hand.push({t:b[st].t,typ:'bat',farg:'#a3be8c',txt:'Batteriet laddar från '+Math.round(mn)+' %'});
+      D.hand.push({t:b[mxI].t,typ:'batfull',farg:'#a3be8c',txt:mx>=97?'Batteriet fullt':('Batteriet '+Math.round(mx)+' %')});
+    }
+  }
+  var l=D.ladd;
+  if(l.length>=2){
+    var fr=null,til=null,wh=0;
+    for(var j=1;j<l.length;j++){
+      var dt=(l[j].t-l[j-1].t)/3600000;
+      if(Math.abs(l[j-1].v)>1000&&dt<0.75){wh+=Math.abs(l[j-1].v)*dt;if(fr==null)fr=l[j-1].t;til=l[j].t;}}
+    if(fr!=null&&wh>=1000){D.bil={fr:fr,til:til,kwh:wh/1000};
+      D.hand.push({t:fr,typ:'bil',farg:'#81a1c1',txt:'Bilen laddar '+num(wh/1000,0)+' kWh'});}
+  }
+  if(D.ute.length>=3){
+    var k=D.ute[0];D.ute.forEach(function(p){if(p.v<k.v)k=p;});
+    D.kall=k;D.hand.push({t:k.t,typ:'kall',farg:'#88c0d0',txt:'Kallast ute '+nmGr(k.v)});
+  }
+  D.hand.sort(function(a,b){return a.t-b.t;});
+  D.hand.forEach(function(h,i){h.nr=i+1;});
+  return D;}
+
+function nmNattHTML(){
+  var D=nmNattData();
+  if(D.ute.length<3&&D.bat.length<3&&!D.hand.length)return '';
+  var W=314,H=86,top=24,X=function(t){return Math.max(0,Math.min(W,(t-D.t0)/(D.t1-D.t0)*W));};
+  var s='<svg class="nm-natt-g" viewBox="0 0 '+W+' '+(H+34)+'" width="100%" aria-hidden="true">';
+  var linje=function(pts,y){return pts.map(function(p,i){return (i?'L':'M')+X(p.t).toFixed(1)+','+y(p.v).toFixed(1);}).join(' ');};
+  if(D.bat.length>=3){
+    var yb=function(v){return H-(Math.max(0,Math.min(100,v))/100)*(H-top);};
+    s+='<path d="'+linje(D.bat,yb)+' L'+X(D.bat[D.bat.length-1].t).toFixed(1)+','+H+' L'+X(D.bat[0].t).toFixed(1)+','+H+'Z" fill="#a3be8c" opacity=".22"/>';
+  }
+  if(D.ute.length>=3){
+    var vs=D.ute.map(function(p){return p.v;}),lo=Math.min.apply(null,vs)-0.6,hi=Math.max.apply(null,vs)+0.6;
+    if(hi-lo<3){var m=(hi+lo)/2;lo=m-1.5;hi=m+1.5;}
+    var yt=function(v){return H-8-(v-lo)/(hi-lo)*(H-top-14);};
+    s+='<path d="'+linje(D.ute,yt)+'" fill="none" stroke="#88c0d0" stroke-width="2.4" stroke-linejoin="round"/>';
+    if(D.kall){var kx=X(D.kall.t),ky=yt(D.kall.v);
+      s+='<circle cx="'+kx.toFixed(1)+'" cy="'+ky.toFixed(1)+'" r="4.5" fill="#88c0d0" stroke="#25304a" stroke-width="2"/>'
+        +'<text x="'+Math.max(14,Math.min(W-14,kx)).toFixed(1)+'" y="'+(ky>H-22?ky-9:ky+17).toFixed(1)+'" text-anchor="middle" font-size="11" font-weight="800" fill="#fff">'+esc(nmGr(D.kall.v))+'</text>';}
+  }
+  D.hand.forEach(function(h){var x=X(h.t);
+    s+='<line x1="'+x.toFixed(1)+'" y1="16" x2="'+x.toFixed(1)+'" y2="'+H+'" stroke="#fff" stroke-opacity=".22" stroke-dasharray="2 3"/>'
+      +'<circle cx="'+Math.max(9,Math.min(W-9,x)).toFixed(1)+'" cy="9" r="8.5" fill="'+h.farg+'"/>'
+      +'<text x="'+Math.max(9,Math.min(W-9,x)).toFixed(1)+'" y="12.5" text-anchor="middle" font-size="10.5" font-weight="850" fill="#25304a">'+h.nr+'</text>';});
+  if(D.bil){var x1=X(D.bil.fr),x2=Math.max(x1+4,X(D.bil.til));
+    s+='<rect x="'+x1.toFixed(1)+'" y="'+(H+6)+'" width="'+(x2-x1).toFixed(1)+'" height="7" rx="3.5" fill="#81a1c1"/>';
+    if(x2<W-36)s+='<text x="'+(x2+5).toFixed(1)+'" y="'+(H+13)+'" font-size="10" font-weight="800" fill="#a9b6cc">bilen</text>';}
+  ['20','23','02','05','08'].forEach(function(t,i){
+    s+='<text x="'+(i*W/4)+'" y="'+(H+29)+'" text-anchor="'+(i===0?'start':i===4?'end':'middle')+'" font-size="9.5" font-weight="700" fill="#8b93a3">'+t+'</text>';});
+  s+='</svg>';
+  var lista=D.hand.length?('<div class="nm-nh">'+D.hand.map(function(h){
+    return '<span><i style="background:'+h.farg+'">'+h.nr+'</i><span><em>'+battKlAv(h.t)+'</em>'+esc(h.txt)+'</span></span>';}).join('')+'</div>'):'';
+  return '<div class="nm-band">'+icon('moon')+'<span>Igår kväll och i natt</span></div><div class="nm-natt">'+s+lista+'</div>';}
+
+/* Elen igår: köpt el i kronor, sju dygn bakåt ur Tibbers facit. */
+function nmElIgarHTML(n){
+  var o=null;try{o=monGet();}catch(e){}
+  var dagar=[];
+  for(var i=7;i>=1;i--){var dk=dagNyckelPlus(-i),x=null;try{x=o?monSrcDag(o,dk):null;}catch(e){}
+    dagar.push({dk:dk,kr:x&&isFinite(x.k)?x.k:null,kwh:x&&isFinite(x.ki)?x.ki:null});}
+  var ig=dagar[6];
+  if(ig.kr==null){
+    /* Reserv: appens egen ruta "Elen igår". */
+    var r=(n.rutor||[]).filter(function(x){return /igår/i.test(x.namn||'')&&/kr/.test(x.varde||'');})[0];
+    if(!r)return '';
+    return '<div class="nm-ruta" onclick="openDetail(\'cost\')"><div class="nm-rt" style="--c:var(--violet)">'+icon('coins')+'<span>Elen igår</span></div>'
+      +'<div class="nm-stor">'+esc(notMinus(r.varde))+'</div>'+(r.extra?('<div class="nm-not">'+esc(r.extra)+'</div>'):'')+'</div>';
+  }
+  var vals=dagar.map(function(d){return d.kr||0;}),mx=Math.max.apply(null,vals)||1;
+  var tidigare=dagar.slice(0,6).filter(function(d){return d.kr!=null;});
+  var snitt=tidigare.length?tidigare.reduce(function(a,d){return a+d.kr;},0)/tidigare.length:null;
+  var W=170,H=48,bw=W/7,s='<svg viewBox="0 0 '+W+' '+(H+14)+'" width="100%" aria-hidden="true" class="nm-g">';
+  dagar.forEach(function(d,i){var bh=Math.max(2,(d.kr||0)/mx*H);
+    s+='<rect x="'+(i*bw+2).toFixed(1)+'" y="'+(H-bh).toFixed(1)+'" width="'+(bw-4).toFixed(1)+'" height="'+bh.toFixed(1)+'" rx="3" style="fill:'+(i===6?'var(--violet)':'var(--inset)')+'"/>';
+    var dag=['s','m','t','o','t','f','l'][new Date(d.dk+'T12:00:00').getDay()];
+    s+='<text x="'+(i*bw+bw/2).toFixed(1)+'" y="'+(H+12)+'" text-anchor="middle" font-size="9.5" font-weight="'+(i===6?850:700)+'" style="fill:'+(i===6?'var(--ink)':'var(--faint)')+'">'+dag+'</text>';});
+  if(snitt){var sy=H-snitt/mx*H;s+='<line x1="0" y1="'+sy.toFixed(1)+'" x2="'+W+'" y2="'+sy.toFixed(1)+'" style="stroke:var(--faint)" stroke-dasharray="3 3"/>';}
+  s+='</svg>';
+  var not='';
+  if(tidigare.length>=3){
+    if(ig.kr>=Math.max.apply(null,tidigare.map(function(d){return d.kr;})))not='Veckans dyraste dag.';
+    else if(ig.kr<=Math.min.apply(null,tidigare.map(function(d){return d.kr;})))not='Veckans billigaste dag.';
+    else if(snitt){var p=Math.round((ig.kr/snitt-1)*100);not=(p>=0?p+' % över':(-p)+' % under')+' snittet.';}
+  }
+  if(ig.kwh!=null)not=num(ig.kwh,0)+' kWh köpt. '+not;
+  return '<div class="nm-ruta nm-el" onclick="openDetail(\'cost\')"><div><div class="nm-rt" style="--c:var(--violet)">'+icon('coins')+'<span>Elen igår</span></div>'
+    +'<div class="nm-stor">'+num(ig.kr,0)+' <small>kr</small></div>'+(not?('<div class="nm-not">'+esc(not.trim())+'</div>'):'')+'</div><div class="nm-el-g">'+s+'</div></div>';}
+
+/* Rummen i natt: lägsta och högsta mot rummets egna gränser. */
+function nmRumHTML(){
+  var rader=[],kalla=[];
+  Object.keys(ZK).forEach(function(k){
+    var Z=ZK[k];if(!Z||!Z.ser||typeof Z.ser.t!=='string'||!Z.gr)return;
+    var R=null;try{R=notNatt(k);}catch(e){}
+    if(!R||!isFinite(R.min)||!isFinite(R.max))return;
+    var g=Z.gr,lo=(g.tLagLarm!=null?g.tLagLarm:0)-2,hi=(g.tHogVarn!=null?g.tHogVarn:30)+2;
+    var a=Math.max(0,Math.min(100,(R.min-lo)/(hi-lo)*100)),b=Math.max(0,Math.min(100,(R.max-lo)/(hi-lo)*100));
+    var c=(g.tLagLarm!=null&&R.min<=g.tLagLarm)?'hot':((g.tLagVarn!=null&&R.min<=g.tLagVarn)||(g.tHogVarn!=null&&R.max>=g.tHogVarn))?'warm':(ZK_ACC[k]||'ok');
+    if(c==='hot'||c==='warm')kalla.push(Z.lab);
+    rader.push('<div class="nm-rk" style="--c:var(--'+c+')" onclick="event.stopPropagation();openDetail(\''+k+'\')"><span>'+esc(Z.lab)+'<b>'
+      +num(R.min,1)+'–'+num(R.max,1)+'°</b></span><span class="nm-sp"><i style="left:'+a.toFixed(1)+'%;width:'+Math.max(4,b-a).toFixed(1)+'%"></i></span></div>');});
+  if(!rader.length)return '';
+  var not=kalla.length?(kalla.join(' och ')+' utanför gränsen.'):'Alla inom gränsen.';
+  return '<div class="nm-ruta"><div class="nm-rt" style="--c:var(--cyan)">'+icon('thermometer')+'<span>Rummen i natt</span></div>'
+    +'<div class="nm-not" style="margin:3px 0 6px">'+esc(not)+'</div><div class="nm-rum">'+rader.join('')+'</div></div>';}
+
+/* Nu-raden: samma värden som startsidan, när sidan öppnas. */
+function nmNuHTML(){
+  var c=function(v,f){return (v==null||!isFinite(v))?null:f(v);};
+  var ute=c(cap(DEV.outdoor,'measure_temperature'),nmGr),bat=null;try{bat=c(battVal('soc'),function(v){return Math.round(v)+' %';});}catch(e){}
+  var pris=c(elprisNow(),nmKr),pool=c(cap(DEV.pooltemp,'measure_temperature'),nmGr);
+  var f=[['Ute',ute,'weather'],['Batteri',bat,'batt'],['Pris',pris,'cost'],['Pool',pool,'pool']].filter(function(x){return x[1];});
+  if(!f.length)return '';
+  return '<div class="nm-nu"><div class="nm-klo"><small>Nu</small>'+battKlAv(Date.now())+'</div><div class="nm-nuv">'
+    +f.map(function(x){return '<span onclick="openDetail(\''+x[2]+'\')">'+x[0]+'<b>'+esc(x[1])+'</b></span>';}).join('')+'</div></div>';}
+
+/* Elpriset idag som staplar, med nu-linje och dygnets lägsta och högsta. */
+function nmPrisGraf(pts,m){
+  var W=250,H=58,nuH=(Date.now()-dayStart())/3600000,lo=m.lo,hi=m.hi,steg=pts.length>1?(pts[1][0]-pts[0][0]):1;
+  var v=pts.filter(function(p){return p[0]<24;});
+  var a=Math.min.apply(null,v.map(function(p){return p[1];})),b=Math.max.apply(null,v.map(function(p){return p[1];}));
+  if(!(b>a))b=a+0.01;
+  var ya=a-(b-a)*0.25,bw=W/24*steg,s='<svg viewBox="0 0 '+W+' '+(H+16)+'" width="100%" class="nm-g" aria-hidden="true">';
+  v.forEach(function(p){var t=(p[1]-a)/(b-a),c=t<0.33?'ok':t<0.7?'gold':'hot',bh=Math.max(3,(p[1]-ya)/(b-ya)*(H-14));
+    s+='<rect x="'+(p[0]/24*W+0.5).toFixed(2)+'" y="'+(H-bh).toFixed(1)+'" width="'+Math.max(1,bw-1.5).toFixed(2)+'" height="'+bh.toFixed(1)+'" rx="'+(steg<1?1:2.5)+'" style="fill:var(--'+c+')" opacity="'+(p[0]+steg<=nuH?.35:1)+'"/>';});
+  var nx=nuH/24*W;
+  s+='<line x1="'+nx.toFixed(1)+'" y1="0" x2="'+nx.toFixed(1)+'" y2="'+H+'" style="stroke:var(--ink)" stroke-width="1.6" stroke-dasharray="3 3"/>';
+  var etikett=function(h,val,c){if(h==null||val==null)return '';var x=(h+steg/2)/24*W,y=H-Math.max(3,(val-ya)/(b-ya)*(H-14))-5;
+    return '<text x="'+Math.max(12,Math.min(W-12,x)).toFixed(1)+'" y="'+Math.max(9,y).toFixed(1)+'" text-anchor="middle" font-size="10.5" font-weight="850" style="fill:var(--'+c+')">'+esc(num(val,2))+'</text>';};
+  s+=etikett(m.loH,m.lo,'ok')+etikett(m.hiH,m.hi,'hot');
+  ['00','06','12','18','24'].forEach(function(t,i){s+='<text x="'+(i*W/4)+'" y="'+(H+13)+'" text-anchor="'+(i===0?'start':i===4?'end':'middle')+'" font-size="9.5" font-weight="700" style="fill:var(--faint)">'+t+'</text>';});
+  return s+'</svg>';}
+
+/* Solbågen: från uppgång till nedgång, prognosen som fyllning och solen där
+   den står nu. */
+function nmSolGraf(tim,upp,ned){
+  var W=250,H=58,cx=W/2,r=W/2-8,ry=H-8,s='<svg viewBox="0 0 '+W+' '+(H+14)+'" width="100%" class="nm-g" aria-hidden="true">';
+  s+='<path d="M8,'+H+' A'+r+','+ry+' 0 0 1 '+(W-8)+','+H+'" fill="none" style="stroke:var(--line)" stroke-width="3" stroke-dasharray="2 5" stroke-linecap="round"/>';
+  var mx=Math.max.apply(null,tim)||1,pts=[];
+  for(var q=upp;q<=ned+0.001;q+=0.1){var k=Math.floor(q),f=q-k,v=(tim[k]||0)*(1-f)+(tim[k+1]||0)*f;pts.push([8+(q-upp)/(ned-upp)*(W-16),H-v/mx*(H-18)]);}
+  if(pts.length>2)s+='<path d="M8,'+H+' L'+pts.map(function(p){return p[0].toFixed(1)+','+p[1].toFixed(1);}).join(' L')+' L'+(W-8)+','+H+'Z" style="fill:var(--solar)" opacity=".22"/>';
+  var nuH=(Date.now()-dayStart())/3600000,f2=Math.max(0,Math.min(1,(nuH-upp)/(ned-upp))),a=Math.PI*(1-f2),sx=cx+r*Math.cos(a),sy=H-ry*Math.sin(a);
+  if(f2>0)s+='<path d="M8,'+H+' A'+r+','+ry+' 0 0 1 '+sx.toFixed(1)+','+sy.toFixed(1)+'" fill="none" style="stroke:var(--solar)" stroke-width="3" stroke-linecap="round"/>';
+  var uppe=nuH>=upp&&nuH<=ned;
+  s+='<circle cx="'+sx.toFixed(1)+'" cy="'+sy.toFixed(1)+'" r="13" style="fill:var(--solar)" opacity="'+(uppe?.2:.08)+'"/><circle cx="'+sx.toFixed(1)+'" cy="'+sy.toFixed(1)+'" r="8" style="fill:var(--solar)" opacity="'+(uppe?1:.45)+'"/>';
+  s+='<line x1="0" y1="'+H+'" x2="'+W+'" y2="'+H+'" style="stroke:var(--line)"/>';
+  s+='<text x="2" y="'+(H+12)+'" font-size="9.5" font-weight="700" style="fill:var(--faint)">↑ '+hm(upp)+'</text><text x="'+(W-2)+'" y="'+(H+12)+'" text-anchor="end" font-size="9.5" font-weight="700" style="fill:var(--faint)">'+hm(ned)+' ↓</text>';
+  return s+'</svg>';}
+
+/* Dagens händelser. Varje händelse har en tid (decimaltimme), en rubrik, en
+   färg och ibland en graf. Appens tre saker läggs på den de handlar om. */
+function nmIdagHandelser(){
+  var H=[],nuH=(Date.now()-dayStart())/3600000;
+  var pts=null,m=null;try{pts=prisVisas(0);m=prisMinMaxKl(0);}catch(e){}
+  if(pts&&pts.length>=2&&m&&m.lo!=null&&m.hi!=null){
+    var steg=pts.length>1?(pts[1][0]-pts[0][0]):1,graf=nmPrisGraf(pts,m);
+    var spann=function(h){return steg>=1?(nmHH(h)+'–'+nmHH(h+1)):hm(h);};
+    if(m.loH!=null)H.push({h:m.loH,slut:m.loH+steg,typ:'billig',tid:spann(m.loH),farg:'ok',rub:'Billigast el '+nmKr(m.lo),graf:null,pg:graf});
+    if(m.hiH!=null)H.push({h:m.hiH,slut:m.hiH+steg,typ:'dyr',tid:spann(m.hiH),farg:'hot',rub:'Dyrast el '+nmKr(m.hi),rad:'Undvik storförbrukare.',pg:graf});
+  }
+  var e=null;try{e=progDagE(0);}catch(x){}
+  var sc=null;try{var d=new Date();sc=solar(d,CONFIG.LAT,CONFIG.LON,-d.getTimezoneOffset());}catch(x){}
+  if(e&&e.timmar&&sc&&isFinite(sc.sunrise)&&isFinite(sc.sunset)){
+    var tim=e.timmar.map(function(w){return (w&&isFinite(w))?w/1000:0;}),tot=tim.reduce(function(a,b){return a+b;},0),pk=0;
+    tim.forEach(function(v,i){if(v>tim[pk])pk=i;});
+    var rub=tim[pk]>=0.05?('Soltopp '+num(tim[pk],1)+' kW'):'Nästan ingen sol';
+    H.push({h:tim[pk]>=0.05?pk:sc.sunrise,slut:tim[pk]>=0.05?pk+1:sc.sunset,typ:'sol',tid:tim[pk]>=0.05?(nmHH(pk)+':00'):hm(sc.sunrise),farg:'solar',
+      rub:rub,sub:'ca '+num(tot,tot<10?1:0)+' kWh idag',graf:nmSolGraf(tim,sc.sunrise,sc.sunset)});
+  }
+  if(typeof FORECAST!=='undefined'&&FORECAST&&FORECAST.length){
+    var start=Math.max(Math.ceil(nuH),6),tider=[];
+    for(var t=start;t<=23&&tider.length<4;t+=3)tider.push(t);
+    var punkter=tider.map(function(t){var f=forecastAt(dayStart()+t*3600000);return f?{h:t,f:f}:null;}).filter(Boolean);
+    if(punkter.length>=2){
+      var mxT=-99,mxW=0,regn=null,huvud=punkter[Math.min(1,punkter.length-1)];
+      punkter.forEach(function(p){if(p.f.temp!=null&&p.f.temp>mxT)mxT=p.f.temp;if(p.f.ws!=null&&p.f.ws>mxW)mxW=p.f.ws;
+        if(regn==null&&p.f.p!=null&&p.f.p>=0.2)regn=p.h;});
+      var sym=nmVad(huvud.f),rubV=(sym[1]||'Vädret')+(mxT>-99?(', upp till '+num(mxT,0)+'°'):'');
+      var sub=(regn!=null?('nederbörd kring '+nmHH(regn)):'uppehåll')+(mxW?(' · vind upp till '+num(mxW,0)+' m/s'):'');
+      var kort='<div class="nm-vad">'+punkter.map(function(p){var s=nmVad(p.f);
+        return '<span>'+nmHH(p.h)+'<i>'+vpIkon(s[0])+'</i><b>'+(p.f.temp!=null?num(p.f.temp,0)+'°':'–')+'</b>'+(p.f.ws!=null?num(p.f.ws,0)+' m/s':'')+'</span>';}).join('')+'</div>';
+      H.push({h:punkter[0].h,slut:punkter[punkter.length-1].h,typ:'vader',tid:nmHH(punkter[0].h)+'–'+nmHH(punkter[punkter.length-1].h),farg:'blue',rub:rubV,sub:sub,graf:kort,klick:'weather'});
+    }
+  }
+  /* Prisgrafen följer den prishändelse som kommer först. */
+  var pf=H.filter(function(x){return x.pg;}).sort(function(a,b){return a.h-b.h;})[0];
+  if(pf)pf.graf=pf.pg;
+  return H;}
+
+function nmTyp(t){
+  t=String(t||'').toLowerCase();
+  if(/dyr|högst/.test(t))return 'dyr';
+  if(/billig|lägst/.test(t))return 'billig';
+  if(/sol/.test(t))return 'sol';
+  if(/regn|vind|blås|storm|snö|kuling|moln|väder|halk/.test(t))return 'vader';
+  return null;}
+
+function nmIdagHTML(tre){
+  var H=nmIdagHandelser(),nuH=(Date.now()-dayStart())/3600000,ovr=[];
+  (tre||[]).forEach(function(x){
+    var typ=nmTyp(x.fet)||nmTyp(x.text),mal=typ?H.filter(function(h){return h.typ===typ&&!h.app;})[0]:null;
+    if(mal){mal.app=x;}else ovr.push(x);});
+  if(!H.length&&!ovr.length)return '';
+  H.sort(function(a,b){return a.h-b.h;});
+  var rad=function(tid,farg,linje,inne,forbi,klick){
+    return '<div class="nm-tl'+(forbi?' forbi':'')+'" style="--c:var(--'+farg+');--lc:'+linje+'"'+(klick?(' onclick="openDetail(\''+klick+'\')"'):'')+'>'
+      +'<div class="nm-tt">'+esc(tid)+'</div><div class="nm-tlin"><span></span></div><div class="nm-tk">'+inne+'</div></div>';};
+  var linje='color-mix(in srgb,var(--gold) 55%,transparent)',h='<div class="nm-band">'+icon('sun')+'<span>Idag</span></div><div class="nm-tls">';
+  var alla=[];
+  ovr.forEach(function(x){alla.push({ovr:x});});
+  H.forEach(function(x){alla.push({h:x});});
+  alla.forEach(function(a,i){
+    var sist=i===alla.length-1,L=sist?'transparent':linje;
+    if(a.ovr){var x=a.ovr;
+      h+=rad('','gold',L,(x.fet?('<b>'+esc(notMinus(x.fet))+'</b> '):'')+dagTal(esc(notMinus(x.text||''))),false);return;}
+    var e=a.h,app=e.app,forklaring=app?notMinus(((app.text||'').trim())||app.fet||''):(e.rad||'');
+    var inne='<b>'+esc(e.rub)+'</b>'+(e.sub?(' · '+esc(e.sub)):'')
+      +(forklaring?('<small>'+dagTal(esc(forklaring))+'</small>'):'')
+      +(e.graf?('<div class="nm-inne">'+e.graf+'</div>'):'');
+    h+=rad(e.tid,e.farg,L,inne,e.slut<=nuH&&e.typ!=='vader',e.klick||(e.typ==='sol'?'sun':(e.typ==='billig'||e.typ==='dyr')?'cost':null));});
+  return h+'</div>';}
+
+function nmHTML(n){
+  var tg=n.tidning,rub=String(n.rubrik||''),del=rub.split(' · '),dag=del.length>1?del[1]:'';
+  var kick=(dag?(dag+' · '):'')+'morgon'+(n.at?(' · kl '+battKlAv(n.at)):'');
+  var h='<section class="panel nt-sida morgon nm">';
+  h+='<div class="nt-kick">'+esc(kick)+'</div><h2 class="nt-rub">'+esc(notMinus(tg.rubrik))+'</h2>';
+  if(tg.ingress)h+='<p class="nt-ing">'+esc(notMinus(tg.ingress))+'</p>';
+  h+=nmNattHTML();
+  var el=nmElIgarHTML(n),rum=nmRumHTML();
+  /* Elen igår och rummen som två breda rutor: rummen är upp till sex rader
+     och skulle annars lämna ett hål under elen. */
+  if(el||rum)h+='<div class="nm-par">'+el+rum+'</div>';
+  h+=nmNuHTML();
+  var tre=(tg.tre||[]).filter(function(x){return x&&(x.fet||x.text);});
+  h+=nmIdagHTML(tre);
+  if(tg.reserv||/\s\*$/.test(String(n.text||'')))h+='<div class="dn-res" title="Skriven utan AI">*</div>';
+  return h+'</section>';}
