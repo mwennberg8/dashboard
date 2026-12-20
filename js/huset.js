@@ -978,5 +978,15 @@ function husRapport(){
     if(r&&r.upptagen)toast('En rapport läses redan upp');
     else if(r&&r.ok===false)toast('Rapporten gick inte: '+(r.fel||'okänt fel'));
     else toast('Rapporten läses upp i köket om en liten stund');
-  }).catch(function(e){_husRapportAt=0;toast('Kunde inte nå Homey-appen: '+((e&&e.message)||e));});
+  }).catch(function(e){
+    /* v1010: anropet kan ha kommit fram fast svaret inte gjorde det (en väg
+       till Homey föll, eller tidsgränsen slog till). Fråga appen innan vi
+       säger att det gick fel – den vet om en rapport är på gång. */
+    var fel=(e&&e.message)||String(e);
+    appGet('/lasupp').then(function(s){
+      var t=s&&s.tid;t=(typeof t==='number')?t:Date.parse(t||'');
+      if(s&&(s.pagar||(isFinite(t)&&Date.now()-t<90000)))toast('Rapporten läses upp i köket om en liten stund');
+      else{_husRapportAt=0;toast('Kunde inte nå Homey-appen: '+fel);}
+    }).catch(function(){_husRapportAt=0;toast('Kunde inte nå Homey-appen: '+fel);});
+  });
 }
