@@ -2740,7 +2740,7 @@ async function loadKarna(){
   }
   /* v939: C40 från Markus Homey (hämtas i bakgrunden, läggs in här). */
   if(map&&!isDemo()){try{c40GbgHamta();}catch(e){}try{c40GbgIn(map);}catch(e){}}
-  if(map){DATA=map;VISAR_CACHE=false;setStatus('live','LIVE');cacheSpara(map);lastUpdate=Date.now();_online=true;recordHist();yearBaseUpdate();learnTick();priceLogTick();dayLogTick();recsTick();try{vanTick();}catch(e0){}try{if(!_battLogAt)battLoggKoll(true);}catch(e1){}shmTick();try{progLogTick();}catch(e){}hltTick();shCostTick();snowTick();zamTick();monTick();backupTick();try{felHomeyKoll();}catch(e){}}
+  if(map){DATA=map;try{vantaTillampa();}catch(e){}VISAR_CACHE=false;setStatus('live','LIVE');cacheSpara(map);lastUpdate=Date.now();_online=true;recordHist();yearBaseUpdate();learnTick();priceLogTick();dayLogTick();recsTick();try{vanTick();}catch(e0){}try{if(!_battLogAt)battLoggKoll(true);}catch(e1){}shmTick();try{progLogTick();}catch(e){}hltTick();shCostTick();snowTick();zamTick();monTick();backupTick();try{felHomeyKoll();}catch(e){}}
   /* v761: ETT MISSAT ANROP ÄR INTE OFFLINE. Ett anrop som går i tidsgräns (8 s,
      vanligast via molnet) gjorde punkten röd i 15 s tills nästa lyckades. Nu
      står den kvar på grönt så länge senaste lyckade hämtning är yngre än
