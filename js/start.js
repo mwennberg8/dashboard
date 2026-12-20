@@ -2304,6 +2304,13 @@ const MUSIK_VOL_STEG=3;
 /* Väntan efter påslag innan källan väljs: förstärkaren tar inte emot IR
    medan den startar. */
 const MUSIK_UPPSTART_MS=3000;
+/* v1004: Nest Hub i köket (Chromecast-appens enhet "Kök"). Markus: volymen
+   10 när Chromecast slås på från Musik och 5 när den stängs av. Homeys
+   volume_set går 0–1, så 0.10 = 10 %. Värdet skrivs igen efter en stund,
+   ifall Huben byter volym när Bluetooth till förstärkaren kopplas upp/ned. */
+const MUSIK_HUB='302d5573-a6aa-4163-b0d2-b4c828510053';
+const MUSIK_HUB_PA=0.10,MUSIK_HUB_AV=0.05,MUSIK_HUB_IGEN_MS=12000;
+var _musikHubT=null;
 var _musikVanta=null,_musikFel=null,_musikUpptagen=false,_musikVolT=null,_musikVolN=0;
 
 /* SNABBVALEN.
@@ -2847,7 +2854,7 @@ var _beType='dev',_beIcon=null,_beLabel=null,_beDev=null,_beAct=null,_beFlow=nul
 var _beIdx=null;
 
 /* ===== konfiguration (kugghjulet uppe till höger, sedan v675) ===== */
-const APP_VERSION='v1003';
+const APP_VERSION='v1004';
 const CFG_DEF={paNu:true,wxRubrik:true,wxRubrikPl:false,theme:'auto',scenario:0,glowmul:0.2,glowsharp:0.25,sharpV:2,night:0,nclock:'on',nclockOffset:0,krcOp:0.42,battkwh:24,showspot:true,sync:true,autoreload:true,
   priceGreen:0.20,priceRed:0.80,priceMoms:0,prisPaslag:0,shareLayout:true,
   /* Nollvärdena är de inställningar som visat sig fungera på plattan, inte
