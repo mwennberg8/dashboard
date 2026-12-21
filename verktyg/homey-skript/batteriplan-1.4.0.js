@@ -226,9 +226,9 @@ function tempStart(v, nu) {
   }
   return sum.map((s, h) => (n[h] ? Math.round(s / n[h] * 10) / 10 : null));
 }
-async function medTid(p, ms) {
-  let tid; const stopp = new Promise((_, nej) => { tid = setTimeout(() => nej(new Error('tog för lång tid')), ms); });
-  try { return await Promise.race([p, stopp]); } finally { clearTimeout(tid); }
+/* HomeyScript har inte setTimeout, men wait(ms). */
+function medTid(p, ms) {
+  return Promise.race([p, wait(ms).then(() => { throw new Error('tog för lång tid'); })]);
 }
 /* Prognosen från global bp_vader, hämtad på nytt en gång i timmen. */
 async function hamtaVader(g, nu, js) {
