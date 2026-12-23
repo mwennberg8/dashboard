@@ -539,7 +539,7 @@ function battSparaKnapp(){
 function battLaddaKnapp(){
   var l=null,bok=null;try{l=battLaddLage();}catch(e){}try{bok=battStartAktiv();}catch(e){}
   var fram=bok!=null&&bok>Date.now();
-  var lbl=l?'Laddar max':(fram?'Ladda '+regelKl(bok):'Ladda');
+  var lbl=l?'Laddar max':(fram?'Bokad \u00b7 '+battKlAv(bok):'Ladda');   /* v1012: samma text som bilens knapp */
   return '<button type="button" class="ctl'+(l?' on':'')+(fram?' bokad':'')+'" data-ladda="1" onclick="openBattLadd()"><span class="ctl-ic">'+icon('battery-charging')+'</span><span class="ctl-l">'+esc(lbl)+'</span></button>';
 }
 function battNormalKnapp(){
