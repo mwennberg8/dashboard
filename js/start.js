@@ -438,6 +438,8 @@ const TRACK=[['price',()=>capLive(DEV.tibber,'measure_price_total')],['solar',()
   ['grid',()=>capLive(DEV.pulse,'measure_power')],['pool',()=>capLive(DEV.pooltemp,'measure_temperature')],['laddw',()=>capLive(DEV.laddbox,'measure_power')],['hum',()=>capLive(DEV.outdoor,'measure_humidity')],['press',()=>capLive(DEV.vader,'measure_pressure')],['battpow',()=>battEffektNu()],
   /* v929: strömmen per fas (Pulse) för fasgrafen i elnätspopupen. */
   ['fas1',()=>capLive(DEV.pulse,'measure_current.L1')],['fas2',()=>capLive(DEV.pulse,'measure_current.L2')],['fas3',()=>capLive(DEV.pulse,'measure_current.L3')],
+  /* v1015: bilarnas laddnivå i laddboxgrafen. Offline = gammalt värde, spelas inte in. */
+  ['soc_ex40',()=>bilOffline(DEV.car2)?null:capLive(DEV.car2,'measure_battery')],['soc_c40',()=>bilOffline(DEV.car)?null:capLive(DEV.car,'measure_battery')],
   ['wind',()=>vindMs(true)],['gust',()=>byMs(true)],['winddir',()=>capLive(DEV.windNet,'measure_wind_angle')],['rain',()=>capLive(DEV.rain,'measure_rain.24h')],['t_uterum',()=>capLive(DEV.uterum,'measure_temperature')],
   ['h_uterum',()=>capLive(DEV.uterum,'measure_humidity')],['co2_uterum',()=>capLive(DEV.uterum,'measure_co2')],['h_snickarboa',()=>capLive(DEV.snickarboa,'measure_humidity')],['h_poolrum',()=>capLive(DEV.poolrum,'measure_humidity')],['h_kok',()=>capLive(DEV.vader,'measure_humidity')],
   ['t_poolrum',()=>capLive(DEV.poolrum,'measure_temperature')],['t_kallare',()=>capLive(DEV.kallare,'measure_temperature')],
@@ -2214,6 +2216,9 @@ var BATT_SIM={eta:0.79,ladd:5,ur:5,golv:2,steg:0.25,timmar:24};
 var _battProgVantar=false,_battProgForsok=0;
 /* v928: utetemperaturen i batteripopupens graf – sparas per enhet. */
 var BATT_UTE_KEY='battute_v1';
+/* v1015: bilarnas laddnivå i laddboxgrafen (js/grund.js). Hämtas om efter BIL_SOC_MS. */
+var BIL_SOC=[{k:'soc_ex40',bil:'car2',farg:'green'},{k:'soc_c40',bil:'car',farg:'gold'}],BIL_SOC_LS='laddsoc_v1',BIL_SOC_MS=15*60000;
+var _bilSocAt={},_bilSocLaddar={};
 var BATT_LAST_H=[1.5,1.5,1.6,1.5,1.5,1.7,1.7,2.1,2.8,3.1,3.6,4.6,5.3,5.3,4.7,4.4,3.9,2.9,2.4,2.4,2.3,1.9,1.7,1.5];
 /* Vilka extrakurvor som visas i prisgrafen. Batteriet på som standard, solen
    av — solen har en egen ruta, och två extrakurvor samtidigt gör prisbilden
@@ -2857,7 +2862,7 @@ var _beType='dev',_beIcon=null,_beLabel=null,_beDev=null,_beAct=null,_beFlow=nul
 var _beIdx=null;
 
 /* ===== konfiguration (kugghjulet uppe till höger, sedan v675) ===== */
-const APP_VERSION='v1014';
+const APP_VERSION='v1015';
 const CFG_DEF={paNu:true,wxRubrik:true,wxRubrikPl:false,theme:'auto',scenario:0,glowmul:0.2,glowsharp:0.25,sharpV:2,night:0,nclock:'on',nclockOffset:0,krcOp:0.42,battkwh:24,showspot:true,sync:true,autoreload:true,
   priceGreen:0.20,priceRed:0.80,priceMoms:0,prisPaslag:0,shareLayout:true,
   /* Nollvärdena är de inställningar som visat sig fungera på plattan, inte

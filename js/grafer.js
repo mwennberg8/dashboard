@@ -1900,6 +1900,7 @@ function dayChart(series,fonster){
     var tv=(es.grupp&&grpV[es.grupp])||tseg.map(function(q){return q.v;}),tlo=Math.min.apply(null,tv),thi=Math.max.apply(null,tv),msp=es.minSpan||4;
     if(thi-tlo<msp){var tm=(thi+tlo)/2;tlo=tm-msp/2;thi=tm+msp/2;}
     var tpad=(thi-tlo)*0.12;tlo-=tpad;thi+=tpad;
+    if(es.skala){tlo=es.skala[0];thi=es.skala[1];}   /* v1015: fast skala, t.ex. 0–100 % */
     var YT=function(v){return H-padB-((v-tlo)/((thi-tlo)||1))*(H-padT-padB);};
     var tk=es.key,vxa=vxAlltid.indexOf(tk)>=0,ton=(!active||sel[tk]||vxa);
     tempLinje+='<path data-k="'+tk+'"'+(vxa?' data-vx="1"':'')+' data-bw="1.6" d="'+smoothPath(tseg.map(function(q){return [X(q.t),YT(q.v)];}))+'" fill="none" stroke="'+es.col

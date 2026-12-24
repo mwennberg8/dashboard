@@ -453,7 +453,51 @@ function laddboxSerie(cid){
   return pts.map(function(p){var v=Math.abs(p.v);return {t:p.t,v:v<50?0:v};});}
 function laddboxGraf(cid){
   cid=cid||'laddbox';var P=PAL[curTheme]||PAL.dark,f=grafFonster(cid);
-  return dayChart([{key:'laddw',pts:laddboxSerie(cid),col:P.blue,label:'Laddboxen',fmt:W}],{cid:cid,t0:f.t0,t1:f.t1,fyll:'laddw'});}
+  /* v1015: bilarnas laddnivå, av tills man trycker på bilen under grafen (som Ute °C i batterigrafen). */
+  var bilar=BIL_SOC.filter(function(b){return !!DATA[DEV[b.bil]];}).map(function(b){
+    var pa=bilSocPa(b.k),pts=pa?bilSocSerie(b,cid):[],finns=pts.some(function(p){return p.t>=f.t0;});
+    return {k:b.k,pa:pa,pts:pts,col:P[b.farg],namn:(DATA[DEV[b.bil]].name||'Bil')+' %'
+      ,status:(pa&&!finns)?(_bilSocLaddar[b.k]||!_bilSocAt[b.k+(grafLang(cid)?'|lang':'')]?' · hämtar…':' · ingen historik'):''};});
+  return dayChart([{key:'laddw',pts:laddboxSerie(cid),col:P.blue,label:'Laddboxen',fmt:W}],{cid:cid,t0:f.t0,t1:f.t1,fyll:'laddw',
+    extra:bilar.filter(function(b){return b.pa;}).map(function(b){return {key:b.k,label:b.namn,col:b.col,pts:b.pts,skala:[0,100],
+      fmt:function(v){return Math.round(v)+' %';}};}),
+    vaxla:bilar.map(function(b){return {k:b.k,label:b.namn+b.status,col:b.col,on:b.pa,klick:"bilSocTog('"+b.k+"')"};})});}
+/* v1015: BILARNAS LADDNIVÅ I LADDBOXGRAFEN. Valet sparas på skärmen. Historiken
+   hämtas först när en bil visas: EX40 ur Gottskärs Homey, C40 ur Markus Homey
+   med samma nyckel som bilens värden (c40GbgHamta). */
+function bilSocVal(){try{return JSON.parse(localStorage.getItem(BIL_SOC_LS)||'{}')||{};}catch(e){return {};}}
+function bilSocPa(k){return bilSocVal()[k]===1;}
+function bilSocTog(k){
+  var v=bilSocVal();if(v[k]===1)delete v[k];else v[k]=1;
+  try{localStorage.setItem(BIL_SOC_LS,JSON.stringify(v));}catch(e){}
+  grafValRita();}
+function bilSocSerie(b,cid){
+  bilSocBehov(b.k,grafLang(cid));
+  var pts=histV(b.k,cid)||[];
+  if(pts.length<3&&isDemo()){          /* påhittad kurva i demon: laddas på natten, körs på dagen */
+    var f=grafFonster(cid),nu=cap(DEV[b.bil],'measure_battery')||60;pts=[];
+    for(var t=f.t0;t<=f.t1;t+=900000){var h=(f.t1-t)/3600000%24,x=h<5?0:(h<10?(h-5)*5:25-(h-10)*25/14);
+      pts.push({t:t,v:Math.max(5,nu-(b.bil==='car2'?x:x*0.4))});}}
+  return pts;}
+function bilSocBehov(k,lang){
+  var n=k+(lang?'|lang':'');
+  if(isDemo()||_bilSocLaddar[k]||Date.now()-(_bilSocAt[n]||0)<BIL_SOC_MS)return;
+  _bilSocLaddar[k]=1;
+  setTimeout(function(){bilSocHamta(k,lang).then(function(){
+    _bilSocAt[n]=Date.now();delete _bilSocLaddar[k];
+    if(_avlDrag&&_avlDrag.tagit)_avlVantar=true;else grafOmRitaAlla();});},0);}
+async function bilSocHamta(k,lang){
+  var gbg=(k==='soc_c40'),u='homey:device:'+(gbg?C40_GBG_ID:DEV.car2),d=null;
+  var path='/api/manager/insights/log/'+u+'/'+u+':measure_battery/entry?resolution='+(lang?'last31Days':'last24Hours');
+  if(gbg){
+    var tok=c40GbgToken();if(!tok)return;
+    var t=withTimeout(25000);
+    try{var r=await fetch('https://'+GBG_HOMEY_ID+'.connect.athom.com'+path,{headers:{Authorization:'Bearer '+tok},signal:t.signal});if(r.ok)d=await r.json();}
+    catch(e){}finally{t.clear();}
+  }else d=(await insGet(path,25000)).data;
+  var pts=d?parseEntries(d):[];if(!pts.length)return;
+  if(lang){LANG[k]=pts;return;}
+  HIST[k]=histMerge(HIST[k],pts,Date.now()-CONFIG.HISTORY_HOURS*3600*1000);saveHist();}
 /* kWh i den valda perioden. Homeys historik är medelvärden från sin tidsstämpel
    och framåt, så varje värde gäller till nästa. Ett hål i mätningen får inte
    räknas som laddning: ett värde gäller högst 15 minuter, i de långa perioderna
@@ -469,6 +513,7 @@ function laddboxGrafSekt(){
   var k=laddboxKwh('laddbox');
   return grafRubrik('laddbox','Laddboxen',infoBlock('laddboxgraf',
       'Effekten ur laddboxen, oavsett vilken bil som laddar. Laddat är summan för perioden du valt under grafen. '
+      +'Tryck på en bil under grafen för att visa dess laddnivå, från 0 till 100 % av grafens höjd. '
       +'Dra i grafen för att läsa av effekten vid en viss tidpunkt. De längre perioderna kommer från Homeys historik '
       +'och visar medeleffekten för sex timmar i taget.'))
     +'<div class="drow" data-ik="lightning" data-ikf="var(--blue)"><span class="dk">Laddat</span><span class="dv">'+(k==null?'–':num(k,1)+' kWh')+'</span></div>'
