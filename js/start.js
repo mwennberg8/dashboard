@@ -675,7 +675,7 @@ var _blMal='batt';
    fram – och om fingret drar i den just nu. */
 var _blStart=null,_blDrar=false;
 /* v997: Boka-knappen under grafen avbokar med två tryck; tid för första trycket. */
-var _blAvArm=0,_blPrisArm=0;   /* v1000: _blPrisArm = Lägsta pris frågar om avbokning */
+var _blAvArm=0,_blPrisArm=0,_blNuArm=0;   /* v1000: _blPrisArm = Lägsta pris frågar om avbokning */
 /* v999: Auto-knappen – tid för första trycket när Auto ska stängas av. */
 var _autoArm=0;
 /* ===== VÄNTELÄGE =====
@@ -2855,7 +2855,7 @@ var _beType='dev',_beIcon=null,_beLabel=null,_beDev=null,_beAct=null,_beFlow=nul
 var _beIdx=null;
 
 /* ===== konfiguration (kugghjulet uppe till höger, sedan v675) ===== */
-const APP_VERSION='v1012';
+const APP_VERSION='v1013';
 const CFG_DEF={paNu:true,wxRubrik:true,wxRubrikPl:false,theme:'auto',scenario:0,glowmul:0.2,glowsharp:0.25,sharpV:2,night:0,nclock:'on',nclockOffset:0,krcOp:0.42,battkwh:24,showspot:true,sync:true,autoreload:true,
   priceGreen:0.20,priceRed:0.80,priceMoms:0,prisPaslag:0,shareLayout:true,
   /* Nollvärdena är de inställningar som visat sig fungera på plattan, inte
@@ -3831,7 +3831,7 @@ const AMBI_DEV='15fdcee6-0d9d-479c-8692-db892747899a';
    och minst FJK_MIN_MS, sedan tonar den ut. Ett klick ger en kort vibration
    (Android; iPhone saknar navigator.vibrate). */
 /* v996: också ladd-, boka- och sparaknapparna i bilens och batteriets rutor. */
-const FJK_SEL='.dlg-body .gtv-k,.dlg-body .gtv-a,.dlg-body .mu-stor,.dlg-body .bl-b,.dlg-body .bl-boka,.dlg-body .bl-stopp,.dlg-body .bl-knuff,.dlg-body .bl-rad .te-alt'
+const FJK_SEL='.dlg-body .gtv-k,.dlg-body .gtv-a,.dlg-body .mu-stor,.dlg-body .bl-b,.dlg-body .bl-boka,.dlg-body .bl-knuff,.dlg-body .bl-rad .te-alt'
   +',.dlg-body .brv-q,.dlg-body .brv-step,.dlg-body .brv-ok,.dlg-body .brv-pop .cfg-opt';   /* v1007: AC och poolens börvärde */
 /* Bara vibration (egen färg för läget finns redan): snabbknapparna och
    Ladda/Spara/Klimat i bilens och batteriets popuper. */

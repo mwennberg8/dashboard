@@ -443,7 +443,7 @@ function buildCarsPopup(){
     const ch=carCharging(id),pl=carPlugged(id);
     /* v979: inkopplad här hemma utan att ladda – laddningens läge och dess färg. */
     let lk='',lf='var(--ok)';
-    if(pl&&!ch&&bilIBoxen(id)){try{const S=bilLaddStatus();if(S&&S.kort){lk=S.rad||S.kort;lf=({vantar:'var(--gold)',varn:'var(--warm)',larm:'var(--hot)',av:'var(--faint)'})[S.niva]||lf;}}catch(e){}}
+    if(pl&&!ch&&bilIBoxen(id)){try{const S=bilLaddStatus();if(S&&S.kort){lk=S.rad||S.kort;lf=({vantar:'var(--gold)',bokad:'var(--gold)',varn:'var(--warm)',larm:'var(--hot)',av:'var(--faint)'})[S.niva]||lf;}}catch(e){}}
     const ind=ch?(icon('lightning')+'laddar'+(_bw!=null&&_bw>50?' · '+W(_bw):'')):(pl?(icon('plug')+esc(lk||'inkopplad')):'');
     return '<div class="drow" data-ik="car-profile" data-ikf="'+(pl?'var(--ok)':'var(--blue)')+'"'+(pl?' data-kl="pa"':'')+'>'
       +'<span class="dk">'+esc(nm)+'</span><span class="dv">'+(b==null?'–':Math.round(b)+' %')+(r?' · '+Math.round(r)+' km':'')+'</span>'
@@ -474,16 +474,12 @@ function bilTryck(k){
     return;
   }
   _bilArm={k:null,t:0};
-  /* "stopp" (laddrutan) stoppar bara – har laddningen redan slutat startas den inte. */
-  if(k==='stopp'){if(cap(DEV.laddbox,'evcharger_charging')===true){
-      kvittoVisa('Laddningen stoppas','Automatiken tar över igen: sol och billiga timmar.','vantar');bilLaddToggle();}
-    else bilStyrOm();}
-  else bilKlimatToggle();
+  bilKlimatToggle();
 }
 /* v719: SAMMA KNAPPAR SOM BATTERIETS POPUP. Ladda och Klimat bredvid varandra
    i samma stil (.ctl) som Ladda och Spara i husbatteriets popup. Ladda öppnar
    laddrutan (Ladda nu, Lägsta pris, egen tid, strömgräns) – alltid, också när
-   bilen laddar, eftersom strömgränsen ligger där. Stoppa finns i rutan.
+   bilen laddar, eftersom strömgränsen ligger där. Stoppa = Laddar nu i rutan.
    Klimat kräver två tryck som förut. */
 function bilStyrHTML(){
   var laddar=(cap(DEV.laddbox,'evcharger_charging')===true),kl=klimatLas(),bk=bilBokad();
@@ -552,7 +548,7 @@ function bilLaddStatus(){
     return {niva:'ok',aktiv:true,rubrik:'Laddar',text:t.trim(),falt:[],kort:'',knapp:''};
   }
   if(ink===false){
-    if(bk)return {niva:'bokad',aktiv:null,rubrik:'Bokad '+bilKlText(bk),text:'Ingen bil är inkopplad. Bokningen väntar på att bilen kopplas in.',falt:[],kort:'',knapp:''};
+    if(bk)return {niva:'bokad',aktiv:null,rubrik:'Bokad '+bilKlText(bk),text:'Ingen bil är inkopplad. Bokningen väntar på att bilen kopplas in.',falt:[],kort:'bokad '+battKlAv(bk),knapp:''};
     return {niva:'av',aktiv:null,rubrik:'Ingen bil inkopplad',text:'',falt:[],kort:'',knapp:''};
   }
   if(!bs||ink==null)return null;
@@ -605,7 +601,7 @@ function bilLaddStatus(){
   }
   /* En bokad start går före allt som står still: den startar laddningen på nytt. */
   if(bk&&ut.aktiv===false)ut={niva:'bokad',aktiv:null,rubrik:'Bokad '+bilKlText(bk),
-    text:'Laddningen startar '+bilKlText(bk)+(bilBokTyp()==='pris'?' och stoppas när nästa dyra period börjar.':' och laddar tills bilen är full.'),falt:[],kort:'',knapp:''};
+    text:'Laddningen startar '+bilKlText(bk)+(bilBokTyp()==='pris'?' och stoppas när nästa dyra period börjar.':' och laddar tills bilen är full.'),falt:[],kort:'bokad '+battKlAv(bk),knapp:''};
   return ut;
 }
 /* Kortet överst under Styr: färg, rubrik, AKTIV eller INTE AKTIV, och skälet. */
@@ -633,28 +629,42 @@ function bilIBoxen(id){
 /* Rutans rad under bilens laddnivå när den sitter i laddboxen utan att ladda. */
 function bilLaddKort(){try{var S=bilLaddStatus();return (S&&S.kort)||'';}catch(e){return '';}}
 function bilLaddKnapp(){_blMal='bil';_bilStromUt=false;_bilStromUtk=null;openDetail('billadd');}   /* v892: strömgränsen infälld vid öppning */
-/* Bilens laddruta: samma väljare som husbatteriets, plus stopp och strömgräns. */
+/* Bilens laddruta: samma väljare som husbatteriets, plus strömgränsen.
+   v1013 (Markus): bil och batteri lika – Ladda nu är av/på även för bilen
+   (den egna stoppknappen är borta), och Tillbaka överst. */
 function bilLaddPopHTML(){
   var laddar=(cap(DEV.laddbox,'evcharger_charging')===true),bk=bilBokad(),h=kvittoHTML()+'<div class="ladd-pop">';
-  if(laddar){
-    var w=chargerW(),arm=(_bilArm.k==='stopp'&&Date.now()-_bilArm.t<4000);
-    /* v892: röd/orange stoppknapp, lika bred som raden ovanför och lika hög
-       som laddvalen under. Bara när bilen laddar. */
-    h+='<div class="dsec">Laddar nu</div>'+dRow('Laddbox',w!=null?W(w):'laddar')
-      +'<button type="button" class="bl-stopp'+(arm?' arm':'')+'" onclick="bilTryck(\'stopp\')">'
-      +'<b>'+(arm?'Stoppa?':'Stoppa laddning')+'</b><small>'+(arm?'tryck igen för att stoppa':'avbryter laddningen')+'</small></button>';
-  }
   /* v979: står laddningen still sägs varför, överst i laddrutan. */
   if(!laddar&&!bk)h+=bilStatusHTML();
   /* v1000: "Inbokad start" och lilla Avboka är borta – bokningen syns på
      knappen den gjordes med (Lägsta pris eller Boka under grafen). */
-  return popStil('blue')+h+laddValHTML(laddar)+bilStromHTML()+'</div>';   /* v963: nya stilen */
+  return popStil('blue')+tillbakaHTML('cars','Bilar')+h+laddValHTML()+bilStromHTML()+'</div>';   /* v963: nya stilen */
 }
 /* Ladda nu ur rutan: valet i rutan är bekräftelsen, som för husbatteriet. */
 function bilLaddaNu(){
   /* v996: rutan står kvar med ett kvitto i stället för att stängas. */
-  kvittoVisa('Bilen börjar ladda','Laddar nu tills bilen är full. Stoppa i rutan när du vill.','vantar');
+  var bk=bilBokad();
+  kvittoVisa('Bilen börjar ladda','Laddar nu tills bilen är full.'+bokBortTxt(bk)+' Tryck på Laddar nu för att stoppa.','vantar');
   if(cap(DEV.laddbox,'evcharger_charging')!==true)bilLaddToggle();
+}
+/* v1013: stoppar bara – har laddningen redan slutat startas den inte. */
+function bilStoppa(){
+  if(cap(DEV.laddbox,'evcharger_charging')!==true){bilStyrOm();return;}
+  var bk=bilBokad();
+  kvittoVisa('Laddningen stoppas','Bilen laddar inte igen förrän du startar eller bokar.'+bokBortTxt(bk),'vantar');
+  bilLaddToggle();
+}
+/* "Bokningen 02:00 tas bort." – Ladda nu och Stoppa ersätter en bokning, för
+   både bilen och husbatteriet. */
+function bokBortTxt(ms){return ms>Date.now()?' Bokningen '+bilKlText(ms)+' tas bort.':'';}
+/* v1013: BILENS BOKNING TAS BORT vid Ladda nu och Stoppa, som husbatteriets.
+   Förut låg den kvar: en bokning med Lägsta pris kunde senare stoppa en
+   laddning som startats för att ladda tills bilen är full. Skrivs alltid –
+   bokningen kan vara gjord på en annan skärm. Kastar om Homey inte svarar. */
+async function bilBokRensa(L){
+  _bilLokal.bokad=0;_bilLokal.typ='';
+  try{await logicWrite(L,BIL_BOKA_VAR,0,'number');await logicWrite(L,BIL_TYP_VAR,'','string');}
+  catch(e){delete _bilLokal.bokad;delete _bilLokal.typ;throw e;}
 }
 /* Lokalt skrivet värde gäller tills nästa hämtning visar Homeys. */
 function bilBokad(){
@@ -698,7 +708,7 @@ async function bilAvboka(){
   kvittoVisa('Bokningen borttagen','Bilen laddar inte av sig själv vid den tiden.','vantar');
   try{var L=await logicList();await logicWrite(L,BIL_BOKA_VAR,0,'number');try{await logicWrite(L,BIL_TYP_VAR,'','string');}catch(e3){}
     kvittoVisa('Bokningen borttagen','Bilen laddar inte av sig själv vid den tiden.','ok','Sparat i Homey');}
-  catch(e){delete _bilLokal.bokad;bilStyrOm();kvittoVisa('Kunde inte avboka',(e&&e.message)||'okänt fel','fel');return;}
+  catch(e){delete _bilLokal.bokad;delete _bilLokal.typ;bilStyrOm();kvittoVisa('Kunde inte avboka',(e&&e.message)||'okänt fel','fel');return;}
   try{regelHamta(true);}catch(e){}
 }
 /* LADDSTRÖMMEN: samma mönster som Brevedens temperatur (v703) — − och + ändrar
@@ -748,7 +758,7 @@ async function bilLaddToggle(){
      fasen gått ner – startas bilen på den ström som får plats. */
   var battMax=false;try{var Lb=regelLage();battMax=(Lb&&Lb.lage==='ladda')||battMaxMark()===1;}catch(e){}
   if(!nu&&battMax&&!isDemo()){
-    try{var LV=await logicList();await logicWrite(LV,'billadd_manuell',Date.now()+18*3600000);
+    try{var LV=await logicList();await bilBokRensa(LV);await logicWrite(LV,'billadd_manuell',Date.now()+18*3600000);
       toast('Laddningen startar inom ett par minuter – husbatteriet sänker sin laddning först');}
     catch(e){toast('Kunde inte starta: '+((e&&e.message)||'okänt'));}
     try{regelHamta(true);}catch(e){}
@@ -764,14 +774,19 @@ async function bilLaddToggle(){
   try{
     await homeyPut(DEV.laddbox,'evcharger_charging',!nu);
     /* v694: säg till styrningen. Ladda = manuellt i 18 h (eller tills bilen
-       kopplas ur); Stoppa = tillbaka till automatiken (sol, billiga timmar). */
-    try{var LL=await logicList();await logicWrite(LL,'billadd_manuell',!nu?(Date.now()+18*3600000):Date.now());}catch(e2){}
-    toast(!nu?'Laddning startad – manuellt':'Laddning stoppad – automatiken tar över');
+       kopplas ur); Stoppa häver det. v1013: bokningen tas bort i samma varv. */
+    var bokFel=false;
+    try{var LL=await logicList();
+      try{await bilBokRensa(LL);}catch(e3){bokFel=true;}
+      await logicWrite(LL,'billadd_manuell',!nu?(Date.now()+18*3600000):Date.now());}catch(e2){bokFel=true;}
+    if(bokFel)toast('Kunde inte nå Homey helt – '+(!nu?'laddningen startad':'laddningen stoppad')+', men en bokning kan ligga kvar');
+    else toast(!nu?'Laddning startad':'Laddning stoppad');
+    try{regelHamta(true);}catch(e4){}
     setTimeout(function(){load();},1500);
   }catch(e){
     /* Samma lärdom som batteriflödet: svaret är inget kvitto. Enhetens läge
        avgör, och nästa hämtning rättar bilden. */
-    toast('Skickat – Homey svarade: '+((e&&e.message)||'okänt'));
+    toast('Skickat – Homey svarade: '+((e&&e.message)||'okänt')+(bilBokad()?'. Bokningen ligger kvar.':''));
   }
 }
 async function bilKlimatToggle(){
@@ -1013,9 +1028,13 @@ function battStartLas(){
   try{var v=Number(localStorage.getItem(BATT_START_KEY));
     return (isFinite(v)&&v>0)?v:null;}catch(e){return null;}
 }
-function battStartSatt(ms){
+function battStartLokal(ms){
   try{if(ms==null)localStorage.removeItem(BATT_START_KEY);
     else localStorage.setItem(BATT_START_KEY,String(ms));}catch(e){}
+  if(_regel)_regel.start=ms==null?0:Number(ms);
+}
+function battStartSatt(ms){
+  battStartLokal(ms);
   /* Skicka vidare till Homey. Svaret inväntas inte — knappen ska inte hänga på
      nätet, och hämtningen rättar bilden om skrivningen inte gick fram. */
   try{
@@ -1093,11 +1112,32 @@ function battKlAv(ms){
 function battLaddHTML(){
   /* v1000: bokningen syns på Lägsta pris- eller Boka-knappen, inte i en egen rad. */
   var h=kvittoHTML()+'<div class="ladd-pop">';
-  return popStil('ok')+battTillbakaHTML()+h+laddValHTML(false)+'</div>';   /* v963: nya stilen; v999: tillbaka */
+  return popStil('ok')+battTillbakaHTML()+h+laddValHTML()+'</div>';   /* v963: nya stilen; v999: tillbaka */
 }
-/* Rutnätet (Ladda nu, Lägsta pris, Om 1 h, Om 3 h) och egen tid. laddarNu =
-   bilen laddar redan, så "Ladda nu" har inget att göra. */
-function laddValHTML(laddarNu){
+/* v1013: LADDA NU ÄR AV/PÅ, LIKA FÖR BIL OCH BATTERI. Laddar den säger knappen
+   "Laddar nu" och effekten, och två tryck stoppar (det första frågar) – som
+   Lägsta pris och Boka. */
+function blLaddarNu(){
+  if(_blMal==='bil')return cap(DEV.laddbox,'evcharger_charging')===true;
+  try{return battManLaddaPa();}catch(e){return false;}}
+function blNuLage(){
+  if(!blLaddarNu()){
+    var plan=false;if(_blMal!=='bil'){try{plan=battPlanLaddar();}catch(e){}}
+    return {pa:false,cls:'',b:'Ladda nu',s:plan?'Auto laddar redan':'direkt'};}
+  if(_blNuArm&&Date.now()-_blNuArm<4000)return {pa:true,cls:' arm',b:'Stoppa?',s:'tryck igen för att stoppa'};
+  var w=null;try{w=(_blMal==='bil')?chargerW():battEffektNu();}catch(e){}
+  return {pa:true,cls:' pa',b:'Laddar nu'+(w!=null&&isFinite(w)&&w>=100?' \u00b7 '+num(w/1000,1)+' kW':''),s:'tryck för att stoppa'};}
+function blNuVisa(){
+  var e=$('bl-nu');if(!e)return;var L=blNuLage();
+  e.className='bl-b pri'+L.cls;
+  var b=$('bl-nu-t');if(b)b.textContent=L.b;var s=$('bl-nu-s');if(s)s.textContent=L.s;}
+function blNuTryck(el){
+  if(!blLaddarNu()){_blNuArm=0;blValt(el,'nu');return;}
+  if(_blNuArm&&Date.now()-_blNuArm<4000){_blNuArm=0;blValt(el,'av');return;}
+  _blNuArm=Date.now();blNuVisa();
+  setTimeout(function(){if(_blNuArm&&Date.now()-_blNuArm>=3900){_blNuArm=0;blNuVisa();}},4000);}
+/* Rutnätet (Ladda nu, Lägsta pris) och egen tid. */
+function laddValHTML(){
   var h='';
   /* SAMMA FORM PÅ ALLA FYRA: stor rad = vad man väljer, liten rad = vad det
      blir. Förut stod klockslaget stort på de fasta valen och valets namn litet,
@@ -1105,15 +1145,9 @@ function laddValHTML(laddarNu){
      så knappen blev högre än de andra. Nu är texterna korta nog att rymmas på
      en rad, och en gemensam minsta höjd håller rutnätet jämnt. */
   h+='<div class="dsec">Starta laddning</div><div class="bl-val">';
-  /* v997: husbatteriets Ladda nu är av/på. Går ditt Ladda max syns det på
-     knappen, och ett tryck stänger av det (Auto tar över om Auto är på). */
-  var batt=(_blMal!=='bil'),man=false,plan=false;
-  if(batt){try{man=battManLaddaPa();plan=!man&&battPlanLaddar();}catch(e){}}
-  if(laddarNu)h+='<button class="bl-b pri" disabled><b>Ladda nu</b><small>laddar redan</small></button>';
-  else if(man)h+='<button class="bl-b pri pa" onclick="blValt(this,\'av\')">'
-    +'<b>Laddar nu</b><small>tryck för att stänga av</small></button>';
-  else h+='<button class="bl-b pri" onclick="blValt(this,\'nu\')">'
-    +'<b>Ladda nu</b><small>'+(plan?'Auto laddar redan':'direkt')+'</small></button>';
+  var N=blNuLage();
+  h+='<button class="bl-b pri'+N.cls+'" id="bl-nu" onclick="blNuTryck(this)">'
+    +'<b id="bl-nu-t">'+esc(N.b)+'</b><small id="bl-nu-s">'+esc(N.s)+'</small></button>';
   /* PRISVALET är det enda som ändrar sig av sig själv. Pilen är borttagen i
      v655 — den blå ramen och den blå rubriken räcker för att skilja knappen
      från de fasta klockslagen, och ikonen konkurrerade med texten på en knapp
@@ -1189,7 +1223,7 @@ function blTidslinjeHTML(){
     +'−15 och +15 finjusterar. Staplarna är elpriset per timme, höjden räknad från 0 kr. Färgen visar priset mot de senaste 14 dygnen: grönt där det brukar vara lågt, rött där det brukar vara högt. ▼ lägst '
     +'markerar den billigaste timmen. Saknas priser blir staplarna grå. '
     +(_blMal==='bil'?'En egen tid laddar bilen tills den är full; Lägsta pris stoppas när nästa dyra period börjar.'
-                    :'En egen tid startar Ladda max på husbatteriet vid den tiden.');
+                    :'En egen tid laddar husbatteriet till 100 % från den tiden.');
   return '<div class="dsec">Egen tid'+infoBlock('egentid',esc(info))+'</div>'
     +'<div class="bl-tl-lab"><button type="button" class="bl-knuff" onclick="blTlKnuff(-15)" aria-label="15 minuter tidigare">\u221215</button>'
     +'<div class="bl-tl-st"><b id="bl-tl-kl">'+battKlAv(ms)+'</b><small id="bl-tl-sub">'+esc(blTlSub(ms,P))+'</small></div>'
@@ -1215,7 +1249,7 @@ function blBokaLage(ms){
     if(_blAvArm&&Date.now()-_blAvArm<4000)return {cls:' arm',b:'Avboka '+kl+'?',s:'tryck igen för att avboka'};
     return {cls:' pa',b:'Bokad '+kl+dag(bk),s:'tryck för att avboka'};}
   if(bk)return {cls:'',b:'Flytta till '+kl,s:'bokad '+battKlAv(bk)+dag(bk)+' – den ersätts'};
-  return {cls:'',b:'Boka '+kl,s:(_blMal==='bil'?'laddar tills bilen är full':'startar Ladda max på husbatteriet')};}
+  return {cls:'',b:'Boka '+kl,s:(_blMal==='bil'?'laddar tills bilen är full':'laddar husbatteriet till 100 %')};}
 function blBokaKnappHTML(ms){
   var L=blBokaLage(ms);
   return '<button type="button" class="bl-boka bl-boka-stor'+L.cls+'" id="bl-boka" onclick="blBokaTryck(this)"><b id="bl-boka-t">'+esc(L.b)+'</b>'
@@ -1329,6 +1363,7 @@ function blValt(el,vad,ms){
   try{if(el&&el.classList)el.classList.add('bl-vald');}catch(e){}
   if(_blMal==='bil'){                       /* v719: bilens laddruta */
     if(vad==='nu')bilLaddaNu();
+    else if(vad==='av')bilStoppa();
     else bilBoka(vad==='egen'?blEgenMs():ms,vad==='pris'?'pris':'');
     return;
   }
@@ -1353,6 +1388,7 @@ function battKnappIx(){
   return -1;
 }
 async function battStartaNu(){
+  var bk=battStartAktiv();
   battStartSatt(null);
   var sparaTill=battSparaTill(Date.now());
   battStoppSkriv(sparaTill);
@@ -1367,7 +1403,7 @@ async function battStartaNu(){
   /* v996: rutan står kvar med ett kvitto; svaret från Homey hamnar i det. */
   battVantaSatt(true);   /* v997: före kvittot, så att Ladda nu och Auto visar läget direkt */
   kvittoVisa('Husbatteriet börjar ladda','Ladda max laddar från nätet till 100 %'
-    +(sparaTill?' och sparar sedan till '+regelKl(sparaTill):'')+'. Auto pausar medan det pågår. Tryck Laddar nu eller Auto för att stänga av.','vantar');
+    +(sparaTill?' och sparar sedan till '+regelKl(sparaTill):'')+'.'+bokBortTxt(bk)+' Auto pausar medan det pågår. Tryck på Laddar nu eller Auto för att stoppa.','vantar');
   renderControls();
   var ix=battKnappIx();
   if(ix>=0)flashCtl(ix,'Startar\u2026');
@@ -1449,11 +1485,14 @@ function battVantaPuls(){
     }catch(e){}
   },1000);
 }
-function battBokaStart(ms){
+/* v1013: KVITTOT VÄNTAR PÅ HOMEY, som bilens. Förut stod det "bokad" direkt
+   och ett fel syntes aldrig. Starten skrivs FÖRE stoppet: ett stopp utan start
+   betyder "spara" för energistyr. Avbokning går åt andra hållet. */
+async function battBokaStart(ms){
   if(!(ms>Date.now())){toast('Tiden har redan passerat');return;}
-  battStartSatt(ms);
   var sparaTill=battSparaTill(ms);
-  battStoppSkriv(sparaTill);
+  var fore=battStartLas();
+  battStartLokal(ms);
   /* SAMMA ORDNING SOM "LADDA NU", som bevisligen fungerar: stäng rutan FÖRST,
      rita om sedan. Förut låg closeDetail sist, efter renderControls och
      flashCtl — kastade någon av dem blev rutan stående. Nu kan de inte hindra
@@ -1465,11 +1504,42 @@ function battBokaStart(ms){
   try{var bix=battKnappIx();if(bix>=0)flashCtl(bix,'Bokad \u00b7 '+battKlAv(ms));}catch(e){}
   /* v996: rutan står kvar med ett kvitto och visar bokningen. */
   var dag=(new Date(ms)).getDate()!==battNu().getDate()?' imorgon':'';
-  kvittoVisa('Laddning bokad '+battKlAv(ms)+dag,'Ladda max startar '+battKlAv(ms)+dag+' och laddar husbatteriet till 100 %'
-    +(sparaTill?', sedan sparas det till '+regelKl(sparaTill):'')+'. Tryck på knappen igen för att avboka.','ok');
+  var rub='Laddning bokad '+battKlAv(ms)+dag,txt='Startar '+battKlAv(ms)+dag+' och laddar husbatteriet till 100 %'
+    +(sparaTill?', sedan sparas det till '+regelKl(sparaTill):'')+'. Tryck på knappen igen för att avboka.';
+  kvittoVisa(rub,txt,'vantar');
+  var list;
+  try{list=await logicList();await logicWrite(list,BATT_BOKA_VAR,Number(ms),'number');}
+  catch(e){battStartLokal(fore);try{renderControls();}catch(e2){}
+    kvittoVisa('Kunde inte boka',(e&&e.message)||'okänt fel','fel');
+    try{regelHamta(true);battBokaHamta();}catch(e3){}
+    return false;}
+  try{await logicWrite(list,'battladd_stopp',sparaTill||0,'number');
+    if(sparaTill)await logicWrite(list,'battladd_spara',0,'number');
+    if(_regel){_regel.stopp=sparaTill||0;if(sparaTill)_regel.spara=0;}
+    kvittoVisa(rub,txt,'ok','Sparat i Homey');}
+  catch(e){kvittoVisa(rub,'Laddningen startar som bokat, men det gick inte att ställa in vad batteriet gör när det är fullt.','fel',(e&&e.message)||'okänt fel');}
+  try{regelHamta(true);}catch(e){}
+  return true;
 }
-function battAvbokaStart(){battStartSatt(null);battStoppAvboka();renderControls();
-  kvittoVisa('Bokningen borttagen','Husbatteriet startar inte Ladda max av sig själv.','ok');}
+async function battAvbokaStart(){
+  var fore=battStartLas(),sparar=false;try{sparar=regelLage().lage==='spara';}catch(e){}
+  var txt='Husbatteriet laddar inte av sig själv vid den tiden.';
+  battStartLokal(null);try{renderControls();}catch(e){}
+  kvittoVisa('Bokningen borttagen',txt,'vantar');
+  /* Stoppet hör till laddningen och tas bort – men inte om batteriet just nu
+     SPARAR: då hör det till sparandet, och utan det skulle inget slå
+     tillbaka till normal drift. */
+  try{var list=await logicList();
+    if(!sparar){await logicWrite(list,'battladd_stopp',0,'number');if(_regel)_regel.stopp=0;}
+    await logicWrite(list,BATT_BOKA_VAR,0,'number');}
+  catch(e){battStartLokal(fore);try{renderControls();}catch(e2){}
+    kvittoVisa('Kunde inte avboka',(e&&e.message)||'okänt fel','fel');
+    try{regelHamta(true);battBokaHamta();}catch(e3){}
+    return false;}
+  kvittoVisa('Bokningen borttagen',txt,'ok','Sparat i Homey');
+  try{regelHamta(true);}catch(e){}
+  return true;
+}
 function blEgenMs(){return blStartMs();}   /* v893: tidslinjen */
 function battEgenTid(){battBokaStart(blEgenMs());}
 /* BEVAKNINGEN LIGGER I HOMEY sedan v666 — flödet "Batteri · inbokad start"
@@ -1764,9 +1834,14 @@ async function btnTap(i){
       /* Något är igång och trycket är bekräftat: avbryt det.
          v728: stoppet följer med – Stoppa ger normal drift direkt, och en
          avbokad laddning ska inte lämna ett spara efter sig. */
-      battStartSatt(null);
-      if(bl2)battStoppSkriv(0);else battStoppAvboka();
-      if(bl2){
+      if(!bl2){   /* v1013: väntar på Homeys svar */
+        var avb=await battAvbokaStart();
+        flashCtl(i,avb?'avbokad ✓':'inte avbokad',!avb);
+        setTimeout(renderControls,3000);
+        return;
+      }
+      battStartSatt(null);battStoppSkriv(0);
+      {
         battVantaSatt(false);            /* samma skäl som vid start */
         /* Rita om DIREKT. Utan den här raden satte först pulsen klassen, en
            sekund senare — knappen stod kvar som tänd och grön under tiden. */
@@ -1785,7 +1860,7 @@ async function btnTap(i){
                            :('St\u00e4nger av\u2026 (Homey svarade: '+m2+')'));
         }
       }
-      flashCtl(i,bl2?'stänger av\u2026':'avbokad ✓');
+      flashCtl(i,'stänger av\u2026');
       /* Registret uppdateras inte direkt - flodet skriver, vaxelriktaren
          svarar, och Homey hinner lasa forst vid nasta varv. Darfor lite langre
          vantan an de andra knapparna innan rutan ritas om. */

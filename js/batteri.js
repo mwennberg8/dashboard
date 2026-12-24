@@ -112,7 +112,7 @@ function paNuLista(){
      inte stämmer (spara/ladda men urladdning över 300 W). */
   /* v747: MED KLOCKSLAG. Läget säger vad batteriet gör, bokningen (samma som
      batterirutans bricka, battBokning) säger till när – "Batteriet sparar till
-     15:00", "Laddar max till 05:00". En bokning som inte börjat än blir en gul
+     15:00", "Batteriet laddar till 05:00". En bokning som inte börjat än blir en gul
      bricka med starttiden. */
   try{var L0=regelLage(),Rb=_regel||{},nuB=Date.now(),sp0=null,bs0=null;
     try{sp0=battSparaLage();}catch(e){}
@@ -123,11 +123,11 @@ function paNuLista(){
     /* v842: en bricka per sak – sparar batteriet i väntan på en bokad
        laddning står laddtiden i samma bricka ("Batteriet sparar · laddar
        21:00"). Förut tog spara-brickan platsen och bokningen syntes inte. */
-    var sparTill=bst?(' · laddar '+bilKlText(bst)):((sp0&&sp0.aktiv&&sp0.till)?(' '+tillKl(sp0.till)):'');
+    var sparTill=bst?(' · laddning bokad '+bilKlText(bst)):((sp0&&sp0.aktiv&&sp0.till)?(' '+tillKl(sp0.till)):'');
     var laddTill='';
     /* v749: Ladda på = markören eller knappens läge, inte bara registret. Precis
        efter start står Modbus ofta still → läget "oklart", och då föll brickan
-       till knappens "Laddar max" utan stopptid. */
+       till knappens "Batteriet laddar" utan stopptid. */
     var laddPa=false;try{laddPa=battMaxMark()===1||battLaddLage()===true;}catch(e){}
     var fulltTxt=(Rb.stopp>nuB)?(' · fullt sparas '+tillKl(Rb.stopp)):'';
     if(L0&&L0.lage==='ladda'){var avk0=null;try{avk0=battAvstangKl();}catch(e){}
@@ -135,12 +135,12 @@ function paNuLista(){
     /* v888: manuellt eller auto efter varje läge. */
     /* v944: orsaken (bilen, fullt, bokning …) i stället för bara auto när det inte är prisplanen. */
     var kT=function(l){return (l==='normal'||l==='egen')?battKallaTxt(l):battOrsakTxt(l);};
-    if(laddPa&&L0&&(L0.lage==='oklart'||L0.lage==null)&&!L0.varn)lagg('Laddar max'+fulltTxt+kT('ladda'),'batt');
+    if(laddPa&&L0&&(L0.lage==='oklart'||L0.lage==null)&&!L0.varn)lagg('Batteriet laddar'+fulltTxt+kT('ladda'),'batt');
     if(L0&&L0.lage&&L0.lage!=='normal'){
-      if(L0.varn)lagg((L0.lage==='spara'?'Sparar'+sparTill:'Laddar max'+laddTill)+' – men '+L0.varn,'batt',false,true);
+      if(L0.varn)lagg((L0.lage==='spara'?'Batteriet sparar'+sparTill:'Batteriet laddar'+laddTill)+' – men '+L0.varn,'batt',false,true);
       else if(L0.lage==='fullt')lagg('Batteriet fullt'+(Rb.stopp>nuB?(' · sparas '+tillKl(Rb.stopp)):'')+kT('fullt'),'batt');
       /* v749: "oklart" med Ladda på har redan fått sin bricka ovan. */
-      else if(L0.lage==='ladda')lagg('Laddar max'+laddTill+kT('ladda'),'batt');
+      else if(L0.lage==='ladda')lagg('Batteriet laddar'+laddTill+kT('ladda'),'batt');
       else if(L0.lage==='spara')lagg('Batteriet sparar'+sparTill+kT('spara'),'batt');}
     /* v888: NORMAL DRIFT – laddar eller laddar ur batteriet (över 300 W), och
        om det är ditt val (Normal drift i dashboarden) eller automatiken. */
@@ -153,7 +153,7 @@ function paNuLista(){
     /* Bokat men inte påbörjat: före "styrs – egenförbrukning", som inte säger
        något man behöver veta. */
     /* Kort – brickan ska rymmas på en telefon. Resten står i batterirutan. */
-    if(bst)lagg('Batteriet laddar '+bilKlText(bst),'batt',true);
+    if(bst)lagg('Batteriet bokat '+bilKlText(bst),'batt',true);
     else if(Rb.spara>nuB)lagg('Batteriet sparar från '+regelKl(Rb.spara),'batt',true);
     if(L0&&L0.lage&&L0.lage!=='normal'&&L0.lage!=='oklart'&&L0.lage!=='ladda'&&L0.lage!=='spara'&&L0.lage!=='fullt'&&!L0.varn)
       /* v714: oklart läge ger ingen bricka – popupen säger det */
@@ -171,7 +171,7 @@ function paNuLista(){
     if(!b||!btnState(b))return;
     var l=String(b.label||'').trim();
     var dst=knappTill(b);
-    if(dst==='batt')lagg('Laddar max'+((_regel&&_regel.stopp>Date.now())?' · fullt sparas '+tillKl(_regel.stopp):''),'batt');
+    if(dst==='batt')lagg('Batteriet laddar'+((_regel&&_regel.stopp>Date.now())?' · fullt sparas '+tillKl(_regel.stopp):''),'batt');
     else if(dst==='dish')lagg('Disk bokad','dish',true);
     /* v873: övriga påslagna knappar (Breveden, poolvärme, ljus, Auto …) ger ingen bricka. */
     });}catch(e){}
@@ -338,7 +338,8 @@ function regelHamta(tvinga){
   }).catch(function(e){_regelFel=((e&&e.message)||String(e))+' ('+avlKl(Date.now())+')';}).then(function(){   /* v899: felet sparas för batteriplanen */
     _regelAt=Date.now();_regelLaddar=false;
     try{if(_regel){if(('bokad' in _bilLokal)&&_regel.bilBokad===_bilLokal.bokad)delete _bilLokal.bokad;
-      if(('strom' in _bilLokal)&&_regel.bilStrom===_bilLokal.strom)delete _bilLokal.strom;}}catch(e){}
+      if(('strom' in _bilLokal)&&_regel.bilStrom===_bilLokal.strom)delete _bilLokal.strom;
+      if(('typ' in _bilLokal)&&_regel.bilTyp===_bilLokal.typ)delete _bilLokal.typ;}}catch(e){}
     if(_dlgWhich==='cars'||_dlgWhich==='billadd'){try{bilStyrOm();}catch(e){}}
     try{var vn=document.getElementById('view-notiser');if(_tlOppen&&vn&&!vn.classList.contains('hidden'))renderNotiser();}catch(e){}   /* v894 */
     /* v751: På nu ritas om direkt när bokningarna kommit, inte först vid nästa
@@ -514,13 +515,6 @@ function battStoppSkriv(ms){
     }).catch(function(){});
   }catch(e){return null;}
 }
-/* Avbokas en laddning som inte startat ska dess stopp bort – men inte om
-   batteriet just nu SPARAR: då hör stoppet till sparandet, och utan det skulle
-   inget slå tillbaka till normal drift. */
-function battStoppAvboka(){
-  try{if(regelLage().lage==='spara')return;}catch(e){}
-  battStoppSkriv(0);
-}
 /* v920: KNAPPEN ÖPPNAR SPARA-POPUPEN. Där väljs spara till nästa dyra period,
    tills vidare eller ett bokat från–till, och det som pågår eller är bokat
    avbryts. Förut sparade ett tryck direkt till den dyra perioden. */
@@ -539,7 +533,7 @@ function battSparaKnapp(){
 function battLaddaKnapp(){
   var l=null,bok=null;try{l=battLaddLage();}catch(e){}try{bok=battStartAktiv();}catch(e){}
   var fram=bok!=null&&bok>Date.now();
-  var lbl=l?'Laddar max':(fram?'Bokad \u00b7 '+battKlAv(bok):'Ladda');   /* v1012: samma text som bilens knapp */
+  var lbl=l?'Laddar':(fram?'Bokad \u00b7 '+battKlAv(bok):'Ladda');   /* v1012: samma text som bilens knapp */
   return '<button type="button" class="ctl'+(l?' on':'')+(fram?' bokad':'')+'" data-ladda="1" onclick="openBattLadd()"><span class="ctl-ic">'+icon('battery-charging')+'</span><span class="ctl-l">'+esc(lbl)+'</span></button>';
 }
 function battNormalKnapp(){
@@ -794,11 +788,11 @@ function battPlanLaddar(){
    Med Auto på tar planen över inom en minut, annars normal drift. */
 async function battLaddMaxAv(tillAuto){
   if(typeof SOURCE!=='undefined'&&SOURCE==='demo-data'){kvittoVisa('Demoläge','Inget ändras i demoläget.','fel');return;}
-  var auto=battAutoPa()||!!tillAuto;
+  var auto=battAutoPa()||!!tillAuto,bk=battStartAktiv();
   battStartSatt(null);battStoppSkriv(0);battVantaSatt(false);
   try{battKallaSkriv(auto?'auto':'manuell','normal');}catch(e){}
-  kvittoVisa(auto?'Ladda max av – Auto styr igen':'Ladda max av',
-    auto?'Batteriplanen bestämmer igen inom en minut.':'Husbatteriet går till normal drift.','vantar');
+  kvittoVisa(auto?'Laddningen stoppas – Auto styr igen':'Laddningen stoppas',
+    (auto?'Batteriplanen bestämmer igen inom en minut.':'Husbatteriet går till normal drift.')+bokBortTxt(bk),'vantar');
   try{renderControls();}catch(e){}
   if(tillAuto&&!battAutoPa()){
     try{var list=await logicList();await logicWrite(list,'battplan_auto',1,'number');_regel=_regel||{};_regel.auto=true;battAutoMinns(true);}
@@ -810,8 +804,9 @@ async function battLaddMaxAv(tillAuto){
   setTimeout(function(){try{load();}catch(e){}},1500);
   try{regelHamta(true);}catch(e){}}
 /* v999: TILLBAKA till batteripopupen från Ladda- och Spara-rutorna (Markus). */
-function battTillbakaHTML(){
-  return '<button type="button" class="ac-tbk" onclick="openDetail(\'batt\')">'+icon('arrow-left')+'<span>Husbatteri</span></button>';}
+function battTillbakaHTML(){return tillbakaHTML('batt','Husbatteri');}
+function tillbakaHTML(till,namn){   /* v1013: även bilens laddruta → Bilar */
+  return '<button type="button" class="ac-tbk" onclick="openDetail(\''+till+'\')">'+icon('arrow-left')+'<span>'+esc(namn)+'</span></button>';}
 /* Ritar om batteriknapparna – i knapprutan och i den öppna popupen. */
 function battKnapparOm(){
   try{renderControls();}catch(e){}
@@ -1201,7 +1196,7 @@ function openDetailKarna(which){
     _popupRebuild=sparaPopHTML;
     if(!_prisJ){_prisAt=0;try{prisVarHamta();}catch(e){}}
     body=sparaPopHTML();
-  }else if(which==='battladd'){title='Ladda husbatteriet';_blMal='batt';_blAvArm=0;_blPrisArm=0;
+  }else if(which==='battladd'){title='Ladda husbatteriet';_blMal='batt';_blAvArm=0;_blPrisArm=0;_blNuArm=0;
     try{var _bk=blBokadMs();if(_bk)_blStart=_bk;}catch(e){}   /* v997: markören på bokningen */
     /* Rutan ritas om när priserna landar, så prisvalen dyker upp av sig själva. */
     _popupRebuild=battLaddHTML;
@@ -1278,7 +1273,7 @@ function openDetailKarna(which){
     _popupRebuild=bilarPopHTML;
     _bilStromUtk=null;try{regelHamta(false);}catch(e){}
     body=bilarPopHTML();
-  }else if(which==='billadd'){title='Ladda bilen';_blMal='bil';_blAvArm=0;_blPrisArm=0;
+  }else if(which==='billadd'){title='Ladda bilen';_blMal='bil';_blAvArm=0;_blPrisArm=0;_blNuArm=0;
     try{var _bk2=blBokadMs();if(_bk2)_blStart=_bk2;}catch(e){}   /* v997: markören på bokningen */
     /* v719: bilens laddruta. Ritas om när priserna landar, som husbatteriets. */
     _popupRebuild=bilLaddPopHTML;_bilStromUtk=null;
