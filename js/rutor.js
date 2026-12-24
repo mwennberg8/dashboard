@@ -352,13 +352,28 @@ function battBokning(){
     if(sp&&sp.aktiv)return {txt:'Sparar '+tillKl(sp.till),kort:(sp.till>=SPARA_TV_MS?'\u221e':regelKl(sp.till)),cls:'bla',ic:'lock-simple'};
     if(battLaddLage()===true){var avk=battAvstangKl();
       /* v728: fullt sparas till den dyra perioden. */
-      if(R.stopp>nu)return {txt:'Ladda på · fullt sparas '+tillKl(R.stopp),kort:'på',cls:'gron',ic:'battery-charging'};
-      return {txt:'Ladda på'+(avk?' till '+avk:''),kort:avk||'på',cls:'gron',ic:'battery-charging'};}
+      if(R.stopp>nu)return {txt:'Laddar · fullt sparas '+tillKl(R.stopp),kort:'på',cls:'gron',ic:'battery-charging'};
+      return {txt:'Laddar'+(avk?' till '+avk:''),kort:avk||'på',cls:'gron',ic:'battery-charging'};}
     var bs=battStartAktiv();
-    if(bs)return {txt:'Laddar '+bilKlText(bs)+(R.stopp>bs?' \u00b7 sparas '+tillKl(R.stopp):''),kort:battKlAv(bs),cls:'gul',ic:'clock'};
+    if(bs)return {txt:'Bokad '+bilKlText(bs)+(R.stopp>bs?' \u00b7 sparas '+tillKl(R.stopp):''),kort:battKlAv(bs),cls:'gul',ic:'clock'};
     if(R.spara>nu)return {txt:'Spara '+regelKl(R.spara)+(R.stopp>R.spara?' \u2013 '+(R.stopp>=SPARA_TV_MS?'tills vidare':regelKl(R.stopp)):''),kort:regelKl(R.spara),cls:'bla',ic:'lock-simple'};
   }catch(e){}
   return null;
+}
+/* v1013: "bokad 21:30" i batterirutans underrad, som i bilens. Tom när
+   batteriet redan laddar eller inget är bokat. */
+function battBokKort(){
+  try{var t=battStartAktiv();return (t&&t>Date.now()&&battLaddLage()!==true)?'bokad '+battKlAv(t):'';}catch(e){return '';}
+}
+/* Med laddnivån framför där den får plats – telefonens ruta rymmer bara tiden. */
+function battBokRad(niva){var b=battBokKort();return b&&(MOBILE||niva==null?b:Math.round(niva)+' % · '+b);}
+/* v1013: BILENS BOKADE START som samma gula bricka som batteriets. id = bara
+   den bil som sitter i laddboxen; utan id (rutan Bilar) alltid. */
+function bilBokning(id){
+  try{var bk=bilBokad();
+    if(!bk||bilDrar()||(id&&!bilIBoxen(id)))return null;
+    return {txt:'Bokad '+bilKlText(bk),kort:battKlAv(bk),cls:'gul',ic:'clock'};
+  }catch(e){return null;}
 }
 /* v748: regnrutans underrad på Väder-sidan. Regnar det nu: takten senaste
    timmen. Annars SMHI-prognosens nästa timme med nederbörd (≥ 0,1 mm) inom
@@ -505,7 +520,7 @@ function computeMetric(cfg){
          hamnade i popupen var ett forbiseende. */
       /* v937: offline i Homey går före allt annat på raden – värdet kan vara gammalt. */
       const show=(o,meta)=>{if(bilOffline(o.id))meta=bilOfflineText(o.id);
-        return {label:o.nm,icon:'car-profile',v:o.b==null?'–':Math.round(o.b)+' <small>%</small>',sub:meta,meta:meta,det:'cars'};};
+        return {label:o.nm,icon:'car-profile',v:o.b==null?'–':Math.round(o.b)+' <small>%</small>',sub:meta,meta:meta,det:'cars',bok:bilBokning()};};
       const chgMeta=()=>'laddar'+(boxW!=null?' · '+W(boxW):'');
       if(c40.known&&c40.charging)return show(c40,chgMeta());
       if(ex40.charging)return show(ex40,chgMeta());
@@ -532,7 +547,7 @@ function computeMetric(cfg){
       var sub;
       if(carCharging(id)){
         var cw=chargerW();
-        sub=(cw!=null&&cw>50)?W(cw):'laddar';
+        sub='laddar'+((cw!=null&&cw>50)?' · '+W(cw):'');   /* v1013: samma ord som i popupen */
       }else if(carPlugged(id)){
         /* v979: laddningens läge när bilen sitter i laddboxen här hemma. */
         var lk=bilIBoxen(id)?bilLaddKort():'';
@@ -542,7 +557,7 @@ function computeMetric(cfg){
       }
       if(bilOffline(id)){sub=bilOfflineText(id);meta=sub;}   /* v937 */
       return {label:nm,icon:'car-profile',v:b==null?'–':Math.round(b)+' <small>%</small>',
-        sub:sub,meta:meta,det:'cars'};}
+        sub:sub,meta:meta,det:'cars',bok:bilBokning(id)};}
     case 'charger':{const p=chargerW(),on=cap(DEV.laddbox,'evcharger_charging')===true||carCharging(DEV.car)||carCharging(DEV.car2);
       return {label:'Laddbox',icon:'plug',v:p==null?'–':W(p),
         sub:on?'laddar bilen':(p!=null&&p>50?'aktiv':'vilar'),
@@ -552,19 +567,19 @@ function computeMetric(cfg){
          hur lange den racker. Finns ingen tid att rakna ut visas laget. */
       return {label:'Husbatteri \u00b7 niv\u00e5',icon:battIcon(b),icc:battIcc(b,bs),
         v:b==null?'\u2013':Math.round(b)+' <small>%</small>',
-        sub:bt||(bs==='charging'?'laddar':bs==='discharging'?'matar ut':'vilar'),
+        sub:battBokKort()||bt||(bs==='charging'?'laddar':bs==='discharging'?'matar ut':'vilar'),
         meta:bt||'laddniv\u00e5',det:'batt',bok:battBokning()};}
     case 'battpow':{const pw=cap(DEV.battery,'measure_power'),bs=cap(DEV.battery,'battery_charging_state'),bb=cap(DEV.battery,'measure_battery');      /* Har ar vardet effekten, och da ar laddnivan det som saknas. */
       return {label:'Batterieffekt',icon:battIcon(bb),icc:battIcc(bb,bs),
         v:pw==null?'\u2013':(bs==='discharging'?'\u2212':'')+W(Math.abs(pw)),
-        sub:bb==null?'':Math.round(bb)+' % laddat',
+        sub:battBokRad(bb)||(bb==null?'':Math.round(bb)+' % laddat'),
         meta:bb==null?'':Math.round(bb)+'%',det:'batt',bok:battBokning()};}
     case 'battnow':{const pw=cap(DEV.battery,'measure_power'),b=cap(DEV.battery,'measure_battery'),bs=cap(DEV.battery,'battery_charging_state'),bt=battTimeStr();
       /* Vardet ar effekten in eller ut, sa under den star LADDNIVAN - det ar
          den man vill se pa avstand, och tiden kvar nar den gar att rakna ut. */
       return {label:'Batteri',icon:bs==='charging'?'battery-charging':battIcon(b),icc:battIcc(b,bs),
         v:pw==null?'–':(bs==='discharging'?'−':'')+W(Math.abs(pw)),
-        sub:(b==null?'':Math.round(b)+' %')+(bt?' · '+bt:''),
+        sub:battBokRad(b)||(b==null?'':Math.round(b)+' %')+(bt?' · '+bt:''),
         meta:(b==null?'':Math.round(b)+'%')+(bt?' · '+bt:''),det:'batt',bok:battBokning()};}
     case 'batttom':{const S=btSum();
       /* Huvudtalet väljs i inställningarna; det som inte visas som huvudtal
