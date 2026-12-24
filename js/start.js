@@ -513,7 +513,7 @@ try{document.addEventListener('visibilitychange',function(){
    solen eller nätet, och billaddaren syntes inte. energy_power är den riktiga:
    2026-10-03 visar den 13 kW kl 10:30–11:50 när bilen laddade. Exakt namn,
    energy_power i första hand — samma som de långa perioderna redan gör. */
-var SEED_EXAKT={solar:1,house:1,grid:1,battpow:1,fas1:1,fas2:1,fas3:1,
+var SEED_EXAKT={solar:1,house:1,grid:1,battpow:1,laddw:1,fas1:1,fas2:1,fas3:1,
   bvp_w:1,bvp_fram:1,bvp_ret:1,bvp_vv:1,bvp_kbin:1,bvp_kbut:1};   /* v967: framledning får inte träffa framledning_bor, varmvatten inte varmvatten_topp */   /* v929: L1 får inte träffa L10 o.d. */
 
 /* ---- styrning (skriver till Homey) ---- */
@@ -1741,6 +1741,8 @@ var LANG_KALLA={
   /* v967: bergvärmepumpen. Effekten loggas som energy_power (measure_power
      har ingen logg på enheten, kontrollerat 2026-12-07). */
   bvp_w:      function(){return [DEV.bvp,['energy_power','measure_power']];},
+  /* v1014: laddboxen. Bara energy_power har en logg (kontrollerat 2026-12-24). */
+  laddw:      function(){return [DEV.laddbox,LANG_EFFEKT];},
   bvp_fram:   function(){return [DEV.bvp,['measure_temperature.framledning']];},
   bvp_ret:    function(){return [DEV.bvp,['measure_temperature.retur']];},
   bvp_vv:     function(){return [DEV.bvp,['measure_temperature.varmvatten']];},
@@ -2855,7 +2857,7 @@ var _beType='dev',_beIcon=null,_beLabel=null,_beDev=null,_beAct=null,_beFlow=nul
 var _beIdx=null;
 
 /* ===== konfiguration (kugghjulet uppe till höger, sedan v675) ===== */
-const APP_VERSION='v1013';
+const APP_VERSION='v1014';
 const CFG_DEF={paNu:true,wxRubrik:true,wxRubrikPl:false,theme:'auto',scenario:0,glowmul:0.2,glowsharp:0.25,sharpV:2,night:0,nclock:'on',nclockOffset:0,krcOp:0.42,battkwh:24,showspot:true,sync:true,autoreload:true,
   priceGreen:0.20,priceRed:0.80,priceMoms:0,prisPaslag:0,shareLayout:true,
   /* Nollvärdena är de inställningar som visat sig fungera på plattan, inte

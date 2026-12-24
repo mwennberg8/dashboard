@@ -370,6 +370,7 @@ async function seedHistory(res,tvinga){if(seeded&&!tvinga)return;seeded=true;res
     t_snickarboa:[DEV.snickarboa,['measure_temperature']],t_breveden:[DEV.attefall,['measure_temperature']],
     h_uterum:[DEV.uterum,['measure_humidity']],co2_uterum:[DEV.uterum,['measure_co2']],h_snickarboa:[DEV.snickarboa,['measure_humidity']],h_poolrum:[DEV.poolrum,['measure_humidity']],h_kok:[DEV.vader,['measure_humidity']],
     t_batt:[BATT_MODBUS,['measure_temperature.battery']],
+    laddw:[DEV.laddbox,['energy_power','measure_power']],   /* v1014 */
     fas1:[DEV.pulse,['measure_current.L1']],fas2:[DEV.pulse,['measure_current.L2']],fas3:[DEV.pulse,['measure_current.L3']],   /* v929 */
     bvp_w:[DEV.bvp,['energy_power','measure_power']],bvp_fram:[DEV.bvp,['measure_temperature.framledning']],bvp_ret:[DEV.bvp,['measure_temperature.retur']],   /* v967 */
     bvp_vv:[DEV.bvp,['measure_temperature.varmvatten']],bvp_kbin:[DEV.bvp,['measure_temperature.kb_in']],bvp_kbut:[DEV.bvp,['measure_temperature.kb_ut']]};
@@ -379,7 +380,8 @@ async function seedHistory(res,tvinga){if(seeded&&!tvinga)return;seeded=true;res
     if(k==='battpow'){const pn=await battNettoHist(logs,async function(lg){return parseEntries(await homeyGet('/api/manager/insights/log/'+lg.uri+'/'+lg.id+'/entry?resolution='+res));});
       if(pn.length)HIST[k]=histMerge(HIST[k],pn,Date.now()-CONFIG.HISTORY_HOURS*3600*1000);continue;}
     const lg=SEED_EXAKT[k]?exaktLogg(logs,want[k][0],want[k][1]):findLog(logs,want[k][0],want[k][1]);if(!lg)continue;
-    const e=await homeyGet('/api/manager/insights/log/'+lg.uri+'/'+lg.id+'/entry?resolution='+res);
+    /* v1014: bilen laddar över midnatt – 'today' tappade början. Dygnet har samma femminutersvärden. */
+    const e=await homeyGet('/api/manager/insights/log/'+lg.uri+'/'+lg.id+'/entry?resolution='+((k==='laddw'&&res==='today')?'last24Hours':res));
     let pts=parseEntries(e);
     /* Vindloggen ligger i km/h i Homey. Allt annat i dashboarden är m/s. */
     if(k==='wind'||k==='gust')pts=pts.map(p=>({t:p.t,v:p.v/3.6}));
@@ -436,7 +438,41 @@ function addRow(p,ic,acc,k,sub,v){p.insertAdjacentHTML('beforeend','<div class="
    och laddar något annat står det i Gäst-rutan. */
 /* v963: Bilar-popupen i nya stilen. buildCarsPopup används också inne i
    El-popupen, som har egna rubriker – därför stilen och rubriken här. */
-function bilarPopHTML(){return popStil('blue')+dSec('Bilarna')+buildCarsPopup();}
+function bilarPopHTML(){return popStil('blue')+dSec('Bilarna')+buildCarsPopup()+laddboxGrafSekt();}
+/* v1014: LADDBOXENS EFFEKT över tid, längst ner i Bilar-popupen. Mäts i boxen
+   och visar därför allt som laddats, oavsett vilken bil som satt i. Samma graf
+   som de andra (dayChart): periodväljare, helskärm, dra för att läsa av. Under
+   50 W räknas som noll – en inkopplad bil drar ett par watt, och utan gränsen
+   fyllde de hela höjden när inget laddats. */
+function laddboxSerie(cid){
+  var pts=histV('laddw',cid)||[];
+  if(pts.length<3&&isDemo()){          /* demon har inga mätningar: ett par påhittade laddningar per dygn */
+    var f=grafFonster(cid);pts=[];
+    for(var t=f.t0;t<=f.t1;t+=300000){var h=(f.t1-t)/3600000%24;
+      pts.push({t:t,v:(h>1&&h<2.2)?7400:((h>5&&h<10)?3850+60*Math.sin(h*3):0)});}}
+  return pts.map(function(p){var v=Math.abs(p.v);return {t:p.t,v:v<50?0:v};});}
+function laddboxGraf(cid){
+  cid=cid||'laddbox';var P=PAL[curTheme]||PAL.dark,f=grafFonster(cid);
+  return dayChart([{key:'laddw',pts:laddboxSerie(cid),col:P.blue,label:'Laddboxen',fmt:W}],{cid:cid,t0:f.t0,t1:f.t1,fyll:'laddw'});}
+/* kWh i den valda perioden. Homeys historik är medelvärden från sin tidsstämpel
+   och framåt, så varje värde gäller till nästa. Ett hål i mätningen får inte
+   räknas som laddning: ett värde gäller högst 15 minuter, i de långa perioderna
+   (sextimmarsvärden) högst drygt sex timmar. null = inget att räkna på. */
+function laddboxKwh(cid){
+  var f=grafFonster(cid),pts=laddboxSerie(cid),l=grafLang(cid)?LANG['laddw']:null,sist=(l&&l.length)?l[l.length-1].t:0,wh=0,n=0;
+  for(var i=0;i<pts.length;i++){var p=pts[i],tak=p.t+(p.t<=sist?6.1*3600000:15*60000);
+    var a=Math.max(p.t,f.t0),b=Math.min(tak,f.t1,(i+1<pts.length)?pts[i+1].t:f.t1);
+    if(b>a){wh+=p.v*(b-a)/3600000;n++;}}
+  return n?wh/1000:null;}
+function laddboxGrafSekt(){
+  if(!DATA[DEV.laddbox]&&!isDemo())return '';
+  var k=laddboxKwh('laddbox');
+  return grafRubrik('laddbox','Laddboxen',infoBlock('laddboxgraf',
+      'Effekten ur laddboxen, oavsett vilken bil som laddar. Laddat är summan för perioden du valt under grafen. '
+      +'Dra i grafen för att läsa av effekten vid en viss tidpunkt. De längre perioderna kommer från Homeys historik '
+      +'och visar medeleffekten för sex timmar i taget.'))
+    +'<div class="drow" data-ik="lightning" data-ikf="var(--blue)"><span class="dk">Laddat</span><span class="dv">'+(k==null?'–':num(k,1)+' kWh')+'</span></div>'
+    +popKort(laddboxGraf('laddbox')+grafTidsval('laddbox'));}
 function buildCarsPopup(){
   const _bw=chargerW(),_bon=(cap(DEV.laddbox,'evcharger_charging')===true)||(_bw!=null&&_bw>50);
   const bil=id=>{const b=cap(id,'measure_battery'),r=cap(id,'range_battery'),nm=(DATA[id]&&DATA[id].name)||'Bil';
