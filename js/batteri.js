@@ -1271,6 +1271,8 @@ function openDetailKarna(which){
   }else if(which==='cars'){title='Bilar';
     /* Egen byggare, så växlarna kan rita om rutan utan att bygga om allt. */
     _popupRebuild=bilarPopHTML;
+    _grafByggare['laddbox']={titel:'Laddboxens effekt',full:function(cid){return laddboxGraf(cid||'laddbox');}};   /* v1014 */
+    _grafOmRita=function(){var b=$('dlg-body');if(b)b.innerHTML=bilarPopHTML();};
     _bilStromUtk=null;try{regelHamta(false);}catch(e){}
     body=bilarPopHTML();
   }else if(which==='billadd'){title='Ladda bilen';_blMal='bil';_blAvArm=0;_blPrisArm=0;_blNuArm=0;
