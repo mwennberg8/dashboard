@@ -932,7 +932,7 @@ function husTomteHej(){
 
 /* v1008: HUSRAPPORTEN. Håll inne på vedboden (HUS_YTOR) så skriver Homey-appen
    en kort talad rapport om läget just nu och Home Assistant på minidatorn
-   läser upp den på Nest Hub i köket med Gemini-rösten (Kore, 50 %). Sidan
+   läser upp den på Nest Hub i köket med Gemini-rösten (Kore, 60 % sedan v1016). Sidan
    skickar bara det den själv ser just nu, som korta rader; appen lägger till
    priser och batteriplan, låter Gemini skriva texten och skickar den vidare.
    Appen svarar direkt och gör resten i bakgrunden – uppläsningen kommer
@@ -974,7 +974,7 @@ function husRapport(){
   if(Date.now()-_husRapportAt<20000){toast('Rapporten är redan på väg');return;}
   _husRapportAt=Date.now();
   toast('Huset skriver en rapport …');
-  appPost('/lasupp',{fakta:husRapportFakta(),volym:0.5}).then(function(r){
+  appPost('/lasupp',{fakta:husRapportFakta(),volym:0.6}).then(function(r){
     if(r&&r.upptagen)toast('En rapport läses redan upp');
     else if(r&&r.ok===false)toast('Rapporten gick inte: '+(r.fel||'okänt fel'));
     else toast('Rapporten läses upp i köket om en liten stund');
