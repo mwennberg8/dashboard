@@ -1916,7 +1916,7 @@ function openConfig(){
    en vippa: på = visas i rummet och i rumsrutans popup, av = döljs där. Valet
    ligger i CFG.rumDolj och följer med i synken. Alla enheter står med, även
    gruppmedlemmarna i RUM_DOLJ_DEV: rummets popup döljer dem redan, men
-   rumsrutornas popuper (Föröver och Styrbord i Uterum) visar dem. */
+   rumsrutornas popuper (Styrbord i Uterum) visar dem. */
 function cfgStyrningHTML(){
   var dolj=(CFG&&CFG.rumDolj)||{},zon={};
   rDevs().forEach(function(d){

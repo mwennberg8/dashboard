@@ -486,7 +486,7 @@ function husLjusBygg(el,svg,NS){
 /* Ljuset från en källa, 0–1, eller null om ingen lampa lyser: den starkast
    dimmade tända lampan. En lampa utan dimning (fönsterlamporna) räknas som
    full. Alla lampor som faktiskt lyser räknas, även de som är dolda i
-   rumsvyn (t.ex. Föröver och Styrbord i uterummet).
+   rumsvyn (t.ex. Styrbord i uterummet).
    k.zon = lamporna i zonen (utom k.utan), k.bara = en enda lampa,
    k.ids = just de här lamporna (fönster med egna lampor). */
 function husKallaLjus(k){

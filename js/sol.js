@@ -648,8 +648,8 @@ function zkSerieNu(k,x,v){
   if(x==='s')return (typeof FEED!=='undefined')?FEED.sea:null;
   return x==='t'?v.t:x==='h'?v.h:v.c;}
 function zkVal(k,s){_zkSer[k]=s;var b=$('dlg-body');if(b)b.innerHTML=zkPopHTML(k);}
-/* Lampor: samma regler som rumsvyn, men även de som rumsvyn döljer (Föröver,
-   Styrbord) – här är det hela rummet som ska gå att styra. */
+/* Lampor: samma regler som rumsvyn, men även de som rumsvyn döljer
+   (Styrbord) – här är det hela rummet som ska gå att styra. */
 function zkArLampa(d){return !!(RUM_LAMPA[d.id]||/fönster/i.test(rNamn(d))||rKlass(d)==='light');}
 /* Ett kort per enhet, i rumskortens form (.room). */
 /* v876: IKON EFTER VAD DET ÄR. AC:n visar sitt läge; annars namnet först

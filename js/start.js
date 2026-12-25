@@ -2862,7 +2862,7 @@ var _beType='dev',_beIcon=null,_beLabel=null,_beDev=null,_beAct=null,_beFlow=nul
 var _beIdx=null;
 
 /* ===== konfiguration (kugghjulet uppe till höger, sedan v675) ===== */
-const APP_VERSION='v1017';
+const APP_VERSION='v1018';
 const CFG_DEF={paNu:true,wxRubrik:true,wxRubrikPl:false,theme:'auto',scenario:0,glowmul:0.2,glowsharp:0.25,sharpV:2,night:0,nclock:'on',nclockOffset:0,krcOp:0.42,battkwh:24,showspot:true,sync:true,autoreload:true,
   priceGreen:0.20,priceRed:0.80,priceMoms:0,prisPaslag:0,shareLayout:true,
   /* Nollvärdena är de inställningar som visat sig fungera på plattan, inte
@@ -3010,7 +3010,7 @@ const DEMO={
 "31b961be-9db1-4ebc-a998-6be214d22529":{name:"K\u00f6k",class:"sensor",zone:"2ab5a003-0120-4c01-80f2-a237dcf4ba14",capabilitiesObj:{"measure_battery":{value:74},"measure_temperature":{value:24.7},"measure_humidity":{value:49.12}}},
 "331c4824-2fc0-4ebb-90e3-2c6591bba254":{name:"Husbatteri",class:"battery",zone:"31ebbf87-d88a-45d7-989c-c67bd2919d8f",capabilitiesObj:{"measure_battery":{value:64},"measure_power":{value:1720},"battery_charging_state":{value:"charging"}}},
 "33c12418-8958-4e4d-9075-09259e043da2":{name:"Tak",class:"light",zone:"2ab5a003-0120-4c01-80f2-a237dcf4ba14",capabilitiesObj:{"onoff":{value:false},"dim":{value:0.43}}},
-"38d7daa2-40c1-4cf5-a549-0b33eee1507c":{name:"F\u00f6r\u00f6ver",class:"light",zone:"5a349f9e-a371-44ec-bb9a-fbb8c555f9a3",capabilitiesObj:{"onoff":{value:false},"dim":{value:0.65}}},
+"38d7daa2-40c1-4cf5-a549-0b33eee1507c":{name:"Bordslampa",class:"light",zone:"5a349f9e-a371-44ec-bb9a-fbb8c555f9a3",capabilitiesObj:{"onoff":{value:false},"dim":{value:0.65}}},
 "40ac0440-9760-48f4-9723-212646c69d84":{name:"k\u00f6k 3",class:"light",zone:"2ab5a003-0120-4c01-80f2-a237dcf4ba14",capabilitiesObj:{"onoff":{value:false},"dim":{value:1}}},
 "40fc701a-4620-4e4e-b0fa-05e0eae0528e":{name:"AC",class:"socket",zone:"ddc3cdaa-8172-4c4a-97c9-22d8ec462972",capabilitiesObj:{"onoff":{value:false}}},
 "4bcd206f-8869-4860-bba7-c80fa18d9dbd":{name:"Styrbord",class:"light",zone:"5a349f9e-a371-44ec-bb9a-fbb8c555f9a3",capabilitiesObj:{"onoff":{value:false},"dim":{value:0.15}}},
@@ -3738,10 +3738,11 @@ const RUM_TOPP={
 const RUM_SIST={'04a44634-aa34-41ed-87c0-d1ab5ce4bedd':1};   /* Breveden */
 const RUM_SYNLIGA=4;                          /* hur många som står framme */
 const RUM_SYNLIGA_PLATTA=4;                   /* v832: på plattan, två rader med två (förut 3) */
-/* Enheter som inte ska stå i rumsvyn alls. Föröver och Styrbord i uterummet
-   styrs på annat sätt. De räknas inte heller in i "x av y tända". */
+/* Enheter som inte ska stå i rumsvyn alls. Styrbord i uterummet styrs på annat
+   sätt. De räknas inte heller in i "x av y tända".
+   v1018: Föröver är borta härifrån – den heter Bordslampa i Homey nu och ska
+   synas i Tänt/Släckt-popupen och i uterummets popup (Markus). */
 const RUM_DOLJ_DEV={
-  '38d7daa2-40c1-4cf5-a549-0b33eee1507c':1,   /* Föröver */
   '4bcd206f-8869-4860-bba7-c80fa18d9dbd':1,   /* Styrbord */
   /* KOKSBORDETS MEDLEMMAR. kok 1, 2 och 3 sitter i gruppen Koksbord och styrs
      alltid tillsammans - tre rader som gor exakt samma sak tar plats och gor
