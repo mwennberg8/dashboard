@@ -2623,7 +2623,10 @@ var _bfBusy=false;
    vecka och manad. Finns den anvands den framfor allt annat - utom for IDAG, dar
    live-loggen galler: Tibbers avrakning slapar och profit ar ofta null for dagen. */
 var TIB_VAR='tibber_kr';
-var _tibMinne=null;   /* v1019 */
+var _tibMinne=null,_tibAlla=null;   /* v1019, v1020 */
+/* v1020: prognosloggen och vyn Prognos mot utfall (js/batteri.js). */
+var KOSTPROG_KEY='kostprog_v1',KOSTPROG_DYGN=800,_kostProgAt=0,_kostProgPagar=false;
+var _khPer='dag',_khSida=0,_khVald=null;
 /* ===== v2-appen som källa =====
    Homey-appen com.mawe.dashboard hämtar Tibber i bakgrunden var sjätte timme,
    oavsett om någon har dashboarden öppen. Den är därför färskare än
@@ -2863,7 +2866,7 @@ var _beType='dev',_beIcon=null,_beLabel=null,_beDev=null,_beAct=null,_beFlow=nul
 var _beIdx=null;
 
 /* ===== konfiguration (kugghjulet uppe till höger, sedan v675) ===== */
-const APP_VERSION='v1019';
+const APP_VERSION='v1020';
 const CFG_DEF={paNu:true,wxRubrik:true,wxRubrikPl:false,theme:'auto',scenario:0,glowmul:0.2,glowsharp:0.25,sharpV:2,night:0,nclock:'on',nclockOffset:0,krcOp:0.42,battkwh:24,showspot:true,sync:true,autoreload:true,
   priceGreen:0.20,priceRed:0.80,priceMoms:0,prisPaslag:0,shareLayout:true,
   /* Nollvärdena är de inställningar som visat sig fungera på plattan, inte
