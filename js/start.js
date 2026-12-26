@@ -1819,6 +1819,7 @@ try{window.addEventListener('resize',function(){try{datorPassa();}catch(e){}});}
    och batteriplanen sköter den i Homey). v933: laddregeln (förslagen,
    raden i energirutan och avsnittet i batteripopupen) är borttagen. */
 var BATT_AUTO_AV=true;
+var BP_TOM=5;   /* v1023: % – så här tomt räknas batteriet som slut i planen (MIN_SOC i batteriplanen) */
 var REGEL_VARS=['battplan','energi_tidslinje','battladd_kalla','billadd_typ','battladd_max','battladd_start','battladd_spara','battladd_stopp','energi_bil','billadd_bokad','billadd_strom','battplan_auto','battladd_grans','musik_kalla'];   /* v921: battplan_auto */   /* v945: battladd_grans – batterivakten (energistyr 3.23.0) */
 var _regel=null,_regelAt=0,_regelLaddar=false,_regelFel='';
 var SAKVAKT={
@@ -2866,7 +2867,7 @@ var _beType='dev',_beIcon=null,_beLabel=null,_beDev=null,_beAct=null,_beFlow=nul
 var _beIdx=null;
 
 /* ===== konfiguration (kugghjulet uppe till höger, sedan v675) ===== */
-const APP_VERSION='v1022';
+const APP_VERSION='v1023';
 const CFG_DEF={paNu:true,wxRubrik:true,wxRubrikPl:false,theme:'auto',scenario:0,glowmul:0.2,glowsharp:0.25,sharpV:2,night:0,nclock:'on',nclockOffset:0,krcOp:0.42,battkwh:24,showspot:true,sync:true,autoreload:true,
   priceGreen:0.20,priceRed:0.80,priceMoms:0,prisPaslag:0,shareLayout:true,
   /* Nollvärdena är de inställningar som visat sig fungera på plattan, inte
