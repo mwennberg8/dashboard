@@ -1068,7 +1068,7 @@ async function demoSvar(vag, par) {
     const dt = m[1] === 'tv' ? 'first_air_date' : 'primary_release_date', fran = par[dt + '.gte'] || '', till = par[dt + '.lte'] || '9999';
     let l = DT.filter((t) => t.media_type === m[1] && (!ids || t.abo.some((x) => ids.includes(x))) && harG(t) && (t.release_date || t.first_air_date) >= fran && (t.release_date || t.first_air_date) <= till
       && (!par['with_runtime.lte'] || t.runtime <= par['with_runtime.lte']) && (!par.with_keywords || (par.with_keywords === '207317' && /snö|is/.test(titelAv(t)))) && (par.with_watch_monetization_types !== 'rent' || t['watch/providers'].results.SE.rent.length));
-    if (/date/.test(par.sort_by)) l = l.slice().sort((a, b) => arAv(b) - arAv(a)); if (/average/.test(par.sort_by)) l = l.slice().sort((a, b) => b.vote_average - a.vote_average);
+    if (/date/.test(par.sort_by)) l = l.slice().sort((a, b) => (arAv(b) - arAv(a)) * (/asc$/.test(par.sort_by) ? -1 : 1)); if (/average/.test(par.sort_by)) l = l.slice().sort((a, b) => b.vote_average - a.vote_average);
     return { results:l, total_pages:1, total_results:l.length };
   }
   if ((m = /^(movie|tv)\/(\d+)(\/watch\/providers)?$/.exec(vag))) {
