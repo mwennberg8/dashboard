@@ -178,7 +178,7 @@ self.addEventListener('push', (e) => {
   /* Ikon efter slag: sol på morgonen, måne på kvällen, prisstaplar för
      morgondagens elpris (id …-p, v1022), hus för
      sammanfattningarna. Notisen går att känna igen innan man läst den. */
-  const slag = d.dag ? (/-k($|-)/.test(d.dag) ? 'kvall' : (/-p$/.test(d.dag) ? 'pris' : 'morgon')) : 'sammanfattning';
+  const slag = d.dag ? (/-k($|-)/.test(d.dag) ? 'kvall' : (/-p($|-)/.test(d.dag) ? 'pris' : 'morgon')) : 'sammanfattning';
   e.waitUntil(self.registration.showNotification(titel, {
     body: d.prov ? 'Provnotis — allt fungerar.' : (d.text ? String(d.text) : 'Tryck för att läsa.'),
     icon: `${bas}icon-${slag}.png`,

@@ -2280,6 +2280,9 @@ function npDagar(P){
   var off=[1,0,-1].filter(function(o){return dagNyckelPlus(o)===P.dag;})[0];
   var vd=function(x){return kronVersal(x.toLocaleDateString('sv-SE',{weekday:'long'}));};
   return {off:off==null?null:off,ny:off===1?'Imorgon':off===0?'Idag':vd(d),fore:off===1?'Idag':off===0?'Igår':vd(f)};}
+/* Två decimaler som appens text avrundar dem (0,965 blir 0,97), så att talen på
+   sidan och i kommentaren är desamma. */
+function np2(v){return Math.round(v*100+1e-6)/100;}
 /* Klockslaget för ett steg. Dygnen när klockan ställs om har 23 eller 25
    timmar, och då räknas tiden från dygnets början och inte från midnatt. */
 function npKl(P,h){
@@ -2318,7 +2321,7 @@ function npGraf(P,D){
   if(fo.length)s+='<path d="'+trappa(fo,stegF)+'" fill="none" style="stroke:var(--faint)" stroke-width="1.5" stroke-dasharray="4 3" opacity=".8" vector-effect="non-scaling-stroke"/>';
   s+='<path d="'+linje+'" fill="none" stroke="url(#npLinje)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>';
   var iLo=0,iHi=0;ny.forEach(function(x,i){if(x<ny[iLo])iLo=i;if(x>ny[iHi])iHi=i;});
-  var tagg=function(i){return pgTagg(X((i+.5)*P.steg),Math.max(6,Y(ny[i])-9),num(ny[i],2),'',W,H);};
+  var tagg=function(i){return pgTagg(X((i+.5)*P.steg),Math.max(6,Y(ny[i])-9),num(np2(ny[i]),2),'',W,H);};
   return '<div class="pgraph-lager">'+s+tagg(iHi)+tagg(iLo)+'</div>'
     +'<div class="pgraph-x">'+['00','06','12','18','24'].map(function(t){return '<span>'+t+'</span>';}).join('')+'</div>'
     +'<div class="np-teck"><span><i style="background:linear-gradient(90deg,var(--ok),var(--gold),var(--hot))"></i>'+esc(D.ny)+'</span>'
@@ -2329,17 +2332,17 @@ function npHTML(n){
   var h='<section class="panel nt-sida pris nm">'
     +'<div class="nt-kick">Elpris'+(rub[1]?(' · '+esc(rub[1])):'')+(n.at?(' · kl '+battKlAv(n.at)):'')+'</div>'
     +'<h2 class="nt-rub">'+esc(notMinus(tg.rubrik||'Morgondagens elpris'))+'</h2>'
-    +(tg.ingress?('<p class="nt-ing">'+dagTal(esc(notMinus(tg.ingress)))+'</p>'):'');
+    +(tg.ingress?('<p class="nt-ing">'+esc(notMinus(tg.ingress))+'</p>'):'');
   /* Snittet och skillnaden mot dagen före. Under två procent är det "som". */
   var jmf='';
-  if(P.snittIdag>0&&P.snitt!=null){var pr=Math.round((P.snitt/P.snittIdag-1)*100),som=Math.abs(pr)<2;
+  if(P.snittIdag>0&&P.snitt!=null){var pr=Math.round((np2(P.snitt)/np2(P.snittIdag)-1)*100),som=Math.abs(pr)<2;
     jmf='<span class="np-jmf" style="--c:var(--'+(som?'dim':pr<0?'ok':'hot')+')">'
       +(som?('som '+D.fore.toLowerCase()):((pr<0?'▼ ':'▲ ')+Math.abs(pr)+' % mot '+D.fore.toLowerCase()))+'</span>';}
   h+='<div class="nm-ruta np-ruta"'+(klick||' style="cursor:default"')+'><div class="nm-rt" style="--c:var(--gold)">'+icon('lightning')+esc(D.ny)+'</div>'
-    +'<div class="np-topp"><div class="nm-stor">'+(P.snitt!=null?num(P.snitt,2):'–')+' <small>kr/kWh i snitt</small></div>'+jmf+'</div>'
+    +'<div class="np-topp"><div class="nm-stor">'+(P.snitt!=null?num(np2(P.snitt),2):'–')+' <small>kr/kWh i snitt</small></div>'+jmf+'</div>'
     +npGraf(P,D)+'</div>';
   var ruta=function(k,x,c){return x&&x.fran!=null?('<div class="pchip"><div class="pchip-k">'+k+'</div><div class="pchip-v" style="color:var(--'+c+')">'+npSpann(P,x)+'</div>'
-    +'<div class="pchip-s">'+nmKr(x.snitt)+' i snitt</div></div>'):'';};
+    +'<div class="pchip-s">'+nmKr(np2(x.snitt))+' i snitt</div></div>'):'';};
   var rutor=ruta('Billigaste 3 tim',P.billigast3,'ok')+ruta('Dyraste 3 tim',P.dyrast3,'hot');
   if(rutor)h+='<div class="pchips">'+rutor+'</div>';
   var tre=(tg.tre||[]).filter(function(x){return x&&(x.fet||x.text);}),farger=['ok','gold','blue'];
