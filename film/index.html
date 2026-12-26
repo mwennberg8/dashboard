@@ -87,6 +87,15 @@ svg{width:20px;height:20px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-wi
 .fgrupp p{font-size:13.5px;color:var(--faint);margin-top:1px}
 .fval{display:flex;flex-wrap:wrap;gap:9px;margin-top:10px}
 .fval .chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:transparent}
+.btal{display:block;margin-top:8px;font-size:22px;font-weight:780;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.breg{display:flex;align-items:center;gap:8px;max-width:520px;margin-top:2px}
+.breg .rund{flex:0 0 auto;margin:0;background:var(--kort);color:var(--ink)}
+.breg input{flex:1;min-width:0;height:44px;appearance:none;-webkit-appearance:none;background:none;cursor:pointer;touch-action:pan-y}
+.breg input::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--gold) var(--del,0%),var(--line) var(--del,0%))}
+.breg input::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-10px;border-radius:50%;background:var(--gold);border:3px solid var(--bg);box-shadow:0 1px 5px rgba(0,0,0,.4)}
+.breg input::-moz-range-track{height:6px;border-radius:3px;background:var(--line)}
+.breg input::-moz-range-progress{height:6px;border-radius:3px;background:var(--gold)}
+.breg input::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--gold);border:3px solid var(--bg)}
 .fot{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;gap:10px;justify-content:center;padding:12px var(--kant) calc(12px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line)}
 .fot .knapp.pri{flex:1;max-width:420px}
 

@@ -11,6 +11,8 @@
  *     Valfri, egen nyckel, 1 000 frågor i månaden – frågas därför bara när en
  *     titel öppnas, och svaret sparas i tre dygn. Täcker inte SVT Play, TV4 Play
  *     eller Viaplay.
+ *   OMDb (www.omdbapi.com): IMDb:s betyg. Valfri, egen nyckel, runt 1 000 frågor
+ *     om dagen. Ett betyg sparas i 30 dygn. Utan nyckel gäller TMDB:s betyg.
  *
  * NYCKLAR OCH VAL sparas på enheten och i Homeys Logic-variabel film_app_v1, så
  * att telefonerna och väggplattan får samma. Nyckeln ska aldrig in i repot, som
@@ -31,6 +33,7 @@ const IK = {
   installningar:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>',
   bock:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
   filter:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>',
+  plus:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12M12 6v12"/></svg>',
   kryss:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>',
   ut:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 16 17 7M9 7h8v8"/></svg>',
   spela:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5Z"/></svg>',
@@ -77,7 +80,7 @@ function tjanstNyckel(p) {
 /* Varje fält har en egen tidsstämpel, och det senast ändrade vinner. Annars hade
    en ny film i listan på telefonen slängt tjänsterna någon valt på plattan. */
 const SPAR = 'film_app_v1';
-const FALT = { nyckel:'', prisnyckel:'', mina:null, lista:[] };
+const FALT = { nyckel:'', prisnyckel:'', imdbnyckel:'', mina:null, lista:[] };
 let S = lsGet(SPAR, {}) || {};
 const val = (f) => (S[f] && S[f].v !== undefined ? S[f].v : FALT[f]);
 function satt(f, v) {
@@ -280,6 +283,49 @@ function prisLista(opt) {
 }
 const kr = (p) => (p && p.pris ? p.pris.toLocaleString('sv-SE', { minimumFractionDigits:0, maximumFractionDigits:2 }) + ' ' + (p.val === 'SEK' ? 'kr' : p.val) : '');
 
+/* ===================== IMDb-betyg (valfritt) ===================== */
+const harImdb = () => DEMO || !!val('imdbnyckel');
+const IMDB = lsGet('film_imdb_v1', {}) || {};   // { m603:[8.7, dag] }, 0 = saknar betyg
+let imdbTid = 0;
+const dagNr = () => Math.floor(Date.now() / DYGN);
+function imdbSparat(typ, t) {
+  if (DEMO) return t.vote_average || null;
+  const x = IMDB[typ[0] + t.id]; return x && dagNr() - x[1] < 30 ? x[0] : null;
+}
+async function omdb(id, nyckel) {
+  const ctl = new AbortController(), tid = setTimeout(() => ctl.abort(), 10000);
+  let r, j;
+  /* no-store: OMDb låter annars webbläsaren spara ett nej i en timme, även efter att nyckeln aktiverats. */
+  try {
+    r = await fetch('https://www.omdbapi.com/?apikey=' + encodeURIComponent(nyckel) + '&i=' + id, { signal:ctl.signal, cache:'no-store' });
+    j = await r.json();
+  } catch (e) { throw new Fel('imdbnat', 'IMDb-betygen går inte att hämta just nu.'); }
+  finally { clearTimeout(tid); }
+  /* Både fel nyckel och slut på dagens frågor ger 401. */
+  if (r.status === 401) throw /limit/i.test(j.Error || '') ? new Fel('imdbslut', 'Dagens frågor om IMDb-betyg är slut. Prova igen i morgon, eller ta bort betyget ur filtret.')
+    : new Fel('imdbnyckel', 'IMDb-nyckeln godkändes inte. Kontrollera att den är aktiverad från mejlet.');
+  return j;
+}
+/* Betyget, eller 0 när IMDb inte har något. */
+const IMDBFRAGOR = new Map();
+function imdb(typ, t) {
+  const har = imdbSparat(typ, t); if (har !== null) return Promise.resolve(har);
+  const k = typ[0] + t.id;
+  if (!IMDBFRAGOR.has(k)) IMDBFRAGOR.set(k, (async () => {
+    const x = await tmdb(typ + '/' + t.id + '/external_ids');
+    const j = /^tt\d+$/.test(x.imdb_id || '') ? await omdb(x.imdb_id, val('imdbnyckel')) : {};
+    const b = Number(j.imdbRating) || 0;
+    IMDB[k] = [b, dagNr()];
+    clearTimeout(imdbTid); imdbTid = setTimeout(() => {
+      for (const n of Object.keys(IMDB)) if (dagNr() - IMDB[n][1] >= 30) delete IMDB[n];
+      lsSet('film_imdb_v1', IMDB);
+    }, 500);
+    return b;
+  })().finally(() => IMDBFRAGOR.delete(k)));
+  return IMDBFRAGOR.get(k);
+}
+const betygText = (n) => Number(n).toLocaleString('sv-SE', { minimumFractionDigits:1, maximumFractionDigits:1 });
+
 /* ===================== Rader och affischer ===================== */
 let TYP = lsGet('film_typ', 'movie') === 'tv' ? 'tv' : 'movie';
 let KALLA = 'mina';      // 'mina', 'hyr', 'allt' eller en tjänstenyckel
@@ -345,7 +391,7 @@ function aktiva(typ) {
   for (const k of F.genrer) { const g = GENRER.find((x) => x[0] === k); if (gId(g, typ)) ut.push(['genrer', k, g[1]]); }
   if (typ === 'movie') ta('langd', LANGD);
   ta('ar', AR);
-  if (F.betyg) ut.push(['betyg', F.betyg, 'Betyg 7 eller mer']);
+  if (F.betyg) ut.push(['betyg', F.betyg, (harImdb() ? 'IMDb ' : 'Betyg ') + betygText(F.betyg) + '+']);
   if (F.sprak) ut.push(['sprak', F.sprak, 'På svenska']);
   if (F.sort) ta('sort', SORT);
   return ut;
@@ -362,13 +408,26 @@ function filterPar(typ) {
   if (F.langd && film) { p['with_runtime.lte'] = LANGD.find((l) => l[0] === F.langd)[2]; p['with_runtime.gte'] = 40; }
   if (F.ar) { const [a, b] = AR.find((x) => x[0] === F.ar)[2](); p[dag + '.gte'] = a + '-01-01'; p[dag + '.lte'] = b + '-12-31'; }
   if (F.sprak) p.with_original_language = 'sv';
-  if (F.betyg) { p['vote_average.gte'] = 7; p['vote_count.gte'] = 100; }
+  /* TMDB kan inte filtrera på IMDb. Med IMDb-nyckel gör TMDB en grovsållning 0,8
+     under gränsen, för att spara frågor, och filterSalla kollar det riktiga betyget. */
+  if (F.betyg) { p['vote_average.gte'] = Math.round((F.betyg - (harImdb() ? 0.8 : 0)) * 10) / 10; p['vote_count.gte'] = harImdb() ? 20 : 100; }
   if (F.sort === 'betyg') { p.sort_by = 'vote_average.desc'; p['vote_count.gte'] = F.tema || F.sprak || F.barn ? 100 : 500; }
   if (F.sort === 'nyast') { p.sort_by = dag + '.desc'; if (!F.ar || F.ar === 'nytt') p[dag + '.lte'] = idag(); p['vote_count.gte'] = Math.max(p['vote_count.gte'] || 0, 5); }
   return p;
 }
-const sallas = (typ) => typ === 'tv' && !!F.barn && F.genrer.some((k) => gId(GENRER.find((x) => x[0] === k), typ));
-const filterSalla = (typ) => (sallas(typ) ? (t) => (t.genre_ids || []).some((g) => g === 10762 || g === 10751) : null);
+const barnSallas = (typ) => typ === 'tv' && !!F.barn && F.genrer.some((k) => gId(GENRER.find((x) => x[0] === k), typ));
+const imdbSallas = () => !!F.betyg && harImdb();
+/* Det TMDB inte kan sålla själv. Null när inget behövs. */
+function filterSalla(typ) {
+  const barn = barnSallas(typ), grans = imdbSallas() ? Number(F.betyg) : 0;
+  if (!barn && !grans) return null;
+  return async (t) => {
+    if (barn && !(t.genre_ids || []).some((g) => g === 10762 || g === 10751)) return false;
+    if (!grans) return true;
+    try { return (await imdb(typ, t)) >= grans; }
+    catch (e) { if (/^imdb/.test(e.kod)) throw e; return false; }
+  };
+}
 
 async function upptack(typ, kalla, par, sida = 1) {
   const p = Object.assign({ language:'sv-SE', region:'SE', watch_region:'SE', include_adult:'false', page:sida }, par);
@@ -401,7 +460,7 @@ const ritad = (t) => '<span class="ritad" style="--h:' + ((t.id * 47) % 360) + '
 function kort(t, typ) {
   return '<a class="tit" href="' + adress(typ, t.id) + '" style="text-decoration:none" data-dom="' + typ + '/' + t.id + '"><span class="affisch">'
     + ritad(t) + (t.poster_path ? '<img src="' + esc(bild(t.poster_path, 'w342')) + '" alt="" loading="lazy" style="position:relative">' : '')
-    + '</span><b>' + esc(titelAv(t)) + '</b><small>' + esc(arAv(t)) + '</small></a>';
+    + '</span><b>' + esc(titelAv(t)) + '</b><small>' + [arAv(t), harImdb() && imdbSparat(typ, t) ? 'IMDb ' + betygText(imdbSparat(typ, t)) : ''].filter(Boolean).map(esc).join(' · ') + '</small></a>';
 }
 const vantar = (n) => Array(n).fill('<span class="tit vantar" aria-hidden="true"><span class="affisch"></span></span>').join('');
 
@@ -547,18 +606,25 @@ function galleri(rot, typ, krav, par, { salla, antal } = {}) {
   const jag = tur;
   rot.innerHTML = '<div class="galler" data-krav="' + esc(krav) + '">' + vantar(12) + '</div><div style="height:60px"></div>';
   const ruta = rot.firstChild, slut = rot.lastChild;
-  let sida = 0, sidor = 1, haller = false; const sedda = new Set();
+  let sida = 0, sidor = 1, haller = false, visade = 0; const sedda = new Set();
   const inget = () => { rot.innerHTML = '<div class="tom"><b>Inget hittades</b>' + (antal ? 'Ta bort ett filter eller välj Allt bland tjänsterna.' : 'Filmdatabasen har inga titlar för det här valet just nu.') + '</div>'; if (antal) antal.textContent = ''; };
   const mer = async () => {
     if (haller || sida >= sidor || jag !== tur) return; haller = true;
     try {
       const j = await urval(typ, krav, par, sida + 1); if (jag !== tur) return;
-      if (!sida) { ruta.innerHTML = ''; if (antal) antal.textContent = antalText(j, typ, krav); }
+      let l = (j.results || []).filter((t) => !sedda.has(t.id) && sedda.add(t.id));
+      if (salla) { const ok = await Promise.all(l.map(salla)); if (jag !== tur) return; l = l.filter((t, i) => ok[i]); }
       sida++; sidor = Math.min(j.total_pages || 1, 25);
-      const l = (j.results || []).filter((t) => (!salla || salla(t)) && !sedda.has(t.id) && sedda.add(t.id));
+      /* Platshållarna står kvar tills det finns något att visa – med ett strängt betyg kan de första sidorna vara tomma. */
+      if (!visade && l.length) { ruta.innerHTML = ''; if (antal) antal.textContent = antalText(j, typ, krav); }
+      visade += l.length;
       ruta.insertAdjacentHTML('beforeend', l.map((t) => kort(t, typ)).join('')); bevaka(ruta);
-      if (!sedda.size && sida >= sidor) inget();
-    } catch (e) { if (jag === tur) { sidor = sida; if (!sida) { HEMMARKE = ''; if (antal) antal.textContent = ''; rot.innerHTML = felruta(e, true); } } }
+      if (!visade && sida >= sidor) inget();
+    } catch (e) {
+      if (jag !== tur) return;
+      sidor = sida; HEMMARKE = '';
+      if (!visade) { if (antal) antal.textContent = ''; rot.innerHTML = felruta(e, true); } else slut.innerHTML = '<p class="tom" style="padding-top:10px">' + esc(e.message) + '</p>';
+    }
     haller = false;
     if (jag === tur && slut.isConnected && sida < sidor && slut.getBoundingClientRect().top < innerHeight + 500) mer();
   };
@@ -567,7 +633,7 @@ function galleri(rot, typ, krav, par, { salla, antal } = {}) {
 }
 /* Antalet är säkert bara när TMDB har gjort hela urvalet. */
 function antalText(j, typ, krav) {
-  if (BLANDAD(typ, krav) || sallas(typ)) return typ === 'tv' ? 'Serier' : 'Filmer';
+  if (BLANDAD(typ, krav) || barnSallas(typ) || imdbSallas()) return typ === 'tv' ? 'Serier' : 'Filmer';
   const n = j.total_results || 0, en = n === 1;
   /* Med Viaplay bland tjänsterna räknar TMDB med dess hyrfilmer, som sedan sållas bort. */
   const hogst = typ === 'movie' && krav === 'mina' && mina().includes('viaplay') ? 'Upp till ' : '';
@@ -588,6 +654,12 @@ function filterRad() {
     + (l.length ? l.map((x) => '<button class="chip vald" data-bort="' + x[0] + ':' + x[1] + '" aria-label="Ta bort ' + esc(x[2]) + '">' + esc(x[2]) + IK.kryss + '</button>').join('')
       : gen.map((x) => '<button class="chip" data-f="' + x[0] + ':' + x[1] + '">' + esc(x[2]) + '</button>').join('')) + '</div>';
 }
+/* Bara märkena ändras – sidan ritas inte om, så att man står kvar där man är. */
+let markTid = 0;
+function filterMarken() {
+  for (const x of ovrig.querySelectorAll('[data-f]')) { const [f, v] = x.dataset.f.split(':'); x.setAttribute('aria-pressed', filterVald(f, v)); }
+  betygVisa(); clearTimeout(markTid); markTid = setTimeout(raknaFilter, 250);
+}
 /* Slår av eller på ett val. Genrerna är flerval, resten ett i taget. */
 function valjFilter(s) {
   const i = s.indexOf(':'), f = s.slice(0, i), v = s.slice(i + 1);
@@ -605,17 +677,37 @@ function visaFilter() {
     + grupp('Passar för', 'barn', film ? BARN : [[F.barn || 'barn7', 'Barn och familj']], film ? 'Familjefilmer med svensk åldersgräns. Filmer som saknar åldersgräns visas inte.' : '')
     + grupp('Genre', 'genrer', GENRER.filter((g) => gId(g, TYP)), 'Välj flera för att smalna av.')
     + (film ? grupp('Längd', 'langd', LANGD) : '') + grupp('Årtal', 'ar', AR)
-    + '<fieldset class="fgrupp"><legend>Mer</legend><div class="fval"><button class="chip" data-f="betyg:7" aria-pressed="' + !!F.betyg + '">Betyg 7 eller mer</button><button class="chip" data-f="sprak:sv" aria-pressed="' + !!F.sprak + '">På svenska</button></div></fieldset>'
+    + betygGrupp()
+    + '<fieldset class="fgrupp"><legend>Mer</legend><div class="fval"><button class="chip" data-f="sprak:sv" aria-pressed="' + !!F.sprak + '">På svenska</button></div></fieldset>'
     + grupp('Visa först', 'sort', SORT) + '</div>'
     + '<div class="fot"><button class="knapp" data-gor="filterrensa">Rensa</button><button class="knapp pri" data-gor="filterklar" id="fklar">Visa</button></div>';
   raknaFilter();
 }
+/* Lägsta betyg: reglage i steg om 0,1, med knappar för den som vill träffa exakt. */
+const BMIN = 5, BMAX = 9.5;
+function betygGrupp() {
+  return '<fieldset class="fgrupp"><legend>' + (harImdb() ? 'Lägsta betyg på IMDb' : 'Lägsta betyg') + '</legend>'
+    + (harImdb() ? '' : '<p>Betygen kommer från TMDB. <a class="lank" style="min-height:0;font-size:inherit" href="#tjanster">Lägg in en nyckel för IMDb</a></p>')
+    + '<output class="btal" id="btal" for="breg"></output><div class="breg"><button class="rund" data-steg="-1" aria-label="Sänk gränsen">' + IK.nej + '</button>'
+    + '<input type="range" id="breg" min="' + BMIN + '" max="' + BMAX + '" step="0.1" value="' + (F.betyg || BMIN) + '" aria-label="Lägsta betyg">'
+    + '<button class="rund" data-steg="1" aria-label="Höj gränsen">' + IK.plus + '</button></div>'
+    + '<div class="fval">' + ['6', '7', '7.5', '8', '8.5'].map((b) => '<button class="chip" data-f="betyg:' + b + '" aria-pressed="' + filterVald('betyg', b) + '">' + b.replace('.', ',') + '+</button>').join('') + '</div></fieldset>';
+}
+function betygVisa() {
+  if (!$('breg')) return;
+  $('btal').textContent = F.betyg ? betygText(F.betyg) + ' eller mer' : 'Alla betyg';
+  $('breg').value = F.betyg || BMIN;
+  $('breg').setAttribute('aria-valuetext', $('btal').textContent);
+  $('breg').style.setProperty('--del', (($('breg').value - BMIN) / (BMAX - BMIN)) * 100 + '%');
+}
+function betygSatt(n) { const v = Math.round(Math.min(BMAX, Math.max(BMIN, n)) * 10) / 10; F.betyg = v <= BMIN ? '' : String(v); }
 /* Knappen visar hur många träffar valen ger, innan man går tillbaka. */
 let raknTur = 0;
 async function raknaFilter() {
+  betygVisa();
   const jag = ++raknTur, k = $('fklar'); if (!k) return;
   k.textContent = 'Visa ' + (TYP === 'tv' ? 'serier' : 'filmer');
-  if (BLANDAD(TYP, KALLA) || sallas(TYP) || (KALLA === 'mina' && !mina().length)) return;
+  if (BLANDAD(TYP, KALLA) || barnSallas(TYP) || imdbSallas() || (KALLA === 'mina' && !mina().length)) return;
   try { const j = await upptack(TYP, KALLA, filterPar(TYP)); if (jag === raknTur && $('fklar')) $('fklar').textContent = j.total_results ? 'Visa ' + antalText(j, TYP, KALLA).toLowerCase() : 'Inga träffar'; } catch (e) {}
 }
 
@@ -679,7 +771,7 @@ async function visaTitel(typ, id) {
   const titel = titelAv(t), orig = t.original_title || t.original_name || '';
   const e = erbjudanden(t['watch/providers']), b = besked(e);
   const fakta = [arAv(t), typ === 'movie' ? (t.runtime ? tid(t.runtime) : '') : (t.number_of_seasons ? t.number_of_seasons + (t.number_of_seasons === 1 ? ' säsong' : ' säsonger') : ''),
-    alder(t, typ), t.vote_count > 10 ? 'Betyg ' + t.vote_average.toLocaleString('sv-SE', { minimumFractionDigits:1, maximumFractionDigits:1 }) + ' av 10' : ''].filter(Boolean);
+    alder(t, typ), harImdb() ? '' : (t.vote_count > 10 ? 'Betyg ' + betygText(t.vote_average) + ' av 10' : '')].filter(Boolean);
   const genrer = (t.genres || []).map((g) => g.name).slice(0, 3).join(', ');
   const roller = ((t.credits && t.credits.cast) || []).slice(0, 4).map((c) => c.name).join(', ');
   const regi = typ === 'movie' ? ((t.credits && t.credits.crew) || []).filter((c) => c.job === 'Director').map((c) => c.name).slice(0, 2).join(', ') : (t.created_by || []).map((c) => c.name).slice(0, 2).join(', ');
@@ -689,7 +781,7 @@ async function visaTitel(typ, id) {
   document.title = titel + ' – Filmkväll';
   ovrig.innerHTML = '<div class="bak">' + ritad(t) + (t.backdrop_path ? '<img src="' + esc(bild(t.backdrop_path, 'w1280')) + '" alt="" style="position:absolute;inset:0">' : '') + knappar() + '</div>'
     + '<div class="sida"><h2 class="namn">' + esc(titel) + '</h2>'
-    + '<p class="fakta">' + esc(fakta.join(' · ')) + (genrer ? '<br>' + esc(genrer) : '') + (orig && orig !== titel ? '<br>Originaltitel: ' + esc(orig) : '') + '</p>'
+    + '<p class="fakta">' + esc(fakta.join(' · ')) + '<span id="imdb"></span>' + (genrer ? '<br>' + esc(genrer) : '') + (orig && orig !== titel ? '<br>Originaltitel: ' + esc(orig) : '') + '</p>'
     + '<div class="besked ' + b[0] + '">' + b[1] + '<div><b>' + esc(b[2]) + '</b><span>' + esc(b[3]) + '</span></div></div>'
     + '<div id="vagar">' + grupper(e, titel, null) + '</div>'
     + '<p class="text" id="handling">' + esc(t.overview || '') + '</p>'
@@ -699,6 +791,12 @@ async function visaTitel(typ, id) {
   if ($('lika')) bevaka($('lika'));
   /* Många titlar saknar svensk beskrivning. Då visas den engelska. */
   if (!t.overview) tmdb(typ + '/' + id, { language:'en-US' }).then((x) => { if (jag === tur && $('handling')) { $('handling').lang = 'en'; $('handling').textContent = x.overview || ''; } }).catch(() => {});
+  if (harImdb()) {
+    const satt = (x) => { if (jag === tur && $('imdb')) $('imdb').textContent = (fakta.length ? ' · ' : '') + x; };
+    /* Går IMDb inte att nå visas TMDB:s betyg, med avsändaren utskriven. */
+    const reserv = () => { if (t.vote_count > 10) satt('TMDB ' + betygText(t.vote_average)); };
+    imdb(typ, t).then((b) => (b ? satt('IMDb ' + betygText(b)) : reserv()), reserv);
+  }
   priser(typ, id).then((p) => { if (p && jag === tur && $('vagar')) $('vagar').innerHTML = grupper(e, titel, p); })
     .catch((x) => { if (jag === tur && $('vagar')) $('vagar').insertAdjacentHTML('beforeend', '<p class="fler">' + (x && (x.kod === 401 || x.kod === 403) ? 'Prisnyckeln godkändes inte.' : (x && x.kod === 429 ? 'Månadens prisfrågor är slut.' : 'Priserna gick inte att hämta just nu.')) + '</p>'); });
 }
@@ -727,6 +825,9 @@ async function visaTjanster() {
   $('nycklar').innerHTML = DEMO ? '<div class="kort"><h3>Demo</h3><p>Titlarna är påhittade. Koppla till filmdatabasen för att se vad som finns på riktigt.</p><div class="knappar"><button class="knapp pri" data-gor="demoslut">Avsluta demon</button></div></div>'
     : '<div class="kort"><h3>Priser och direktlänkar</h3><p>Valfritt. Med en gratis nyckel från <a class="lank" style="min-height:0" target="_blank" rel="noopener" href="https://developers.movieofthenight.com">Movie of the Night</a> visas priset för att hyra och köpa, och knapparna öppnar rätt titel direkt. Det gäller bland annat Apple TV, Prime Video, Netflix, Disney+, HBO Max och SkyShowtime.</p>'
       + nyckelForm('prisnyckel', val('prisnyckel') ? 'Byt nyckel (en är sparad)' : 'Prisnyckel') + '</div></form></div>'
+      + '<div class="kort"><h3>IMDb-betyg</h3><p>' + (val('imdbnyckel') ? 'Kopplat. Betygen kommer från IMDb via OMDb.' : 'Valfritt. Med en gratis nyckel från OMDb visas och filtreras filmerna efter IMDb:s betyg i stället för TMDB:s.') + '</p>'
+      + (val('imdbnyckel') ? '' : '<ol><li>Öppna <a class="lank" style="min-height:0" target="_blank" rel="noopener" href="https://www.omdbapi.com/apikey.aspx">OMDb:s sida för nycklar</a>, välj FREE och fyll i din e-post.</li><li>Öppna mejlet från OMDb och tryck på länken som aktiverar nyckeln.</li><li>Kopiera nyckeln ur mejlet och klistra in den här.</li></ol>')
+      + nyckelForm('imdbnyckel', val('imdbnyckel') ? 'Byt nyckel' : 'Nyckel från OMDb') + '</div></form></div>'
       + '<div class="kort"><h3>Filmdatabasen TMDB</h3><p>' + (val('nyckel') ? 'Kopplad.' : 'Inte kopplad.') + '</p>' + (val('nyckel') ? '' : NYCKELSTEG) + nyckelForm('nyckel', val('nyckel') ? 'Byt nyckel' : 'Nyckel från TMDB') + '</div></form>' + DELAS + '</div>';
   if (!harNyckel) return;
   $('tjval').innerHTML = '<div class="kort"><p>Hämtar tjänsterna…</p></div>';
@@ -752,6 +853,12 @@ async function sparaNyckel(form) {
     satt('nyckel', v); MINNE.clear(); UTBUD = null; HEMMARKE = '';
     toast('Kopplad till TMDB');
     if (!mina().length && location.hash !== '#tjanster') location.hash = '#tjanster'; else visa_();
+  } else if (f === 'imdbnyckel') {
+    kn.disabled = true; kn.textContent = 'Provar nyckeln…';
+    try { await omdb('tt0133093', v); }
+    catch (e) { if (e.kod !== 'imdbslut') { visa(e.message); return; } }
+    finally { kn.disabled = false; kn.textContent = 'Spara nyckeln'; }
+    satt('imdbnyckel', v); HEMMARKE = ''; toast('Kopplad till IMDb-betygen'); visaTjanster();
   } else {
     satt('prisnyckel', v); try { localStorage.removeItem('film_priser_v1'); } catch (e) {}
     toast('Prisnyckeln är sparad'); visaTjanster();
@@ -782,7 +889,7 @@ addEventListener('hashchange', () => visa_());
 function bakat() { if (stegIn > 0) { stegIn--; history.back(); } else location.hash = ''; }
 function kalla() {
   $('kalla').innerHTML = DEMO ? '' : '<img src="https://www.themoviedb.org/assets/2/v4/logos/v2/blue_short-8e7b30f73a4020692ccca9c88bafe5dcb6f8a62a4c6bc55cd9ba82bb2cd95f6c.svg" alt="TMDB" data-bort>'
-    + 'Titlar och bilder kommer från TMDB, tjänsterna från JustWatch' + (val('prisnyckel') ? ', priserna från Movie of the Night' : '') + '. This product uses the TMDB API but is not endorsed or certified by TMDB.';
+    + 'Titlar och bilder kommer från TMDB, tjänsterna från JustWatch' + (val('prisnyckel') ? ', priserna från Movie of the Night' : '') + (val('imdbnyckel') ? ', IMDb-betygen från OMDb' : '') + '. This product uses the TMDB API but is not endorsed or certified by TMDB.';
 }
 let toastTid = 0;
 function toast(t) { $('toast').textContent = t; $('toast').classList.add('on'); clearTimeout(toastTid); toastTid = setTimeout(() => $('toast').classList.remove('on'), 2400); }
@@ -806,10 +913,9 @@ document.addEventListener('click', (ev) => {
   else if (d.f) {
     valjFilter(d.f);
     if (location.hash !== '#filter') { scrollTo(0, 0); visaHem(); return; }
-    /* Bara märkena ändras – sidan ritas inte om, så att man står kvar där man är. */
-    for (const x of ovrig.querySelectorAll('[data-f]')) { const [f, v] = x.dataset.f.split(':'); x.setAttribute('aria-pressed', filterVald(f, v)); }
-    raknaFilter();
-  } else if (d.gor === 'filter') ga('#filter');
+    filterMarken();
+  } else if (d.steg) { betygSatt(Number(F.betyg || BMIN) + d.steg / 10); filterMarken(); }
+  else if (d.gor === 'filter') ga('#filter');
   else if (d.gor === 'filterklar') { hemScroll = 0; bakat(); }
   else if (d.gor === 'filterrensa') { F = TOMT(); visaFilter(); }
   else if (d.gor === 'bak') bakat();
@@ -821,6 +927,7 @@ document.addEventListener('click', (ev) => {
   else if (d.gor === 'demo') { DEMO = true; UTBUD = null; HEMMARKE = ''; visa_(); }
   else if (d.gor === 'demoslut') { DEMO = false; UTBUD = null; HEMMARKE = ''; stegIn = 0; location.hash = ''; }
 });
+document.addEventListener('input', (ev) => { if (ev.target.id === 'breg') { betygSatt(Number(ev.target.value)); filterMarken(); } });
 document.addEventListener('submit', (ev) => {
   ev.preventDefault();
   if (ev.target.dataset.nyckel) sparaNyckel(ev.target); else $('sok').blur();

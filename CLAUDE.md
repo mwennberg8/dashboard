@@ -58,7 +58,7 @@ lokalt, `skarmbackup_<id>` i appen) skrivs en gång och aldrig över.
 `film/index.html` + `film/film.js`: egen liten app som visar vad som finns på
 streamingtjänsterna i Sverige. Öppnas med knappen längst ner i TV-popupen
 (`filmKnapp` i `js/styrning.js`). Titlar och tjänster kommer från TMDB, priser
-från Movie of the Night. Nycklarna matas in i appen och delas via Homeys
+från Movie of the Night och IMDb-betyg från OMDb. Nycklarna matas in i appen och delas via Homeys
 Logic-variabel `film_app_v1` – de får aldrig läggas i repot. Demoläge:
 `film/index.html?demo=1`.
 
