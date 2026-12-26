@@ -21,7 +21,7 @@
  *  färska eller misslyckas — en cachad temperatur är värre än ingen.
  */
 
-const CACHE = 'dashboard-v8';
+const CACHE = 'dashboard-v9';
 
 /* Det som behövs för att sidan ska kunna starta. Ikonerna har versionslösa
    namn men byts sällan; blir de fel räcker en avinstallation. */
@@ -59,6 +59,7 @@ const SKAL = [
   './icon-maskable-512.png',
   './icon-morgon.png',
   './icon-kvall.png',
+  './icon-pris.png',
   './icon-sammanfattning.png',
   './badge-96.png',
   /* Husbilderna (456 kB tillsammans): utan dem blev husbilden trasig om sidan
@@ -174,9 +175,10 @@ self.addEventListener('push', (e) => {
   const bas = self.location.pathname.replace(/[^/]*$/, '');
   const url = d.dag ? `${bas}?notis=${encodeURIComponent(d.dag)}`
     : (d.period ? `${bas}?kronika=${encodeURIComponent(d.period)}` : bas);
-  /* Ikon efter slag: sol på morgonen, måne på kvällen, hus för
+  /* Ikon efter slag: sol på morgonen, måne på kvällen, prisstaplar för
+     morgondagens elpris (id …-p, v1022), hus för
      sammanfattningarna. Notisen går att känna igen innan man läst den. */
-  const slag = d.dag ? (/-k($|-)/.test(d.dag) ? 'kvall' : 'morgon') : 'sammanfattning';
+  const slag = d.dag ? (/-k($|-)/.test(d.dag) ? 'kvall' : (/-p$/.test(d.dag) ? 'pris' : 'morgon')) : 'sammanfattning';
   e.waitUntil(self.registration.showNotification(titel, {
     body: d.prov ? 'Provnotis — allt fungerar.' : (d.text ? String(d.text) : 'Tryck för att läsa.'),
     icon: `${bas}icon-${slag}.png`,
