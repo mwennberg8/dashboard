@@ -554,7 +554,7 @@ function visaHem() {
   topp('Filmkväll');
   if (!DEMO && !val('nyckel')) { visaStart(); return; }
   if (SOKT) { sokNu(SOKT); return; }
-  const marke = [DEMO, TYP, KALLA, JSON.stringify(F), mina().join(), listan().join(), idag()].join('|');
+  const marke = [DEMO, TYP, KALLA, JSON.stringify(F), mina().join(), idag()].join('|');
   if (HEMMARKE === marke) return;
   HEMMARKE = marke;
   ritaHem();
@@ -581,10 +581,8 @@ async function ritaHem() {
     return;
   }
   h += '<div id="heroplats"></div>';
-  if (listan().length) h += '<section class="sek"><div class="sek-h"><h2>Min lista</h2><button data-gor="lista">Visa alla</button></div><div class="rad" id="r-minlista">' + vantar(4) + '</div></section>';
   for (const [k, namn] of RADER[TYP]) h += '<section class="sek" id="s-' + k + '"><div class="sek-h"><h2>' + namn + '</h2><button data-alla="' + k + '" aria-label="Visa alla: ' + namn + '">Visa alla</button></div><div class="rad" data-krav="' + esc(KALLA) + '" id="r-' + k + '">' + vantar(6) + '</div></section>';
   hem.innerHTML = h;
-  if (listan().length) listKort(12).then((x) => { if (jag === tur && $('r-minlista')) { $('r-minlista').innerHTML = x; bevaka($('r-minlista')); } });
   let trasiga = 0;
   /* En rad hämtas först när den närmar sig skärmen. */
   const laddaRad = ([k, , par]) => {
@@ -592,7 +590,7 @@ async function ritaHem() {
       if (jag !== tur || !$('r-' + k)) return;
       let l = j.results || [];
       if (k === 'popular' && l.length) hero(l.slice(0, 5));
-      if (!l.length) { $('s-' + k).remove(); if (!hem.querySelector('.sek:not(:has(#r-minlista))') && !$('heroplats').innerHTML) $('heroplats').innerHTML = '<div class="tom"><b>Inget hittades</b>Filmdatabasen har inga titlar för det här valet just nu.</div>'; return; }
+      if (!l.length) { $('s-' + k).remove(); if (!hem.querySelector('.sek') && !$('heroplats').innerHTML) $('heroplats').innerHTML = '<div class="tom"><b>Inget hittades</b>Filmdatabasen har inga titlar för det här valet just nu.</div>'; return; }
       $('r-' + k).innerHTML = l.map((t) => kort(t, TYP)).join(''); bevaka($('r-' + k));
     }).catch((e) => {
       if (jag !== tur) return;
@@ -776,8 +774,8 @@ async function raknaFilter() {
 /* Min lista sparar bara typ och id ("m603", "t1399") – resten hämtas. */
 let LISTSORT = '', SOKSORT = '';
 const LISTVAL = [['', 'Senast sparad'], ...SORT.slice(1)], SOKVAL = [['', 'Bäst träff'], ...SORT.slice(1)];
-async function listKort(max, sort) {
-  const l = listan().slice(0, max || 100);
+async function listKort(sort) {
+  const l = listan();
   const x = await Promise.all(l.map((s) => { const typ = s[0] === 't' ? 'tv' : 'movie';
     return tmdb(typ + '/' + s.slice(1), { language:'sv-SE' }).then((t) => ({ t, typ }), () => null); }));
   return (await sortera(x.filter(Boolean), sort)).map((y) => kort(y.t, y.typ, sort === 'betyg')).join('');
@@ -786,7 +784,7 @@ async function visaLista() {
   const jag = ++tur; topp('Min lista', true);
   if (!listan().length) { ovrig.innerHTML = '<div class="tom"><b>Listan är tom</b>Tryck på bokmärket på en film eller serie för att spara den här.</div>'; return; }
   ovrig.innerHTML = (listan().length > 1 ? sortRad('lista', LISTSORT, LISTVAL) : '') + '<div class="galler" id="alla">' + vantar(Math.min(12, listan().length)) + '</div>';
-  const h = await listKort(0, LISTSORT); if (jag !== tur) return;
+  const h = await listKort(LISTSORT); if (jag !== tur) return;
   if (!h) { ovrig.innerHTML = felruta(new Fel('nat', 'Filmdatabasen svarar inte.'), true); return; }
   $('alla').innerHTML = h; bevaka($('alla'));
 }
