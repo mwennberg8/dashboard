@@ -2242,7 +2242,11 @@ function metricVizHTML(cfg,kort){if(!cfg||cfg.graph===false)return '';
   const rub=(g&&cfg.vsub)?grafRubrik(cid,computeMetric(cfg).label):'';
   /* Tidsval och helskärm bara när det finns en graf att styra. */
   return g?(kort?(rub+popKort(g+grafTidsval(cid))):(rub+g+grafTidsval(cid))):'';}
-function dayBarsHTML(field,unit,color){let o=daysGet();let keys=Object.keys(o).sort();
+function dayBarsHTML(field,unit,color){let o=daysGet();
+  /* v1019: solens dygn ur appen (progRader), days_v1 är bara reserv. */
+  if(field==='sol'){const ut={},tk=dayKey(),R=progRader();Object.keys(o).forEach(k=>{ut[k]={sol:o[k].sol};});
+    Object.keys(R).forEach(k=>{if(k<tk&&R[k].a!=null)ut[k]={sol:R[k].a};});o=ut;}
+  let keys=Object.keys(o).sort();
   if(keys.length<2&&SOURCE==='demo-data'){o={};const t=Date.now();for(let i=6;i>=0;i--){const d=new Date(t-i*86400000).toISOString().slice(0,10);o[d]={sol:30+Math.round(Math.random()*80),cost:8+Math.round(Math.random()*35)};}keys=Object.keys(o).sort();}
   if(keys.length<2)return '';
   keys=keys.slice(-7);const P=PAL[curTheme]||PAL.dark,col=P[color]||P.blue;

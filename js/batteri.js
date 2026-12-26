@@ -1097,9 +1097,104 @@ function buildCostPopup(){
       /* v964: batteriplanen i samma kort som grafen. */
       +(function(){if(!pgPlanSyns())return '';try{return pdOff===-1?battPlanIgarHTML():battPlanHTML();}catch(e){return '<div class="bp"><div class="bp-txt">Batteriplanen kunde inte visas: '+esc((e&&e.message)||'okänt fel')+'</div></div>';}})())   /* v896–v898 */
 
-      +dSec('Senaste dagarna')+popKort(dayBarsHTML('cost','kr per dag','warm'));
+      +kostDagarHTML()+kostManadHTML();   /* v1019 */
   return body;
 }
+/* ===== v1019: DYGNETS OCH MÅNADENS KOSTNAD MED PROGNOS =====
+   Staplarna läste days_v1, som bara fylls medan sidan är öppen och vars kopia i
+   Homey blev trasig (oläsbar JSON) i mitten av december – då blev rutan tom.
+   Nu kommer dygnen ur Tibbers facit, som Homey-appen hämtar i bakgrunden
+   (monSrcDag: Tibber, sedan Insights, sedan den egna loggen). Beloppen är
+   Tibbers, alltså elpriset utan elnätsavgift – samma mått som "Hittills". */
+function kostDag(dk){
+  if(SOURCE==='demo-data'){var n=+dk.slice(8,10)*7+(+dk.slice(5,7))*3;return 34+(n*13)%29;}
+  var o=monGet();if(!o.tib&&_tibMinne)o.tib=_tibMinne;
+  var x=monSrcDag(o,dk);return (x&&x.k!=null&&isFinite(x.k))?Number(x.k):null;}
+/* Medel av de sju senaste hela dygnen (minst tre). Sju är valt mot utfallet
+   september–december 2026: jämnt med tre och tio dygn, men lugnare än tre. */
+function kostSnitt(){
+  var s=0,n=0;for(var i=1;i<=7;i++){var v=kostDag(dagNyckelPlus(-i));if(v!=null){s+=v;n++;}}
+  return n>=3?s/n:null;}
+function kostKwhSnitt(){
+  var s=0,n=0,o=monGet();if(!o.tib&&_tibMinne)o.tib=_tibMinne;
+  for(var i=1;i<=7;i++){var x=monSrcDag(o,dagNyckelPlus(-i));if(x&&x.ki>0){s+=x.ki;n++;}}
+  return n>=3?s/n:null;}
+/* Tibbers eget timpris (okalibrerat), samma bas som accumulatedCost. */
+function kostPris(t){
+  var d=new Date(t),r=_prisJ&&_prisJ.d&&_prisJ.d[dayKey(d)];if(!Array.isArray(r))return null;
+  if(r.length<=48)return typeof r[d.getHours()]==='number'?r[d.getHours()]:null;
+  var s=0,n=0;for(var q=0;q<4;q++){var v=r[d.getHours()*4+q];if(typeof v==='number'){s+=v;n++;}}
+  return n?s/n:null;}
+/* Vad elen väntas kosta mellan två tider, timme för timme: batteriplanens
+   förbrukning och batteriladdning minus solprognosen, gånger timpriset. Utan
+   plan används veckans medelförbrukning. null om någon timme saknar pris. */
+function kostVantad(fran,till){
+  var P=null;try{P=battPlanData();}catch(e){}
+  var h=(P&&P.h&&P.h.length&&(!P.at||Date.now()-P.at<2*3600000))?P.h:[],kap=Number(P&&P.kap)||22,verk=0.89;   /* 0,89 in och ut = planens 79 % */
+  var plan={};h.forEach(function(x,i){
+    var fore=i?h[i-1][4]:(P.soc!=null?Math.max(0,(P.soc-5)/95*kap):x[4]);
+    plan[x[0]]={pris:x[2],last:x[3],batt:x[4]-fore};});
+  var medel=kostKwhSnitt(),summa=0;
+  for(var t=Math.floor(fran/3600000)*3600000;t<till;t+=3600000){
+    var del=(Math.min(till,t+3600000)-Math.max(fran,t))/3600000,x=plan[t],kwh,pris=x&&isFinite(x.pris)?x.pris:kostPris(t);
+    if(pris==null)return null;
+    if(x&&isFinite(x.last)){
+      kwh=x.last+(P.styr===false||!isFinite(x.batt)?0:(x.batt>0?x.batt/verk:x.batt*verk));
+      var e=null;try{e=_prog&&_prog.dagar&&_prog.dagar[dayKey(new Date(t))];}catch(e1){}
+      var sol=e&&e.timmar&&e.timmar.length===24?e.timmar[new Date(t).getHours()]:0;
+      if(isFinite(sol))kwh-=sol/1000;
+    }else if(medel!=null)kwh=medel/24;
+    else return null;
+    summa+=Math.max(0,kwh)*pris*del;
+  }
+  return summa;}
+function kostMidnatt(n){var d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate()+n).getTime();}
+function kostIdag(){
+  var hit=cap(DEV.pulse,'accumulatedCost'),nu=Date.now(),slut=kostMidnatt(1);
+  hit=(hit!=null&&isFinite(hit))?Number(hit):null;
+  var kvar=kostVantad(nu,slut);
+  if(kvar==null){var s=kostSnitt();if(s!=null)kvar=s*(slut-nu)/86400000;}
+  return {hit:hit,tot:(hit!=null&&kvar!=null)?hit+kvar:null};}
+function kostKr(v){return Math.round(v).toLocaleString('sv-SE');}
+function kostDagarHTML(){
+  var I=kostIdag(),DN=['sö','må','ti','on','to','fr','lö'],dagar=[];
+  for(var i=7;i>=1;i--){var dk=dagNyckelPlus(-i);dagar.push({v:kostDag(dk),namn:DN[new Date(dk+'T12:00:00').getDay()]});}
+  var finns=dagar.some(function(d){return d.v!=null;});
+  if(!finns&&I.hit==null)return dSec('Senaste dagarna')+popKort('<div class="viz-empty">Inga dygn från Tibber än</div>');
+  var topp=I.tot!=null?I.tot:(I.hit||0),mx=Math.max.apply(null,dagar.map(function(d){return d.v||0;}).concat([topp,1]));
+  var hojd=function(v){return Math.max(3,Math.round(v/mx*56));};
+  var h='<div class="dbars kd">'+dagar.map(function(d){
+    return '<div class="dbar"><span class="dbar-v">'+(d.v==null?'–':kostKr(d.v))+'</span>'+(d.v==null?'':'<i style="height:'+hojd(d.v)+'px;background:var(--warm)"></i>')
+      +'<span class="dbar-d">'+d.namn+'</span></div>';}).join('');
+  var hH=hojd(topp),hF=I.hit!=null?Math.min(hH,Math.round(I.hit/mx*56)):0;
+  h+='<div class="dbar kd-idag"><span class="dbar-v">'+(I.hit==null?'–':(I.tot!=null?'ca ':'')+kostKr(topp))+'</span>'
+    +'<i class="kd-prog" style="height:'+hH+'px"><b style="height:'+hF+'px"></b></i><span class="dbar-d">idag</span></div></div>';
+  var rad=I.hit==null?'Dagens kostnad har inte kommit från Tibber än'
+    :'<span><b>'+kostKr(I.hit)+' kr</b> hittills idag</span>'+(I.tot!=null?'<span>landar på <b>ca '+kostKr(I.tot)+' kr</b></span>':'');
+  return dSec('Senaste dagarna')+popKort(h+'<div class="kd-rad">'+rad+'</div>');}
+function kostManad(){
+  var idag=dayKey(),mk=idag.slice(0,7),dag=+idag.slice(8,10),antal=new Date(+mk.slice(0,4),+mk.slice(5,7),0).getDate();
+  var klart=0,saknas=0,s=kostSnitt(),I=kostIdag();
+  for(var i=1;i<dag;i++){var v=kostDag(mk+'-'+('0'+i).slice(-2));if(v==null)saknas++;else klart+=v;}
+  var hit=klart+(I.hit||0),kvarD=antal-dag;
+  if(s==null&&(saknas||kvarD||I.tot==null))return {hit:hit,tot:null,saknas:saknas,kvarD:kvarD,man:+mk.slice(5,7)-1};
+  var tot=klart+(I.tot!=null?I.tot:Math.max(I.hit||0,s))+saknas*(s||0);
+  if(kvarD){var im=kostVantad(kostMidnatt(1),kostMidnatt(2));tot+=(im!=null?im:s)+(kvarD-1)*s;}
+  return {hit:hit,tot:tot,saknas:saknas,kvarD:kvarD,snitt:s,man:+mk.slice(5,7)-1};}
+function kostManadHTML(){
+  var M=kostManad(),namn=INS_MON[M.man];
+  var info='Det som är klart är Tibbers belopp för månadens dygn plus dagens kostnad hittills. Resten av idag räknas timme för timme: '
+    +'batteriplanens förbrukning och laddning, minus solprognosen, gånger timpriset. Morgondagen räknas likadant när priserna har kommit (ca 13). '
+    +'Övriga dagar antas kosta som snittet av de sju senaste'+(M.snitt!=null?' ('+kostKr(M.snitt)+' kr per dag)':'')+'. '
+    +'Billaddning som inte har börjat syns inte i dagens prognos. Elnätsavgiften ingår inte.';
+  var rub='<div class="dsec">Prognos för '+namn+' '+infoBlock('kostman',info)+'</div>';
+  if(M.tot==null)return rub+popKort('<div class="kd-rad"><span><b>'+kostKr(M.hit)+' kr</b> hittills</span><span>för få dygn för en prognos</span></div>');
+  var pct=M.tot>0?Math.min(100,Math.round(M.hit/M.tot*100)):0,tio=function(v){return Math.round(v/10)*10;};
+  return rub+popKort('<div class="km-topp"><b>ca '+kostKr(tio(M.tot))+' <small>kr</small></b><span>'+pct+' % av prognosen hittills</span></div>'
+    +'<div class="zk-mat km-mat"><i style="width:'+pct+'%"></i></div>'
+    +'<div class="kd-rad"><span><b>'+kostKr(M.hit)+' kr</b> hittills</span><span><b>ca '+kostKr(tio(Math.max(0,M.tot-M.hit)))+' kr</b> kvar'
+      +(M.kvarD?' · '+M.kvarD+(M.kvarD===1?' dag':' dagar'):' idag')+'</span></div>'
+    +(M.saknas?'<div class="dbar-cap">'+M.saknas+' dygn saknas hos Tibber och räknas som snittet</div>':''));}
 function dlgAga(){try{if(_dlgObs)_dlgObs.takeRecords();}catch(e){}}
 function openDetail(which){var r=openDetailKarna(which);dlgAga();return r;}
 function openDetailKarna(which){

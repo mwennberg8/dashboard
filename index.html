@@ -4666,6 +4666,21 @@ body.vaggplatta .hus-tomte .tt-vink{animation:none}
 #dlg.zkpop .zk-grafkort>.graf-verktyg:first-child{margin-top:0}
 #dlg.zkpop .zk-grafkort .pgraph,#dlg.zkpop .zk-grafkort .dbars{margin-top:0;margin-bottom:0}
 #dlg.zkpop .zk-grafkort .dbars{padding-top:4px}
+/* v1019: dygnens kostnad och månadens prognos i kostnadspopupen. */
+.dbars.kd{justify-content:space-between;gap:4px}
+.kd .dbar{flex:1 1 0;min-width:0}
+.kd .dbar i{width:min(26px,80%)}
+.kd .dbar-v,.kd .dbar-d{font-size:11px;white-space:nowrap}
+.kd .kd-idag .dbar-v,.kd .kd-idag .dbar-d{color:var(--ink)}
+.kd .dbar i.kd-prog{position:relative;overflow:hidden;background:color-mix(in srgb,var(--warm) 32%,transparent)}
+.kd-prog b{position:absolute;left:0;right:0;bottom:0;background:var(--warm)}
+.kd-rad{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;margin-top:10px;font-size:12.5px;font-weight:600;color:var(--dim);font-variant-numeric:tabular-nums}
+.kd-rad b,.km-topp b{color:var(--ink);font-weight:780}
+.km-topp{display:flex;align-items:baseline;justify-content:space-between;gap:12px;font-size:12.5px;font-weight:600;color:var(--dim)}
+.km-topp b{font-size:24px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.km-topp small{font-size:14px;font-weight:650;color:var(--dim)}
+.zk-mat.km-mat{height:12px;border-radius:7px;margin-top:8px}
+.km-mat i{border-radius:7px 0 0 7px}
 #dlg.zkpop .seg-row{background:color-mix(in srgb,var(--ink) 7%,transparent);border-radius:12px;padding:3px;gap:2px}
 #dlg.zkpop .seg-row .seg-btn{border:0;background:none;color:var(--faint);border-radius:9px;box-shadow:none}
 #dlg.zkpop .seg-row .seg-btn.on{background:var(--panel-a);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.2)}

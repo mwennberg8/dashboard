@@ -284,6 +284,7 @@ async function fetchFromHomey(){
     var v=syncPlock(obj,k);
     if(v==null){lasProtRad(k,'-',fore,null,
       syncNyttFormat(obj)?'kopian har fack, men inget för den här enheten':'saknas i kopian');return;}
+    if(syncTrasig(v)){lasProtRad(k,'-',fore,null,'trasig i kopian');return;}   /* v1019 */
     if(k==='secScale_v1')v=scaleSammanfoga(v);
     else if(k===ENH_KEY)v=enhSammanfoga(v);
     lasProtRad(k,(obj[syncKey(k)]!=null?syncKey(k):k),fore,v,'');

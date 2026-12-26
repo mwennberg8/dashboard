@@ -810,11 +810,12 @@ async function tibKrFetch(){
     var pm=(o.tib&&o.tib.m)||{}, pd=(o.tib&&o.tib.d)||{}, fore=Object.keys(pm).length;
     var m=Object.assign({},kapa(pm,7),kapa(j.m,7)), d=Object.assign({},kapa(pd,10),kapa(j.d,10));
     var dk=Object.keys(d).sort(); while(dk.length>70)delete d[dk.shift()];
-    o.tib={m:m,d:d,at:j.at||null};
+    o.tib=_tibMinne={m:m,d:d,at:j.at||null};   /* v1019: i minnet också, om lagringen är full */
     o.tibd={ok:true,md:Object.keys(m).length,dd:Object.keys(d).length,at:j.at||null,
             kalla:kalla, appFel:(kalla==='app'?null:_appFel),
             ny:Object.keys(j.m||{}).length,behallna:Math.max(0,Object.keys(m).length-Object.keys(j.m||{}).length)};
     monSave(o); render();
+    try{if(_dlgWhich==='cost'&&_popupRebuild){var kb=$('dlg-body');if(kb)kb.innerHTML=_popupRebuild();}}catch(e){}
   }catch(e){var ox=monGet();ox.tibd={err:'fel vid läsning: '+(e&&e.message||e)};monSave(ox);}}
 /* Prioritet per dygn: Tibbers facit > aterfyllt ur Insights > live-loggen. */
 function monSrcDag(o,dk){
@@ -1486,7 +1487,7 @@ async function appBackupSpara(manuell){
     /* Layoutnycklar lagras under sitt eget fack sa att den andra enhetstypens
        layout star kvar orord i kopian. */
     if(DELADE_KEYS.indexOf(k)>=0)continue;      /* v738: se deladSkriv */
-    if(v!=null)obj[syncKey(k)]=v;
+    if(v!=null&&!syncTrasig(v))obj[syncKey(k)]=v;
   }
   var deladMed=deladSkriv(obj);
   /* Nar DET HAR facket senast skrevs. */
@@ -1538,6 +1539,12 @@ async function appBackupSpara(manuell){
 function appSkickGet(){try{var o=JSON.parse(localStorage.getItem(APP_SKICK_KEY)||'{}');return (o&&typeof o==='object')?o:{};}catch(e){return {};}}
 /* Kort fingeravtryck av en sträng (djb2) – bara för att se om en nyckel ändrats. */
 function strHash(s){s=String(s);var h=5381;for(var i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return (h>>>0).toString(36)+':'+s.length;}
+/* v1019: ETT TRASIGT VÄRDE SYNKAS ALDRIG. 2026-12-13 hamnade days_v1 och
+   proglog_v1 som avhuggen JSON i Homeys kopia. Varje enhet som läste kopian fick
+   en oläsbar logg, som då börjades om från noll. */
+function syncTrasig(v){
+  if(typeof v!=='string'||!/^\s*[\[{]/.test(v))return false;
+  try{JSON.parse(v);return false;}catch(e){return true;}}
 async function appBackupLas(){
   if(FJ_RAM)return 0;
   var lista=await appGet('/backup');
@@ -1626,6 +1633,7 @@ async function appBackupLas(){
          lyckas men ingenting ändrades. */
       if(v==null){_appLasSist.hopp.push(k);continue;}
       if(typeof v!=='string'){try{v=JSON.stringify(v);}catch(e){v='';}}
+      if(syncTrasig(v)){_appLasSist.hopp.push(k);lasProtRad(k,finns,null,null,'trasig i kopian');continue;}   /* v1019 */
       /* SAMMA SKYDD SOM I fetchFromHomey. Hojderna ligger i fack per enhetstyp
          i EN nyckel, och den har vagen - backupen fran Homey-appen - gick forbi
          sammanfogningen i v540. Eftersom bootSync foredrar appen framfor
