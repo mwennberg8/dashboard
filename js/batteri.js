@@ -918,8 +918,8 @@ function byggBatt(){
    Dygnsplanen som skriptet "Energi · batteriplan" räknar varje timme: för
    varje timme ladda (från nätet), spara eller ur (batteriet täcker huset).
    I provläget (styr = false) styr den ingenting – den visar vad den skulle göra. */
-var BP_FARG={ladda:'var(--blue)',spara:'var(--gold)',ur:'var(--ok)'};
-var BP_NAMN={ladda:'Ladda',spara:'Spara',ur:'Ur'};
+var BP_FARG={ladda:'var(--blue)',spara:'var(--gold)',ur:'var(--ok)',tom:'var(--faint)'};
+var BP_NAMN={ladda:'Ladda',spara:'Spara',ur:'Ur',tom:'Tomt'};
 function battPlanData(){
   if(typeof SOURCE!=='undefined'&&SOURCE==='demo-data'){
     var h0=Math.floor(Date.now()/3600000)*3600000,dag=dayStart(),ut=[];
@@ -963,15 +963,40 @@ function battPlanSpann(t0,t1,arNu){
   if(!arNu&&a.dag===b.dag)return fa+'–'+b.kl;
   return fa+' – '+(b.dag?b.dag+' ':'')+b.kl;
 }
+/* v1023: TOMT BATTERI. Planens Ur är normal drift, och med tomt batteri gör den
+   ingenting – raden sa ändå "Ur 2 → 5 %" (golvet är 5 %, batteriet stod på 2).
+   En Ur-timme som börjar med tomt batteri heter nu Tomt, och nivån stiger bara
+   när planen laddar. Ger {l, t0, slut} per plantimme, slut = laddnivå i %. */
+function battPlanTimmar(P){
+  var kap=Number(P.kap)||23,niva=(P.soc!=null&&isFinite(P.soc))?Number(P.soc):null;
+  return (P.h||[]).map(function(x){
+    var p=Math.round(x[4]/kap*95+5),tom=x[1]==='ur'&&niva!=null&&niva<=BP_TOM;
+    if(niva==null||x[1]==='ladda')niva=Math.max(p,niva||0);
+    else if(!tom)niva=Math.min(niva,p);
+    return {l:tom?'tom':x[1],t0:x[0],slut:niva};});
+}
+/* Samma sak bakåt: delar ett Ur-block där batteriet enligt historiken var tomt. */
+function battTomtBakat(t0,t1){
+  var d0=dayStart(),p=((HIST7&&HIST7['battpct'])||[]).filter(function(q){return q&&q.t<d0;})
+    .concat((HIST['batt']||[]).filter(function(q){return q&&q.t>=d0;}))
+    .filter(function(q){return q.v!=null&&isFinite(q.v)&&q.t<t1;}).sort(function(a,b){return a.t-b.t;});
+  var ut=[],l='ur',a=t0;
+  p.forEach(function(q){var ny=q.v<=BP_TOM?'tom':'ur';if(ny===l)return;
+    if(q.t>a){ut.push({l:l,t0:a,t1:q.t});a=q.t;}
+    l=ny;});
+  ut.push({l:l,t0:a,t1:t1});
+  return ut;
+}
 /* v902: planens tidslinje som block {l, t0, t1}: det som redan hänt ur
    battplan.f (lägesbytena, batteriplan 1.1.0) fram till nu, och sedan planen
    framåt ur battplan.h. */
 function battPlanSegment(P){
   var nu=Date.now(),ut=[],f=Array.isArray(P.f)?P.f:[];
   for(var i=0;i<f.length;i++){var x=f[i];if(!x||!BP_NAMN[x[1]])continue;
-    var t1=Math.min(nu,(i+1<f.length)?f[i+1][0]:nu);if(t1>x[0])ut.push({l:x[1],t0:x[0],t1:t1});}
-  (P.h||[]).forEach(function(x){var t0=Math.max(x[0],nu),t1=x[0]+3600000;
-    if(t1>nu&&BP_NAMN[x[1]])ut.push({l:x[1],t0:t0,t1:t1});});
+    var t1=Math.min(nu,(i+1<f.length)?f[i+1][0]:nu);if(t1<=x[0])continue;
+    if(x[1]==='ur')ut=ut.concat(battTomtBakat(x[0],t1));else ut.push({l:x[1],t0:x[0],t1:t1});}
+  battPlanTimmar(P).forEach(function(x){var t0=Math.max(x.t0,nu),t1=x.t0+3600000;
+    if(t1>nu&&BP_NAMN[x.l])ut.push({l:x.l,t0:t0,t1:t1});});
   return ut;
 }
 /* v902: gårdagens beslut som rader, i stället för planen framåt. */
@@ -1032,19 +1057,18 @@ function battPlanHTML(off){
   if(!P||!P.h||!P.h.length)return '<div class="bp">'+rubrik+'<div class="bp-txt">Hämtar planen från Homey… <small style="display:block;opacity:.8;margin-top:3px">'+esc(battPlanVarfor())+'</small></div></div>';
   if(P.at&&nu-P.at>2*3600000)return '<div class="bp">'+rubrik+'<div class="bp-txt">Planen har inte uppdaterats sedan '+esc(regelKl(P.at))
     +'. Kontrollera flödet "Energi · batteriplan (kod)" i Homey.</div></div>';
-  var kap=Number(P.kap)||23,pct=function(kwh){return Math.round(kwh/kap*95+5);};
   /* Blocken från nu, med laddnivån i början och slutet. */
   var bl=[],soc0=(P.soc!=null)?P.soc:null;
-  P.h.forEach(function(x){if(x[0]+3600000<=nu)return;var s=bl[bl.length-1],t1=x[0]+3600000;
-    if(s&&s.a===x[1]&&s.t1===x[0]){s.t1=t1;s.slut=pct(x[4]);}
-    else bl.push({a:x[1],t0:Math.max(x[0],nu),t1:t1,start:s?s.slut:soc0,slut:pct(x[4])});});
+  battPlanTimmar(P).forEach(function(x){if(x.t0+3600000<=nu)return;var s=bl[bl.length-1],t1=x.t0+3600000;
+    if(s&&s.a===x.l&&s.t1===x.t0){s.t1=t1;s.slut=x.slut;}
+    else bl.push({a:x.l,t0:Math.max(x.t0,nu),t1:t1,start:s?s.slut:soc0,slut:x.slut});});
   if(!bl.length)return '<div class="bp">'+rubrik+'<div class="bp-txt">Inga priser framåt än – planen räknas när de kommer.</div></div>';
   var rader=bl.map(function(b,k){
     var tid=battPlanSpann(b.t0,b.t1,k===0);
     var niva=(b.start!=null&&b.slut!==b.start)?(b.start+' → '+b.slut+' %'):(b.slut+' %');
     return '<div class="bp-r"><i class="bp-pr bp-'+b.a+'"></i><span class="bp-rt">'+esc(tid)+'</span><b>'+BP_NAMN[b.a]+'</b><span class="bp-rn">'+niva+'</span></div>';}).join('');
   var info='Batteriplanen räknas varje timme i Homey (skriptet "Energi · batteriplan") för alla timmar med kända priser – i dag, och efter ca 13 även i morgon. '
-    +'Varje timme får ett läge: <b>ladda</b> från nätet, <b>spara</b> (ingen urladdning – huset tar från nätet) eller <b>ur</b> – batteriet täcker huset. '
+    +'Varje timme får ett läge: <b>ladda</b> från nätet, <b>spara</b> (ingen urladdning – huset tar från nätet) eller <b>ur</b> – batteriet täcker huset. <b>Tomt</b> betyder att batteriet är slut och att huset tar från nätet tills planen laddar igen. '
     +'Den väljer det billigaste schemat med elpris och avgifter, 79 % verkningsgrad, 0,30 kr slitage per laddad kWh, husets förbrukning '
     +'per timme (som den lär sig, vardag och helg för sig) och hur fort batteriet kan ladda vid sin temperatur'
     +(P.laddKw?' (nu '+num(P.laddKw,1)+' kW'+(P.temp!=null?' vid '+num(P.temp,0)+' °C':'')+')':'')+'. '
@@ -1058,6 +1082,9 @@ function battPlanHTML(off){
     else if(P.man==='bil')lageTxt='Bilen laddar – bilvakten håller batteriet.';
     else if(P.auto===false)lageTxt='Väntar på att batteriplanen i Homey ska se Auto (inom en minut).';
   }
+  /* v1023: tomt och ingen laddning på gång – säg varför inget händer. */
+  if(!lageTxt&&bl[0].a==='tom'&&!bl.some(function(b){return b.a==='ladda';})&&!battManSegment().length)
+    lageTxt='Batteriet är tomt. Prisskillnaden är för liten för att det ska löna sig att ladda från nätet.';
   return '<div class="bp"><div class="ww-h bp-h">Batteriplan '+battPlanMarke()+infoBlock('bplan',info)+'</div>'
     +(lageTxt?'<div class="bp-txt bp-lage">'+esc(lageTxt)+'</div>':'')
     /* v923: blockstapeln borttagen – planen syns i remsan under prisgrafen. */
