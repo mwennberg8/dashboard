@@ -1,0 +1,19 @@
+{
+  "id": "/dashboard/film/",
+  "name": "Filmkväll",
+  "short_name": "Filmkväll",
+  "description": "Se vilka filmer och serier som finns på era streamingtjänster",
+  "lang": "sv",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#2e3440",
+  "theme_color": "#2e3440",
+  "categories": ["entertainment"],
+  "icons": [
+    { "src": "ikon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "ikon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "ikon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

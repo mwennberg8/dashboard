@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2e3440">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Filmkväll</title>
+<link rel="manifest" href="film.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="ikon-192.png">
+<link rel="apple-touch-icon" href="ikon-192.png">
+<script>
+/* Temat sätts före första målningen. Dashboarden skickar med sitt (?tema=),
+   annars gäller telefonens. */
+(function(){
+  var m=/[?&]tema=(light|dark)/.exec(location.search),t=m&&m[1];
+  if(!t)t=window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';
+  document.documentElement.setAttribute('data-theme',t);
+  document.querySelector('meta[name=theme-color]').content=t==='light'?'#eceff4':'#2e3440';
+})();
+</script>
+<style>
+/* Samma Nord-färger som dashboarden (index.html, :root). */
+:root{
+  --ink:#eceff4; --dim:#cdd6e2; --faint:#9aa3b3;
+  --bg:#2e3440; --kort:#3b4252; --falt:#353d4b; --vald:#566178; --line:rgba(216,222,233,.13);
+  --ok:#a3be8c; --ok-t:#b5cf9f; --warm:#d08770; --warm-t:#e0a17a; --gold:#ebcb8b; --blue:#81a1c1; --violet:#b48ead; --hot:#e08a92;
+  --pa-ok:#263021;
+  --skugga:0 10px 26px -16px rgba(0,0,0,.7);
+  --sans:"Inter Tight","Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --kant:max(16px,env(safe-area-inset-left));
+}
+:root[data-theme="light"]{
+  --ink:#2e3440; --dim:#434c5e; --faint:#626c7e;
+  --bg:#eceff4; --kort:#ffffff; --falt:#ffffff; --vald:#ffffff; --line:rgba(46,52,64,.14);
+  --ok:#7a9a5c; --ok-t:#4f6f38; --warm:#cf7551; --warm-t:#a94f2e; --gold:#ca9a3e; --blue:#5980ab; --violet:#7d5f92; --hot:#a5333e;
+  --pa-ok:#ffffff;
+  --skugga:0 10px 24px -16px rgba(46,52,64,.4);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%;scrollbar-width:none;background:var(--bg)}
+body{font-family:var(--sans);color:var(--ink);background:var(--bg);line-height:1.42;min-height:100vh;
+  -webkit-tap-highlight-color:transparent;padding-bottom:calc(28px + env(safe-area-inset-bottom))}
+[hidden]{display:none!important}
+button,input{font:inherit;color:inherit}
+button{appearance:none;border:0;background:none;cursor:pointer;touch-action:manipulation}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+svg{width:20px;height:20px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.wrap{max-width:1180px;margin:0 auto}
+
+/* Toppen */
+.topp{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(10px + env(safe-area-inset-top)) var(--kant) 10px}
+.topp-rad{display:flex;align-items:center;gap:6px;min-height:44px}
+.topp h1{flex:1;font-size:21px;font-weight:780;letter-spacing:-.01em}
+.rund{width:44px;height:44px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:var(--dim)}
+.rund:first-child{margin-left:-10px}.rund:last-child{margin-right:-10px}
+.rund:active{background:var(--line)}
+.sokruta{display:flex;align-items:center;gap:10px;height:48px;padding:0 6px 0 15px;margin-top:6px;border-radius:16px;
+  background:var(--falt);border:1px solid var(--line);color:var(--faint)}
+.sokruta:focus-within{border-color:var(--blue)}
+.sokruta input{flex:1;min-width:0;height:100%;border:0;background:none;outline:0;font-size:16px;color:var(--ink)}
+.sokruta input::placeholder{color:var(--faint);opacity:1}
+.sokruta input::-webkit-search-cancel-button{display:none}
+.sokruta .rund{width:38px;height:38px;margin:0}
+
+/* Val: film/serier och tjänst */
+.seg{display:flex;margin:4px var(--kant) 0;padding:3px;border-radius:14px;background:var(--line)}
+.seg button{flex:1;height:40px;border-radius:11px;font-size:14px;font-weight:680;color:var(--dim)}
+.seg button[aria-pressed=true]{background:var(--vald);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:12px var(--kant) 4px}
+.chips::-webkit-scrollbar,.rad::-webkit-scrollbar,html::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;height:42px;padding:0 15px;border-radius:21px;display:inline-flex;align-items:center;gap:8px;
+  background:var(--kort);color:var(--dim);font-size:14px;font-weight:660;white-space:nowrap;border:1.5px solid transparent}
+.chip[aria-pressed=true]{border-color:var(--blue);color:var(--ink)}
+.chip .logo{width:24px;height:24px;border-radius:6px;font-size:10px;margin-left:-6px}
+
+/* Raderna */
+.sek{margin-top:24px}
+.sek-h{display:flex;align-items:center;justify-content:space-between;padding:0 var(--kant);min-height:40px}
+.sek-h h2{font-size:18px;font-weight:760;letter-spacing:-.01em}
+.sek-h button{height:40px;padding:0 0 0 14px;color:var(--faint);font-size:14px;font-weight:640}
+.rad{display:flex;gap:12px;overflow-x:auto;scrollbar-width:none;padding:2px var(--kant) 6px;scroll-snap-type:x proximity;scroll-padding-left:var(--kant)}
+.rad .tit{flex:0 0 132px;scroll-snap-align:start}
+.galler{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:18px 12px;padding:6px var(--kant)}
+.tit{display:block;text-align:left;min-width:0;border-radius:14px}
+.tit:active .affisch{transform:scale(.98)}
+.affisch{position:relative;display:block;aspect-ratio:2/3;border-radius:14px;overflow:hidden;background:var(--kort);box-shadow:var(--skugga);transition:transform .12s}
+.affisch img{width:100%;height:100%;object-fit:cover;display:block}
+.ritad{position:absolute;inset:0;display:flex;align-items:flex-end;padding:12px 11px 46px;font-size:15px;line-height:1.18;font-weight:780;color:#fff;hyphens:auto;-webkit-hyphens:auto;
+  background:linear-gradient(165deg,hsl(var(--h) 38% 46%),hsl(calc(var(--h) + 38) 42% 22%));overflow-wrap:anywhere}
+.tit b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:8px;font-size:13.5px;font-weight:660;line-height:1.28}
+.tit small{display:block;color:var(--faint);font-size:12.5px;margin-top:1px}
+.dom{position:absolute;left:6px;right:6px;bottom:6px;height:32px;padding:0 9px 0 5px;border-radius:9px;display:flex;align-items:center;gap:7px;
+  background:rgba(24,28,36,.9);color:#eceff4;font-size:12.5px;font-weight:700;white-space:nowrap}
+.dom i{width:8px;height:8px;margin-left:5px;border-radius:50%;background:#9aa3b3;flex:0 0 auto}
+.dom.ingar{color:#c3dcae}.dom.gratis{color:#c3dcae}.dom.hyr{color:#f0c39b}.dom.hyr i{background:#d08770}
+.dom .logo{width:22px;height:22px;border-radius:5px;font-size:9px}
+.logo{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;overflow:hidden;color:#fff;font-weight:800;background:var(--f,#5e6a80)}
+.logo img{width:100%;height:100%;object-fit:cover;display:block}
+.vantar .affisch{animation:puls 1.3s ease-in-out infinite alternate}
+@keyframes puls{to{opacity:.5}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* Överst på startsidan */
+.hero{position:relative;display:block;width:calc(100% - 2*var(--kant));margin:14px var(--kant) 0;aspect-ratio:16/10;border-radius:22px;overflow:hidden;text-align:left;background:var(--kort);box-shadow:var(--skugga)}
+.hero>img,.hero>.ritad{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.hero>.ritad{font-size:0}
+.hero-t{position:absolute;inset:auto 0 0 0;padding:54px 18px 16px;color:#fff;background:linear-gradient(transparent,rgba(16,19,26,.88))}
+.hero-t b{display:block;font-size:24px;line-height:1.14;font-weight:800;letter-spacing:-.015em}
+.hero-t span{display:block;margin-top:5px;font-size:14px;color:#dfe5ee}
+
+/* Titelsidan */
+.bak{position:relative;aspect-ratio:16/9;max-height:52vh;width:100%;background:var(--kort);overflow:hidden}
+.bak img{width:100%;height:100%;object-fit:cover;display:block}
+.bak .ritad{font-size:0}
+.bak::after{content:"";position:absolute;inset:55% 0 0;background:linear-gradient(transparent,var(--bg))}
+.bak .rund{position:absolute;z-index:1;top:calc(10px + env(safe-area-inset-top));margin:0;background:rgba(24,28,36,.72);color:#fff}
+.bak .tillbaka{left:12px}.bak .spara{right:12px}
+.spara[aria-pressed=true] svg{fill:currentColor}
+.sida{padding:0 var(--kant)}
+.sida h2.namn{font-size:27px;line-height:1.14;font-weight:800;letter-spacing:-.018em;margin-top:6px;text-wrap:balance}
+.fakta{margin-top:7px;color:var(--dim);font-size:14px}
+.besked{display:flex;align-items:center;gap:13px;margin-top:17px;padding:14px 16px;border-radius:18px;background:var(--kort);box-shadow:var(--skugga)}
+.besked .logo{width:44px;height:44px;border-radius:11px;font-size:15px}
+.besked b{display:block;font-size:17px;line-height:1.25;font-weight:760}
+.besked div span{display:block;font-size:14px;color:var(--dim);margin-top:2px}
+.besked .mark{width:44px;height:44px;border-radius:50%;flex:0 0 auto;display:flex;align-items:center;justify-content:center;background:var(--line)}
+.besked.ingar b,.besked.gratis b{color:var(--ok-t)}.besked.hyr b{color:var(--warm-t)}
+.text{margin-top:17px;font-size:15.5px;line-height:1.55;color:var(--dim);max-width:68ch}
+.grupp{margin-top:24px}
+.grupp h3,.kort h3{font-size:16px;font-weight:760;margin-bottom:8px}
+.lista{border-radius:18px;background:var(--kort);box-shadow:var(--skugga);overflow:hidden}
+.val{display:flex;align-items:center;gap:13px;min-height:62px;padding:9px 15px;width:100%;text-align:left;text-decoration:none}
+.val+.val{border-top:1px solid var(--line)}
+.val:active{background:var(--line)}
+.val .logo{width:40px;height:40px;border-radius:10px;font-size:14px}
+.val>span:nth-child(2){flex:1;min-width:0}
+.val b{display:block;font-size:15.5px;font-weight:680}
+.val small{display:block;font-size:13px;color:var(--faint)}
+.val .pris{font-size:15.5px;font-weight:720;font-variant-numeric:tabular-nums}
+.val>svg{width:17px;height:17px;color:var(--faint)}
+.fler{margin-top:12px;font-size:14px;color:var(--dim)}
+.lank{color:var(--blue);font-weight:660;min-height:44px;display:inline-flex;align-items:center;gap:7px;font-size:14.5px;text-decoration:none}
+.knapp{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:48px;padding:0 20px;border-radius:15px;background:var(--kort);font-size:15px;font-weight:700;text-decoration:none;box-shadow:var(--skugga)}
+.knapp.pri{background:var(--ink);color:var(--bg)}
+.knapp[disabled]{opacity:.5}
+.knappar{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+
+/* Inställningar, start och tomma lägen */
+.kort{margin:16px var(--kant) 0;padding:18px;border-radius:20px;background:var(--kort);box-shadow:var(--skugga);max-width:720px}
+.kort p,.kort li{font-size:15px;color:var(--dim);line-height:1.52}
+.kort p+p{margin-top:9px}
+.kort ol{margin:12px 0 0 20px}.kort li+li{margin-top:7px}
+.kort label.f{display:block;margin-top:16px;font-size:14px;font-weight:680}
+.kort input.t{width:100%;height:48px;margin-top:6px;padding:0 14px;border-radius:13px;border:1px solid var(--line);background:var(--bg);font-size:16px}
+.fel{color:var(--hot)!important;margin-top:10px;font-weight:620}
+.kort .lista{box-shadow:none;margin:12px -18px 0;border-radius:0}
+.kort .val{padding:9px 18px}
+.bock{width:28px;height:28px;border-radius:50%;border:2px solid var(--faint);display:flex;align-items:center;justify-content:center;flex:0 0 auto;color:transparent}
+.bock svg{width:16px;height:16px;stroke-width:3}
+[aria-checked=true] .bock{background:var(--ok);border-color:var(--ok);color:var(--pa-ok)}
+.kort:last-child{margin-bottom:10px}
+.tom{padding:42px var(--kant);text-align:center;color:var(--dim)}
+.tom b{display:block;font-size:18px;color:var(--ink);margin-bottom:6px}
+.tom .knappar{justify-content:center}
+.demo{margin:8px var(--kant) 12px;padding:10px 14px;border-radius:13px;background:color-mix(in srgb,var(--gold) 20%,transparent);font-size:14px;color:var(--ink)}
+.kalla{padding:34px var(--kant) 0;font-size:12.5px;color:var(--faint);line-height:1.55}
+.kalla img{height:11px;vertical-align:-1px;margin-right:5px}
+#toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;pointer-events:none;z-index:20;
+  max-width:calc(100% - 32px);padding:12px 18px;border-radius:14px;background:var(--ink);color:var(--bg);font-size:14.5px;font-weight:660;transition:opacity .2s,transform .2s}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+
+@media (min-width:700px){
+  :root{--kant:28px}
+  .rad .tit{flex-basis:158px}.galler{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:24px 16px}
+  .hero{aspect-ratio:21/9}.hero-t{padding:70px 26px 24px}.hero-t b{font-size:32px}
+  .seg{max-width:340px}
+  .sida{max-width:860px;margin:0 auto}
+  .sida h2.namn{font-size:36px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="topp" id="topp">
+    <div class="topp-rad" id="topprad"></div>
+    <form class="sokruta" id="sokruta" role="search">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+      <input id="sok" type="search" placeholder="Sök film eller serie" aria-label="Sök film eller serie" autocomplete="off" enterkeyhint="search">
+      <button type="button" class="rund" id="sokrensa" aria-label="Rensa sökningen" hidden><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </form>
+  </header>
+  <main id="vy"></main>
+  <footer class="kalla" id="kalla"></footer>
+</div>
+<div id="toast" role="status"></div>
+<script src="film.js"></script>
+</body>
+</html>

@@ -56,6 +56,7 @@ const ICONS={
   'caret-down':'<polyline points="48 96 128 176 208 96" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="20"/>',
   'caret-left':'<polyline points="160 208 80 128 160 48" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="20"/>',
   'caret-right':'<polyline points="96 48 176 128 96 208" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="20"/>',
+  'film':'<rect x="32" y="48" width="192" height="160" rx="8" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="16"/><path d="M80 48v160M176 48v160M32 101h48M32 155h48M176 101h48M176 155h48" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="16"/>',
   'play-tri':'<path d="M72 39.88v176.24a8 8 0 0 0 12.15 6.69l144.08-88.12a7.82 7.82 0 0 0 0-13.38L84.15 33.19A8 8 0 0 0 72 39.88Z" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="16"/>',
   'pause-bars':'<rect x="152" y="40" width="56" height="176" rx="8" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="16"/><rect x="48" y="40" width="56" height="176" rx="8" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="16"/>',
   'skip-back':'<path d="M208 47.88v160.24a8 8 0 0 1-12.15 6.69L64 136v58a8 8 0 0 1-16 0V62a8 8 0 0 1 16 0v58l131.85-78.81A8 8 0 0 1 208 47.88Z" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="16"/>',
@@ -2867,7 +2868,7 @@ var _beType='dev',_beIcon=null,_beLabel=null,_beDev=null,_beAct=null,_beFlow=nul
 var _beIdx=null;
 
 /* ===== konfiguration (kugghjulet uppe till höger, sedan v675) ===== */
-const APP_VERSION='v1023';
+const APP_VERSION='v1024';
 const CFG_DEF={paNu:true,wxRubrik:true,wxRubrikPl:false,theme:'auto',scenario:0,glowmul:0.2,glowsharp:0.25,sharpV:2,night:0,nclock:'on',nclockOffset:0,krcOp:0.42,battkwh:24,showspot:true,sync:true,autoreload:true,
   priceGreen:0.20,priceRed:0.80,priceMoms:0,prisPaslag:0,shareLayout:true,
   /* Nollvärdena är de inställningar som visat sig fungera på plattan, inte

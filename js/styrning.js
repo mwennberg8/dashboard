@@ -675,7 +675,7 @@ function gtvKn(k,inne,titel,kl){
     +'aria-label="'+esc(titel)+'" title="'+esc(titel)+'">'+inne+'</button>';
 }
 function gtvHTML(){
-  if(!gtvFinns())return dRow('Google TV','enheten hittades inte');
+  if(!gtvFinns())return dRow('Google TV','enheten hittades inte')+filmKnapp();
   var app=gtvNuApp();
   var h='';
   /* KORSET. Bakat och hem sitter i de ovre hornen som runda knappar, sa att
@@ -732,8 +732,23 @@ function gtvHTML(){
     +'<button class="gtv-a" onclick="gtvApp(\'netflix\')">Netflix</button>'
     +'<button class="gtv-a" onclick="gtvApp(\'youtube\')">YouTube</button>'
     +'<button class="gtv-a" onclick="gtvApp(\'favorit\')">Favorit</button>'
-    +'</div>';
+    +'</div>'+filmKnapp();
   return h;
+}
+/* v1024: längst ner i TV-popupen – öppnar Filmkväll (film/), som visar vad som
+   finns på streamingtjänsterna. Temat och vägen tillbaka skickas med; på
+   väggplattan (vagg=1) går den tillbaka hit själv efter tio minuter. */
+function filmKnapp(){
+  return '<button class="gtv-a film-knapp" onclick="filmOppna()">'+icon('film')
+    +'<span>Filmer och serier</span></button>';
+}
+function filmOppna(){
+  if(FJ_RAM){rumToast('Inte i förhandsvisningen');return;}
+  var u='film/index.html?fran=dashboard&tema='+(curTheme==='light'?'light':'dark')
+    +(IS_SAMSUNG_TABLET?'&vagg=1':'')+(isDemo()?'&demo=1':'');
+  /* I plattramen på telefonen är dashboarden en iframe – appen ska ha hela skärmen. */
+  try{(window.top&&window.top!==window?window.top:window).location.href=new URL(u,location.href).href;}
+  catch(e){location.href=u;}
 }
 /* v713: TV-popupen öppnas från TV-rutan (openDetail('tv')). Står den öppen
    ritas den om när mute eller av ändrats, så knappen svarar direkt. */
