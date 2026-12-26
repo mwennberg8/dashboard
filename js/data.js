@@ -810,12 +810,15 @@ async function tibKrFetch(){
     var pm=(o.tib&&o.tib.m)||{}, pd=(o.tib&&o.tib.d)||{}, fore=Object.keys(pm).length;
     var m=Object.assign({},kapa(pm,7),kapa(j.m,7)), d=Object.assign({},kapa(pd,10),kapa(j.d,10));
     var dk=Object.keys(d).sort(); while(dk.length>70)delete d[dk.shift()];
+    var kostFore=JSON.stringify(_tibAlla);
+    _tibAlla=Object.assign({},_tibAlla,kapa(j.d,10));   /* v1020: hela fönstret (180 dygn), för Prognos mot utfall */
     o.tib=_tibMinne={m:m,d:d,at:j.at||null};   /* v1019: i minnet också, om lagringen är full */
     o.tibd={ok:true,md:Object.keys(m).length,dd:Object.keys(d).length,at:j.at||null,
             kalla:kalla, appFel:(kalla==='app'?null:_appFel),
             ny:Object.keys(j.m||{}).length,behallna:Math.max(0,Object.keys(m).length-Object.keys(j.m||{}).length)};
     monSave(o); render();
-    try{if(_dlgWhich==='cost'&&_popupRebuild){var kb=$('dlg-body');if(kb)kb.innerHTML=_popupRebuild();}}catch(e){}
+    try{kostProgTick();}catch(e){}   /* v1020 */
+    try{if((_dlgWhich==='cost'||_dlgWhich==='kosthist')&&_popupRebuild&&JSON.stringify(_tibAlla)!==kostFore){var kb=$('dlg-body');if(kb)kb.innerHTML=_popupRebuild();}}catch(e){}
   }catch(e){var ox=monGet();ox.tibd={err:'fel vid läsning: '+(e&&e.message||e)};monSave(ox);}}
 /* Prioritet per dygn: Tibbers facit > aterfyllt ur Insights > live-loggen. */
 function monSrcDag(o,dk){
