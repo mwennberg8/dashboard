@@ -21,7 +21,7 @@
  *  färska eller misslyckas — en cachad temperatur är värre än ingen.
  */
 
-const CACHE = 'dashboard-v9';
+const CACHE = 'dashboard-v10';
 
 /* Det som behövs för att sidan ska kunna starta. Ikonerna har versionslösa
    namn men byts sällan; blir de fel räcker en avinstallation. */
@@ -53,6 +53,9 @@ const SKAL = [
   './js/dator.js',
   './js/fjarr.js',
   './js/start.js',
+  /* Filmkväll, öppnas från TV-popupen (v1024). */
+  './film/index.html',
+  './film/film.js',
   './manifest.webmanifest',
   './icon-192.png',
   './icon-512.png',
