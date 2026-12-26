@@ -819,7 +819,7 @@ function notLista(){
   if(_dag&&_dag.notiser)_dag.notiser.forEach(function(x){
     var fardsk=(x.at||0)>=dagStart;
     ut.push({typ:'dag',ar:false,period:x.id,tid:x.at,rubrik:x.rubrik,titel:(x.tidning&&x.tidning.rubrik)||null,
-      sol:null,kort:x.kort,kvall:x.nar==='kvall',
+      sol:null,kort:x.kort,kvall:x.nar==='kvall',pris:x.nar==='pris',
       ny:fardsk&&kronArNy({period:x.id,raknad_at:x.at})});});
   return ut.filter(function(x){return !bort[x.period];})
     .sort(function(a,b){return (b.tid||0)-(a.tid||0);});}
@@ -1079,7 +1079,7 @@ function notListaHTML(){
     +'varningar, batteriet och bilarna, SMHI:s varningar för Halland, säkringsvakten det senaste '
     +'halvdygnet, enheter som inte svarar och låga batterier. En rad försvinner när felet är borta. '
     +'En röd prick på klockan betyder att något står där.</p>'
-    +'<p style="margin:0 0 8px">Under det samlas det som skrivits om huset: dagsnotiser och '
+    +'<p style="margin:0 0 8px">Under det samlas det som skrivits om huset: dagsnotiser, morgondagens elpris och '
     +'månads- och årssammanfattningar.</p>'
     +'<p style="margin:0 0 8px"><b>Läst och bortsopat gäller den här enheten.</b> Att du '
     +'läst på plattan säger ingenting om vad du sett i telefonen, och en notis du '
@@ -1093,7 +1093,8 @@ function notListaHTML(){
   var tick=(_dag&&_dag.tick)||null;
   var idagK=(function(){var d=new Date();return d.getFullYear()+'-'
     +String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');})();
-  var harIdag=l.some(function(x){return x.typ==='dag'&&String(x.period||'').indexOf(idagK)===0;});
+  /* v1022: prisnotisen räknas inte – den säger inget om morgonen kom. */
+  var harIdag=l.some(function(x){return x.typ==='dag'&&!x.pris&&String(x.period||'').indexOf(idagK)===0;});
   if(!harIdag){
     var puls=(_dag&&_dag.puls)||null;
     var plan=(_dag&&_dag.plan)||null;
@@ -1139,7 +1140,7 @@ function notListaHTML(){
     if(d.toDateString()===i.toDateString())return 'Idag';if(d.toDateString()===g.toDateString())return 'Igår';
     var s2=d.toLocaleDateString('sv-SE',{weekday:'long',day:'numeric',month:'long'});return s2.charAt(0).toUpperCase()+s2.slice(1);};
   if(dagar.length){
-    h+='<div class="not-akt-h">Morgon och kväll</div><div class="not-l">';
+    h+='<div class="not-akt-h">Dagens notiser</div><div class="not-l">';
     var senast='';
     dagar.forEach(function(x){var r=dagRubrik(x.tid);if(r!==senast){h+='<div class="not-dagh">'+esc(r)+'</div>';senast=r;}h+=notRadHTML(x,true);});
     h+='</div>';}
@@ -1156,10 +1157,10 @@ function notRadHTML(x,kort){
     h+='<div class="not-r'+(x.ny?' ny':'')+'" data-per="'+esc(x.period)+'">'
       +'<div class="not-in" onclick="notOppna(\''+x.period+'\')">'
       +'<span class="not-ic">'+icon(x.typ==='dag'
-        ?(x.kvall?'moon':'sun')
+        ?(x.pris?'lightning':x.kvall?'moon':'sun')
         :(x.ar?'clock-counter-clockwise':'house'))+'</span>'
       +'<span class="not-tx">'
-      +'<span class="not-h">'+esc(x.titel?notMinus(x.titel):(kort&&x.typ==='dag'?(x.kvall?'Kvällsrapport':'Morgon'):x.rubrik))+'</span>'
+      +'<span class="not-h">'+esc(x.titel?notMinus(x.titel):(kort&&x.typ==='dag'?(x.pris?'Morgondagens elpris':x.kvall?'Kvällsrapport':'Morgon'):x.rubrik))+'</span>'
       /* Tiden sist och ALLTID synlig: förhandsvisningen kortas i stället för att
          trycka ut den. "idag" utan klockslag går inte att skilja på morgon- och
          kvällsnotisen, och det är just den skillnaden man letar efter. */
@@ -1395,6 +1396,8 @@ function dagTal(t){
    en rad med fyra värden som öppnar samma popupper som rutorna gjorde.
    Notiser från äldre appversioner har inga delar och visas som förut. */
 function notDagHTML(n){
+  /* v1022: morgondagens elpris har en egen sida och bär sina priser med sig. */
+  if(n.nar==='pris'&&npGiltig(n.pris)){try{return npHTML(n);}catch(e){}}
   /* v1003: dagens morgon- och (v1011) kvällsnotis får grafik (nmHTML längst ner). */
   if(nmDagens(n)){try{return nmHTML(n);}catch(e){}}
   var tg=n.tidning;
@@ -2258,3 +2261,103 @@ function nmHTML(n){
   h+=nmTidslinjeHTML(band,tre);
   if(tg.reserv||/\s\*$/.test(String(n.text||'')))h+='<div class="dn-res" title="Skriven utan AI">*</div>';
   return h+'</section>';}
+
+/* ===== v1022: MORGONDAGENS ELPRIS =====
+   Homey-appen (2.75.0) skriver en notis när Tibber har släppt morgondagens
+   priser, runt kl 13, med id "ÅÅÅÅ-MM-DD-p" och nar 'pris'. Priserna för båda
+   dygnen följer med i n.pris, i samma skala som spotprisgrafen – sidan ser
+   därför likadan ut även när prisserien i Homey har bytt dygn.
+   n.pris: dag (dygnet priserna gäller), steg (0.25 eller 1 timme), imorgon och
+   idag (kr per steg), snitt, snittIdag, lo, loH, hi, hiH, billigast3 och
+   dyrast3 ({fran, snitt}, tre timmar i följd). */
+function npGiltig(P){
+  return !!(P&&/^\d{4}-\d{2}-\d{2}$/.test(P.dag||'')&&Array.isArray(P.imorgon)&&P.imorgon.length>=20
+    &&P.imorgon.every(function(v){return typeof v==='number'&&isFinite(v);})&&P.steg>0);}
+/* Vad dygnen heter NÄR MAN LÄSER: "Imorgon" och "Idag" samma dag, "Idag" och
+   "Igår" dagen efter, därefter veckodagen. off är dygnet i spotprisgrafen. */
+function npDagar(P){
+  var d=new Date(P.dag+'T12:00:00'),f=new Date(d);f.setDate(f.getDate()-1);
+  var off=[1,0,-1].filter(function(o){return dagNyckelPlus(o)===P.dag;})[0];
+  var vd=function(x){return kronVersal(x.toLocaleDateString('sv-SE',{weekday:'long'}));};
+  return {off:off==null?null:off,ny:off===1?'Imorgon':off===0?'Idag':vd(d),fore:off===1?'Idag':off===0?'Igår':vd(f)};}
+/* Två decimaler som appens text avrundar dem (0,965 blir 0,97), så att talen på
+   sidan och i kommentaren är desamma. */
+function np2(v){return Math.round(v*100+1e-6)/100;}
+/* Klockslaget för ett steg. Dygnen när klockan ställs om har 23 eller 25
+   timmar, och då räknas tiden från dygnets början och inte från midnatt. */
+function npKl(P,h){
+  var d=new Date(P.dag+'T00:00:00');return battKlAv(d.getTime()+Math.round(h*60)*60000);}
+function npSpann(P,x){return npKl(P,x.fran)+'–'+npKl(P,x.fran+3);}
+/* Grafen: morgondagen som trappa i samma färger som spotprisgrafen, dagens
+   priser streckade bakom och de tre billigaste och dyraste timmarna i följd
+   som svaga fält. Samma skala från noll för båda dygnen. */
+function npGraf(P,D){
+  var C=PAL[curTheme]||PAL.dark,W=300,H=130,padT=18,padB=6;
+  var ny=P.imorgon,fo=(Array.isArray(P.idag)?P.idag:[]).filter(function(v){return typeof v==='number'&&isFinite(v);});
+  var stegF=fo.length>48?0.25:1,alla=ny.concat(fo);
+  var dygn=Math.max(ny.length*P.steg,fo.length*stegF,24);
+  var lo=Math.min.apply(null,alla),hi=Math.max.apply(null,alla),ref=prisRef();
+  var ylo=Math.min(0,lo),yhi=Math.max(hi,ylo+0.5),fLo=ref?ref.lo:lo,fHi=ref?ref.hi:hi;
+  if(!(fHi>fLo)){fLo=lo;fHi=lo+0.01;}
+  var X=function(h){return h/dygn*W;},Y=function(v){return padT+(1-(v-ylo)/(yhi-ylo))*(H-padT-padB);};
+  var farg=function(v){var t=Math.max(0,Math.min(1,(v-fLo)/(fHi-fLo)));
+    return t<0.5?blanda(C.green,C.sun,t*2):blanda(C.sun,C.hot,(t-0.5)*2);};
+  var trappa=function(a,st){return a.map(function(v,i){
+    return (i?'L':'M')+X(i*st).toFixed(1)+' '+Y(v).toFixed(1)+' L'+X((i+1)*st).toFixed(1)+' '+Y(v).toFixed(1);}).join(' ');};
+  var linje=trappa(ny,P.steg),stopp='';
+  ny.forEach(function(v,i){var c=farg(v);[i,i+1].forEach(function(k){
+    stopp+='<stop offset="'+(X(k*P.steg)/W*100).toFixed(2)+'%" stop-color="'+c+'"/>';});});
+  var s='<svg class="pgraph-svg" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" aria-hidden="true"><defs>'
+    +'<linearGradient id="npLinje" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="'+W+'" y2="0">'+stopp+'</linearGradient>'
+    +'<linearGradient id="npTon" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fff" stop-opacity=".42"/><stop offset="100%" stop-color="#fff" stop-opacity="0"/></linearGradient>'
+    +'<mask id="npMask"><rect width="'+W+'" height="'+H+'" fill="url(#npTon)"/></mask></defs>';
+  [[P.billigast3,'ok'],[P.dyrast3,'hot']].forEach(function(q){if(!q[0]||q[0].fran==null)return;
+    s+='<rect x="'+X(q[0].fran).toFixed(1)+'" y="0" width="'+X(3).toFixed(1)+'" height="'+(H-padB)+'" rx="3" style="fill:var(--'+q[1]+')" opacity=".13"/>';});
+  var st=prisSteg(yhi-ylo);
+  for(var v=Math.ceil((ylo+1e-9)/st)*st;v<=yhi+1e-9;v+=st){if(Math.abs(v)<1e-9)continue;
+    s+='<line class="pg-kr" x1="0" y1="'+Y(v).toFixed(1)+'" x2="'+W+'" y2="'+Y(v).toFixed(1)+'" vector-effect="non-scaling-stroke"/>';}
+  s+=nollLinje(Y(0),0,W);
+  s+='<path d="M0 '+Y(ylo).toFixed(1)+' '+linje.replace('M','L')+' L'+X(ny.length*P.steg).toFixed(1)+' '+Y(ylo).toFixed(1)+' Z" fill="url(#npLinje)" mask="url(#npMask)"/>';
+  if(fo.length)s+='<path d="'+trappa(fo,stegF)+'" fill="none" style="stroke:var(--faint)" stroke-width="1.5" stroke-dasharray="4 3" opacity=".8" vector-effect="non-scaling-stroke"/>';
+  s+='<path d="'+linje+'" fill="none" stroke="url(#npLinje)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>';
+  var iLo=0,iHi=0;ny.forEach(function(x,i){if(x<ny[iLo])iLo=i;if(x>ny[iHi])iHi=i;});
+  var tagg=function(i){return pgTagg(X((i+.5)*P.steg),Math.max(6,Y(ny[i])-9),num(np2(ny[i]),2),'',W,H);};
+  return '<div class="pgraph-lager">'+s+tagg(iHi)+tagg(iLo)+'</div>'
+    +'<div class="pgraph-x">'+['00','06','12','18','24'].map(function(t){return '<span>'+t+'</span>';}).join('')+'</div>'
+    +'<div class="np-teck"><span><i style="background:linear-gradient(90deg,var(--ok),var(--gold),var(--hot))"></i>'+esc(D.ny)+'</span>'
+    +(fo.length?('<span><i class="streck"></i>'+esc(D.fore)+'</span>'):'')+'</div>';}
+function npHTML(n){
+  var P=n.pris,D=npDagar(P),tg=n.tidning||{},rub=String(n.rubrik||'').split(' · ');
+  var klick=D.off==null?'':' onclick="priceDaySet('+D.off+')"';
+  var h='<section class="panel nt-sida pris nm">'
+    +'<div class="nt-kick">Elpris'+(rub[1]?(' · '+esc(rub[1])):'')+(n.at?(' · kl '+battKlAv(n.at)):'')+'</div>'
+    +'<h2 class="nt-rub">'+esc(notMinus(tg.rubrik||'Morgondagens elpris'))+'</h2>'
+    +(tg.ingress?('<p class="nt-ing">'+esc(notMinus(tg.ingress))+'</p>'):'');
+  /* Snittet och skillnaden mot dagen före. Under två procent är det "som". */
+  var jmf='';
+  if(P.snittIdag>0&&P.snitt!=null){var pr=Math.round((np2(P.snitt)/np2(P.snittIdag)-1)*100),som=Math.abs(pr)<2;
+    jmf='<span class="np-jmf" style="--c:var(--'+(som?'dim':pr<0?'ok':'hot')+')">'
+      +(som?('som '+D.fore.toLowerCase()):((pr<0?'▼ ':'▲ ')+Math.abs(pr)+' % mot '+D.fore.toLowerCase()))+'</span>';}
+  h+='<div class="nm-ruta np-ruta"'+(klick||' style="cursor:default"')+'><div class="nm-rt" style="--c:var(--gold)">'+icon('lightning')+esc(D.ny)+'</div>'
+    +'<div class="np-topp"><div class="nm-stor">'+(P.snitt!=null?num(np2(P.snitt),2):'–')+' <small>kr/kWh i snitt</small></div>'+jmf+'</div>'
+    +npGraf(P,D)+'</div>';
+  var ruta=function(k,x,c){return x&&x.fran!=null?('<div class="pchip"><div class="pchip-k">'+k+'</div><div class="pchip-v" style="color:var(--'+c+')">'+npSpann(P,x)+'</div>'
+    +'<div class="pchip-s">'+nmKr(np2(x.snitt))+' i snitt</div></div>'):'';};
+  var rutor=ruta('Billigaste 3 tim',P.billigast3,'ok')+ruta('Dyraste 3 tim',P.dyrast3,'hot');
+  if(rutor)h+='<div class="pchips">'+rutor+'</div>';
+  var tre=(tg.tre||[]).filter(function(x){return x&&(x.fet||x.text);}),farger=['ok','gold','blue'];
+  if(tre.length)h+='<div class="nt-tre np-tre">'+tre.map(function(x,i){
+    return '<div class="nt-rad" style="--c:var(--'+farger[i%3]+')"><span class="nt-nr">'+(i+1)+'</span><span class="nt-rt">'
+      +(x.fet?('<b>'+esc(notMinus(x.fet))+'</b> '):'')+dagTal(esc(notMinus(x.text||'')))+'</span></div>';}).join('')+'</div>';
+  else if(!tg.ingress&&n.text)h+='<p class="nt-ing">'+dagTal(esc(notMinus(n.text)))+'</p>';
+  if(tg.reserv)h+='<div class="dn-res" title="Skriven utan AI">*</div>';
+  return h+'</section>';}
+/* Av/på i inställningarna. Bara nyckeln pris skickas, så tiderna rörs inte. */
+function dagPrisPa(){return !(_dag&&_dag.tider&&_dag.tider.pris===false);}
+function dagPrisTog(){
+  var ny=!dagPrisPa(),visa=function(t){var b=$('dag-p');if(b){b.textContent=t||(dagPrisPa()?'På':'Av');b.classList.toggle('on',dagPrisPa());}};
+  visa('Sparar…');
+  appPost('/dag',{tider:{pris:ny}}).then(function(r){
+    if(!r||r.pris!==ny)throw new Error('Homey-appen svarade inte som väntat');
+    _dag=_dag||{notiser:[]};_dag.tider=r;visa();
+  }).catch(function(e){visa();var s=$('dag-spar');if(s)s.textContent='Kunde inte spara: '+((e&&e.message)||e);});}

@@ -1072,22 +1072,29 @@ function prisDygn(offset){
   if(pts.length>1&&pts[pts.length-1][0]<24)pts.push([24,pts[pts.length-1][1]]);
   return pts.length>=2?pts:null;
 }
+/* v1022: hur länge prisserien duger. En kvart – men efter 12:45, så länge
+   morgondagen saknas, en minut: Homey frågar Tibber varje minut då (flödet
+   "Tibberpris morgondagen") och grafen ska få priserna lika fort. */
+function prisVarAlder(){
+  return (pgTimmenNu()>=12.75&&!(_prisJ&&_prisJ.d&&Array.isArray(_prisJ.d[dagNyckelPlus(1)])))?55000:15*60000;}
 async function prisVarHamta(){
   if(!appKan())return;
-  if(_prisAt&&Date.now()-_prisAt<15*60000)return;
+  if(_prisAt&&Date.now()-_prisAt<prisVarAlder())return;
   try{
     var list=await logicList(),v=null;
     logicArr(list).forEach(function(x){if(x&&x.name===PRIS_VAR)v=x;});
     if(!v){_prisFel='logikvariabeln '+PRIS_VAR+' finns inte';return;}
     var j=null;try{j=JSON.parse(String(v.value||''));}catch(e){}
     if(!j||!j.d){_prisFel='kunde inte tolka '+PRIS_VAR;return;}
+    var samma=!!(_prisJ&&JSON.stringify(_prisJ.d)===JSON.stringify(j.d));
     _prisJ=j;_prisAt=Date.now();_prisFel=null;
     /* Sparas så nästa uppstart har serien DIREKT, utan att vänta på Homey.
        Datumnycklarna i j.d gör gammal data ofarlig: prisDygn hittar bara
        dagens och morgondagens. */
     try{localStorage.setItem('prisJ_v1',JSON.stringify(j));}catch(e){}
-    /* Står prispopupen öppen ska den fyllas i direkt, inte vid nästa tryck. */
-    try{if(typeof _popupRebuild==='function'){var b=$('dlg-body');if(b)b.innerHTML=_popupRebuild();}}catch(e){}
+    /* Står prispopupen öppen ska den fyllas i direkt, inte vid nästa tryck.
+       Är serien densamma ritas inget om. */
+    if(!samma)try{if(typeof _popupRebuild==='function'){var b=$('dlg-body');if(b)b.innerHTML=_popupRebuild();}}catch(e){}
   }catch(e){_prisFel=(e&&e.message)||'fel vid hämtning';}
 }
 function prisKalibrering(pts){

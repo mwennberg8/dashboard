@@ -1769,18 +1769,20 @@ function cfgNotiserHTML(){
   h+=cfgTips('Provnotisen kastas om den inte kommit fram inom två minuter, så en som dyker upp långt senare är alltid '
     +'ett tecken på något annat. Chrome visar notisen även med skärmen släckt, och trycket öppnar sammanfattningen direkt. '
     +'Kräver Homey-appen 2.33.0 eller senare. Väggplattan prenumererar inte.','margin-top:6px');
-  h+='<div class="cfg-sec">Morgon- och kvällsnotisen</div>';
+  h+='<div class="cfg-sec">Morgon, kväll och elpris</div>';
   h+='<div class="cfg-row"><span class="cfg-row-l">Morgon</span>'
     +'<input class="cfg-inp" id="dag-m" type="time" value="'+esc(dagTid('morgon'))+'" onchange="dagTidSatt()"></div>';
   h+='<div class="cfg-row"><span class="cfg-row-l">Kväll</span>'
     +'<input class="cfg-inp" id="dag-k" type="time" value="'+esc(dagTid('kvall'))+'" onchange="dagTidSatt()"></div>';
+  h+='<div class="cfg-row"><span class="cfg-row-l">Morgondagens elpris</span>'
+    +'<button class="cfg-opt'+(dagPrisPa()?' on':'')+'" id="dag-p" onclick="dagPrisTog()">'+(dagPrisPa()?'På':'Av')+'</button></div>';
   h+='<div class="cfg-btns" style="margin-top:6px">'
     +'<button class="cfg-opt" onclick="dagProv(false)">Skriv morgonnotis nu</button>'
     +'<button class="cfg-opt" onclick="dagProv(true)">Skriv kvällsnotis nu</button>'
     +'<button class="cfg-opt" onclick="dagSpar()">Visa senaste kontrollen</button>'
     +'</div>';
   h+='<div class="cfg-hint" id="dag-spar" style="margin-top:6px;white-space:pre-line"></div>';
-  h+=cfgTips('Notiserna hamnar i notislistan. Sophämtningen påminns kvällen innan och samma morgon. '
+  h+=cfgTips('Notiserna hamnar i notislistan. Elprisnotisen kommer när Tibber har släppt morgondagens priser, oftast strax efter kl 13. Sophämtningen påminns kvällen innan och samma morgon. '
     +'Dagsnotiser kastas efter fyra timmar — en morgonrapport klockan sex på kvällen är sämre än ingen alls.','margin-top:6px');
   setTimeout(cfgPushRita,60);
   return h;}
@@ -2492,7 +2494,22 @@ function demoKronika(){
      ett exempel på hur appen 2.68.0 skriver. */
   var d0=new Date();d0.setHours(0,0,0,0);var t0=d0.getTime(),H=3600000;
   var dk=function(t){var d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+  /* v1022: morgondagens elpris, påhittade kvartspriser. */
+  var prisD=function(skift,topp){var a=[];for(var i=0;i<96;i++){var h=i/4;
+    a.push(Math.round((0.92+skift+0.16*Math.sin((h-9)/24*2*Math.PI)+0.55*Math.exp(-Math.pow((h-8)/1.6,2))+topp*Math.exp(-Math.pow((h-17.75)/1.9,2))+0.03*Math.sin(i*2.1))*1000)/1000);}return a;};
+  var pI=prisD(-0.22,0.7),pD=prisD(0.05,1.15),pS=function(a){return a.reduce(function(x,y){return x+y;},0)/a.length;};
+  var pTre=function(tecken){var b=null;for(var i=0;i+12<=96;i++){var m=pS(pI.slice(i,i+12));if(!b||tecken*m<tecken*b.snitt)b={fran:i/4,snitt:m};}return b;};
+  var dm=new Date(t0+36*H),pLo=Math.min.apply(null,pI),pHi=Math.max.apply(null,pI);
   _dag={tick:null,puls:Date.now(),tider:{morgon:'08:00',kvall:'20:00'},notiser:[
+    {id:dk(t0)+'-p',nar:'pris',at:t0+13.1*H,rubrik:'Morgondagens elpris · '+dm.toLocaleDateString('sv-SE',{weekday:'long',day:'numeric',month:'long'}),
+     kort:'Billigast på natten, dyrast vid middagstid på kvällen.',rutor:[],
+     text:'Elen blir billigare imorgon.',
+     tidning:{rubrik:'Billigare el imorgon – men akta dig för middagstimmen',
+       ingress:'Snittet sjunker rejält jämfört med idag. Natten är billigast, och toppen kommer när alla lagar middag.',
+       tre:[{fet:'Ladda bilen i natt.',text:'De billigaste timmarna ligger före gryningen.'},
+         {fet:'Kör disk och tvätt mitt på dagen.',text:'Priset dippar mellan morgon- och kvällstoppen.'},
+         {fet:'Undvik kvällstoppen.',text:'Då kostar elen ungefär dubbelt så mycket som på natten.'}]},
+     pris:{dag:dagNyckelPlus(1),steg:0.25,imorgon:pI,idag:pD,snitt:pS(pI),snittIdag:pS(pD),lo:pLo,loH:pI.indexOf(pLo)/4,hi:pHi,hiH:pI.indexOf(pHi)/4,billigast3:pTre(1),dyrast3:pTre(-1)}},
     {id:dk(t0)+'-m',nar:'morgon',at:t0+8*H,rubrik:'God morgon · '+d0.toLocaleDateString('sv-SE',{weekday:'long',day:'numeric',month:'long'}),
      kort:'Snickarboa gick ner till −1,2 grader strax efter midnatt och har bara hämtat sig till 1,8.',
      rutor:[{namn:'Snickarboa',varde:'−1,2 °',extra:'lägst i natt kl 01:00 · nu 1,8 °',ik:'thermometer-cold',farg:'hot'},
