@@ -42,15 +42,17 @@ const IK = {
    butik: bara hyra och köp, går inte att ha som abonnemang.
    sok:   tjänstens egen sökning. Saknas den används TMDB:s länksida. */
 const TJANSTER = [
-  { k:'netflix', namn:'Netflix', f:'#b81d24', re:/^netflix\b(?!.*kids)/i, sok:'https://www.netflix.com/search?q=' },
+  { k:'netflix', namn:'Netflix', f:'#b81d24', re:/^netflix\b/i, sok:'https://www.netflix.com/search?q=' },
   { k:'prime', namn:'Prime Video', f:'#1a6fb0', re:/^amazon prime video( with ads)?$|^prime video$/i, sok:'https://www.primevideo.com/search?phrase=' },
   { k:'disney', namn:'Disney+', f:'#123a8c', re:/^disney ?(\+|plus)$/i },
   { k:'hbo', namn:'HBO Max', f:'#4b2a9b', re:/^(hbo )?max$/i },
-  { k:'appletv', namn:'Apple TV+', f:'#3a3f4a', id:350, re:/^apple tv ?(\+|plus)$/i, sok:'https://tv.apple.com/se/search?term=' },
+  { k:'appletv', namn:'Apple TV', f:'#3a3f4a', id:350, re:/^apple tv ?(\+|plus)$/i, sok:'https://tv.apple.com/se/search?term=' },
   { k:'svt', namn:'SVT Play', f:'#2c7a3d', re:/^svt( ?play)?$/i, sok:'https://www.svtplay.se/sok?q=', gratis:true },
   { k:'tv4', namn:'TV4 Play', f:'#c8321f', re:/^tv4( ?play)?$/i },
   { k:'viaplay', namn:'Viaplay', f:'#a3195b', re:/^viaplay$/i },
   { k:'skyshowtime', namn:'SkyShowtime', f:'#5a2a86', re:/^skyshowtime$/i },
+  /* Gratis, men bara med lånekort på ett bibliotek som är med. */
+  { k:'cineasterna', namn:'Cineasterna', f:'#4a4f5c', re:/^cineasterna$/i, gratis:true, villkor:'Med lånekort på bibliotek som är med' },
   { k:'applebutik', namn:'Apple TV (butiken)', f:'#3a3f4a', id:2, re:/^(apple tv store|apple itunes|itunes)$/i, sok:'https://tv.apple.com/se/search?term=', butik:true },
   { k:'google', namn:'Google Play', f:'#1f7a5c', re:/^google play/i, sok:'https://play.google.com/store/search?c=movies&q=', butik:true },
   { k:'primebutik', namn:'Prime Video (butiken)', f:'#1a6fb0', re:/^amazon video$/i, sok:'https://www.primevideo.com/search?phrase=', butik:true },
@@ -58,6 +60,8 @@ const TJANSTER = [
   { k:'rakuten', namn:'Rakuten TV', f:'#a81e2c', re:/^rakuten tv$/i, butik:true },
   { k:'youtube', namn:'YouTube', f:'#b3261e', re:/^youtube$/i, butik:true },
 ];
+/* Inget man kan ha: JustWatchs egen provkanal. */
+const DOLDA = /^justwatch/i;
 const TJ = Object.fromEntries(TJANSTER.map((t) => [t.k, t]));
 
 function tjanstNyckel(p) {
@@ -186,16 +190,17 @@ async function hamta(url, headers, forsok = 0) {
 let UTBUD = null;
 async function utbud() {
   if (UTBUD) return UTBUD;
-  const s = DEMO ? null : lsGet('film_utbud_v1', null);
+  const s = DEMO ? null : lsGet('film_utbud_v2', null);
   if (s && Date.now() - s.t < 7 * DYGN) return (UTBUD = s.v);
   const [a, b] = await Promise.all(['movie', 'tv'].map((t) => tmdb('watch/providers/' + t, { watch_region:'SE', language:'sv-SE' })));
   const ut = {};
   for (const p of [...(a.results || []), ...(b.results || [])]) {
+    if (DOLDA.test(p.provider_name)) continue;
     const k = tjanstNyckel(p);
     const o = ut[k] || (ut[k] = { ids:[], namn:TJ[k] ? TJ[k].namn : p.provider_name, logo:p.logo_path || '', ord:p.display_priority == null ? 999 : p.display_priority });
     if (!o.ids.includes(p.provider_id)) o.ids.push(p.provider_id);
   }
-  if (!DEMO && Object.keys(ut).length) lsSet('film_utbud_v1', { t:Date.now(), v:ut });
+  if (!DEMO && Object.keys(ut).length) lsSet('film_utbud_v2', { t:Date.now(), v:ut });
   return (UTBUD = ut);
 }
 const tjNamn = (k) => (TJ[k] ? TJ[k].namn : (UTBUD && UTBUD[k] ? UTBUD[k].namn : 'Tjänst'));
@@ -216,6 +221,7 @@ function erbjudanden(wp) {
   const m = mina(), abo = rader('flatrate'), gratis = rader('free', 'ads');
   /* SVT Play ligger ibland under abonnemang, men kostar ingenting. */
   for (const a of abo.filter((x) => TJ[x.k] && TJ[x.k].gratis)) if (!gratis.some((g) => g.k === a.k)) gratis.push(a);
+  gratis.sort((a, b) => !!(TJ[a.k] && TJ[a.k].villkor) - !!(TJ[b.k] && TJ[b.k].villkor));
   const betalt = abo.filter((a) => !gratis.some((g) => g.k === a.k));
   return { lank:/^https:\/\//.test(se.link || '') ? se.link : '', mina:betalt.filter((a) => m.includes(a.k)), andra:betalt.filter((a) => !m.includes(a.k)), gratis, hyr:rader('rent'), kop:rader('buy') };
 }
@@ -313,6 +319,17 @@ async function upptack(typ, kalla, par, sida = 1) {
   }
   return tmdb('discover/' + typ, p);
 }
+/* Viaplay hyr ut filmer under samma id hos TMDB som abonnemanget. Två av tre
+   träffar ingår därför inte (mätt 2026-12-26; de andra tjänsterna är rena). För
+   Viaplay hämtas tre sidor åt gången och sållas innan de visas. */
+const BLANDAD = (typ, kalla) => typ === 'movie' && kalla === 'viaplay';
+async function urval(typ, kalla, par, sida = 1) {
+  if (!BLANDAD(typ, kalla) || DEMO) return upptack(typ, kalla, par, sida);
+  const n = (sida - 1) * 3, sidor = await Promise.all([1, 2, 3].map((i) => upptack(typ, kalla, par, n + i)));
+  const alla = sidor.flatMap((j) => j.results || []);
+  const ok = await Promise.all(alla.map((t) => tmdb(typ + '/' + t.id + '/watch/providers').then((w) => uppfyller(kalla, erbjudanden(w)), () => false)));
+  return { results:alla.filter((t, i) => ok[i]), total_pages:Math.ceil((sidor[0].total_pages || 0) / 3) };
+}
 const titelAv = (t) => t.title || t.name || 'Utan titel';
 const arAv = (t) => String(t.release_date || t.first_air_date || '').slice(0, 4);
 const typAv = (t, reserv) => (t.media_type === 'tv' || t.media_type === 'movie' ? t.media_type : reserv);
@@ -333,18 +350,26 @@ const bevaka = (rot) => rot.querySelectorAll('[data-dom]').forEach((e) => OGA.ob
 async function markera(el) {
   try {
     const wp = await tmdb(el.dataset.dom + '/watch/providers');
-    const e = erbjudanden(wp), d = dom(e), krav = el.closest('[data-krav]');
-    if (krav && KALLA_KRAV[krav.dataset.krav] && !KALLA_KRAV[krav.dataset.krav](e)) { el.remove(); return; }
-    /* Är en viss tjänst vald ska märket visa den, inte en annan man också har. */
-    const vald = krav && [...e.mina, ...e.andra, ...e.gratis].find((x) => x.k === krav.dataset.krav);
-    if (vald) d.t = vald;
+    const e = erbjudanden(wp), rad = el.closest('[data-krav]'), krav = rad ? rad.dataset.krav : 'allt';
+    if (!uppfyller(krav, e)) { el.remove(); return; }
+    const d = domFor(krav, e);
     const s = document.createElement('span'); s.className = 'dom ' + d.typ;
     s.innerHTML = (d.t ? logga(d.t) : '<i></i>') + esc(d.kort);
     if (d.t) s.title = d.t.namn;
     el.querySelector('.affisch').append(s);
   } catch (e) { /* utan märke – titeln går att öppna ändå */ }
 }
-const KALLA_KRAV = { mina:(e) => e.mina.length || e.gratis.some((g) => mina().includes(g.k)), hyr:(e) => e.hyr.length };
+function uppfyller(krav, e) {
+  if (krav === 'allt') return true;
+  if (krav === 'hyr') return e.hyr.length > 0;
+  if (krav === 'mina') return e.mina.length > 0 || e.gratis.some((g) => mina().includes(g.k));
+  return [...e.mina, ...e.andra, ...e.gratis].some((x) => x.k === krav);
+}
+/* Är en viss tjänst vald ska beskedet gälla den, inte en annan man också har. */
+function domFor(krav, e) {
+  const g = e.gratis.find((x) => x.k === krav), a = [...e.mina, ...e.andra].find((x) => x.k === krav);
+  return g ? { typ:'gratis', t:g, kort:'Gratis' } : (a ? { typ:e.mina.includes(a) ? 'ingar' : 'andra', t:a, kort:e.mina.includes(a) ? 'Ingår' : 'Ingår ej' } : dom(e));
+}
 
 /* ===================== Vyerna ===================== */
 const FRAN = Q.get('fran') === 'dashboard';
@@ -396,8 +421,9 @@ async function ritaHem() {
   hem.innerHTML = h;
   if (listan().length) listKort(12).then((x) => { if (jag === tur && $('r-minlista')) { $('r-minlista').innerHTML = x; bevaka($('r-minlista')); } });
   let trasiga = 0;
-  for (const [k, , par] of RADER[TYP]) {
-    upptack(TYP, KALLA, par()).then((j) => {
+  /* En rad hämtas först när den närmar sig skärmen. */
+  const laddaRad = ([k, , par]) => {
+    urval(TYP, KALLA, par()).then((j) => {
       if (jag !== tur || !$('r-' + k)) return;
       let l = j.results || [];
       if (k === 'popular' && l.length) hero(l.slice(0, 5));
@@ -408,7 +434,9 @@ async function ritaHem() {
       if ($('s-' + k)) $('s-' + k).remove();
       if (++trasiga === 1) { HEMMARKE = ''; $('heroplats').innerHTML = felruta(e, true); }
     });
-  }
+  };
+  const oga = new IntersectionObserver((l) => { for (const x of l) if (x.isIntersecting) { oga.unobserve(x.target); laddaRad(RADER[TYP].find((r) => 's-' + r[0] === x.target.id)); } }, { rootMargin:'500px' });
+  for (const [k] of RADER[TYP]) oga.observe($('s-' + k));
 }
 /* Överst: den mest populära som verkligen uppfyller valet (se OGA ovan). */
 async function hero(l) {
@@ -417,10 +445,8 @@ async function hero(l) {
   for (const x of l) {
     try {
       const e = erbjudanden(await tmdb(typ + '/' + x.id + '/watch/providers'));
-      if (KALLA_KRAV[krav] && !KALLA_KRAV[krav](e)) continue;
-      t = x; d = dom(e);
-      const vald = [...e.mina, ...e.gratis].find((y) => y.k === krav); if (vald) d.t = vald;
-      break;
+      if (!uppfyller(krav, e)) continue;
+      t = x; d = domFor(krav, e); break;
     } catch (e) { t = x; break; }
   }
   if (jag !== tur || typ !== TYP || krav !== KALLA || !$('heroplats') || !t) return;
@@ -456,7 +482,7 @@ async function visaAlla(k) {
   const mer = async () => {
     if (haller || sida >= sidor || jag !== tur) return; haller = true;
     try {
-      const j = await upptack(typ, krav, rad[2](), sida + 1); if (jag !== tur) return;
+      const j = await urval(typ, krav, rad[2](), sida + 1); if (jag !== tur) return;
       if (!sida) $('alla').innerHTML = '';
       sida++; sidor = Math.min(j.total_pages || 1, 25);
       const l = (j.results || []).filter((t) => !sedda.has(t.id) && sedda.add(t.id));
@@ -491,7 +517,7 @@ const tid = (m) => (m >= 60 ? Math.floor(m / 60) + ' tim' + (m % 60 ? ' ' + (m %
 function besked(e) {
   const d = dom(e), n = (l) => l.map((x) => x.namn).join(', ');
   if (d.typ === 'ingar') return ['ingar', logga(d.t), 'Ingår i ' + d.t.namn, e.mina.length > 1 ? 'Finns även på ' + n(e.mina.slice(1)) + ', som ni också har.' : 'Ni har redan den här tjänsten.'];
-  if (d.typ === 'gratis') return ['gratis', logga(d.t), 'Gratis på ' + d.t.namn, 'Kräver inget abonnemang.'];
+  if (d.typ === 'gratis') return ['gratis', logga(d.t), 'Gratis på ' + d.t.namn, TJ[d.t.k] && TJ[d.t.k].villkor ? TJ[d.t.k].villkor + '.' : 'Kräver inget abonnemang.'];
   const mark = '<span class="mark">' + (d.typ === 'inget' ? IK.nej : IK.spela) + '</span>';
   if (d.typ === 'hyr') return ['hyr', mark, 'Går att hyra', e.andra.length ? 'Ingår annars i ' + n(e.andra) + ', som ni inte har.' : 'Ingår inte i något abonnemang i Sverige.'];
   if (d.typ === 'andra') return ['andra', logga(d.t), 'Ingår inte i era tjänster', 'Finns på ' + n(e.andra) + '.'];
@@ -500,7 +526,7 @@ function besked(e) {
 }
 function valrad(x, slag, titel, e, pris) {
   const c = TJ[x.k], p = pris && pris[slag + ':' + x.k], lank = (p && p.lank) || (c && c.sok ? c.sok + encodeURIComponent(titel) : e.lank);
-  const under = p && p.lank ? 'Öppnar titeln' : (c && c.sok ? 'Öppnar sökningen där' : (lank ? 'Visar länken' : ''));
+  const under = p && p.lank ? 'Öppnar titeln' : c && c.villkor ? c.villkor : (c && c.sok ? 'Öppnar sökningen där' : (lank ? 'Via filmdatabasens länksida' : ''));
   const inne = logga(x) + '<span><b>' + esc(x.namn) + '</b>' + (under ? '<small>' + under + '</small>' : '') + '</span>'
     + (slag !== 'flat' && kr(p) ? '<span class="pris">' + esc(kr(p)) + '</span>' : '') + (lank ? IK.ut : '');
   return lank ? '<a class="val" target="_blank" rel="noopener" href="' + esc(lank) + '">' + inne + '</a>' : '<div class="val">' + inne + '</div>';
@@ -510,6 +536,8 @@ function grupper(e, titel, pris) {
     + (slag === 'flat' ? l : l.slice().sort((a, b) => ((pris && pris[slag + ':' + a.k] && pris[slag + ':' + a.k].pris) || 1e9) - ((pris && pris[slag + ':' + b.k] && pris[slag + ':' + b.k].pris) || 1e9)))
       .map((x) => valrad(x, slag, titel, e, pris)).join('') + '</div></section>' : '');
   let h = g('Ingår i era tjänster', e.mina, 'flat') + g('Gratis', e.gratis, 'flat') + g('Hyra', e.hyr, 'rent') + g('Köpa', e.kop, 'buy') + g('Ingår i tjänster ni inte har', e.andra, 'flat');
+  /* Google säljer film via YouTube, men finns inte med i TMDB:s svenska utbud. */
+  if ((e.hyr.length || e.kop.length) && ![...e.hyr, ...e.kop].some((x) => x.k === 'google')) h += '<p class="fler">Google finns inte med i uppgifterna. <a class="lank" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=' + encodeURIComponent(titel) + '">Sök på YouTube</a></p>';
   if ((e.hyr.length || e.kop.length) && !DEMO && !val('prisnyckel')) h += '<p class="fler">Priset står hos tjänsten. <a class="lank" href="#tjanster">Visa priser här</a></p>';
   return h;
 }
@@ -574,7 +602,7 @@ async function visaTjanster() {
   const harNyckel = DEMO || val('nyckel');
   ovrig.innerHTML = '<div id="tjval"></div><div id="nycklar"></div>';
   $('nycklar').innerHTML = DEMO ? '<div class="kort"><h3>Demo</h3><p>Titlarna är påhittade. Koppla till filmdatabasen för att se vad som finns på riktigt.</p><div class="knappar"><button class="knapp pri" data-gor="demoslut">Avsluta demon</button></div></div>'
-    : '<div class="kort"><h3>Priser och direktlänkar</h3><p>Valfritt. Med en gratis nyckel från <a class="lank" style="min-height:0" target="_blank" rel="noopener" href="https://developers.movieofthenight.com">Movie of the Night</a> visas priset för att hyra och köpa, och knapparna öppnar rätt titel direkt. Det gäller Apple TV, Prime Video, Netflix, Disney+, HBO Max och SkyShowtime.</p>'
+    : '<div class="kort"><h3>Priser och direktlänkar</h3><p>Valfritt. Med en gratis nyckel från <a class="lank" style="min-height:0" target="_blank" rel="noopener" href="https://developers.movieofthenight.com">Movie of the Night</a> visas priset för att hyra och köpa, och knapparna öppnar rätt titel direkt. Det gäller bland annat Apple TV, Prime Video, Netflix, Disney+, HBO Max och SkyShowtime.</p>'
       + nyckelForm('prisnyckel', val('prisnyckel') ? 'Byt nyckel (en är sparad)' : 'Prisnyckel') + '</div></form></div>'
       + '<div class="kort"><h3>Filmdatabasen TMDB</h3><p>' + (val('nyckel') ? 'Kopplad.' : 'Inte kopplad.') + '</p>' + (val('nyckel') ? '' : NYCKELSTEG) + nyckelForm('nyckel', val('nyckel') ? 'Byt nyckel' : 'Nyckel från TMDB') + '</div></form>' + DELAS + '</div>';
   if (!harNyckel) return;
