@@ -295,8 +295,9 @@ function imdbSparat(typ, t) {
 async function omdb(id, nyckel) {
   const ctl = new AbortController(), tid = setTimeout(() => ctl.abort(), 10000);
   let r, j;
+  /* no-store: OMDb låter annars webbläsaren spara ett nej i en timme, även efter att nyckeln aktiverats. */
   try {
-    r = await fetch('https://www.omdbapi.com/?apikey=' + encodeURIComponent(nyckel) + '&i=' + id, { signal:ctl.signal });
+    r = await fetch('https://www.omdbapi.com/?apikey=' + encodeURIComponent(nyckel) + '&i=' + id, { signal:ctl.signal, cache:'no-store' });
     j = await r.json();
   } catch (e) { throw new Fel('imdbnat', 'IMDb-betygen går inte att hämta just nu.'); }
   finally { clearTimeout(tid); }
