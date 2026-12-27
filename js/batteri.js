@@ -1361,7 +1361,7 @@ function kostHistHTML(){
   var fel=sb>0?Math.round(sf/sb*100):null;
   var body=popStil('warm')+tillbakaHTML('cost','Kostnad & pris')
     +popHero({tal:fel,enhet:'%',lab:'fel i snitt per '+ord,sub:klara.length?klara.length+' avslutade '+{dag:'dagar',vecka:'veckor',manad:'månader'}[per]+' i grafen':'Ingen avslutad period att jämföra',
-      falt:klara.length?[['Prognos',kostKr(sp)+' kr','ink'],['Blev',kostKr(sb)+' kr','warm'],['Skillnad',kostTecken(sb-sp)+' kr',sb>sp?'hot':'ok']]:[]})
+      falt:klara.length?[['Prognos',kostKr(sp)+' kr','blue'],['Blev',kostKr(sb)+' kr','warm'],['Skillnad',kostTecken(sb-sp)+' kr',sb>sp?'hot':'ok']]:[]})
     +'<div class="seg-row" style="margin:12px 0 10px">'+[['dag','Dag'],['vecka','Vecka'],['manad','Månad']].map(function(x){
       return '<button class="seg-btn'+(per===x[0]?' on':'')+'" onclick="kostHistPer(\''+x[0]+'\')">'+x[1]+'</button>';}).join('')+'</div>';
   if(!vis.length)return body+popKort('<div class="viz-empty">Inga dygn från Tibber än</div>');
@@ -1374,13 +1374,12 @@ function kostHistHTML(){
       +'<button type="button" class="graf-pil" aria-label="Nyare"'+(_khSida<=0?' disabled':'')+' onclick="kostHistBladdra(-1)">'+icon('caret-right')+'</button></div>'
     +'<div class="kh-graf"><span class="kh-max">'+kostKr(mx)+' kr</span>'+vis.map(function(r){
       return '<button type="button" class="kh-kol'+(r===vald?' vald':'')+'" aria-label="'+esc(kostHistNamn(per,r))+'" onclick="kostHistValj(\''+r.fran+'\')"><span class="kh-yta">'
-        +(r.tot!=null?'<i class="kh-tot" style="height:'+h(r.tot)+'%"></i>':'')
+        +(r.prog!=null?'<i class="kh-prog'+(r.efter?' efter':'')+'" style="height:'+h(r.prog)+'%"></i>':'')   /* v1033: stapel i stapel */
         +(r.blev!=null?'<i class="kh-blev" style="height:'+h(r.blev)+'%"></i>':'')
-        +(r.prog!=null?'<u class="kh-prog'+(r.efter?' efter':'')+'" style="bottom:'+h(r.prog)+'%"></u>':'')
         +'</span><small>'+kostHistNamn(per,r,true)+'</small></button>';}).join('')+'</div>'
     +'<div class="kh-forkl"><span><i class="kh-f-blev"></i>Blev</span>'
-      +(vis.some(function(r){return r.prog!=null&&!r.efter;})?'<span><u class="kh-f-prog"></u>Prognos</span>':'')
-      +(vis.some(function(r){return r.efter;})?'<span><u class="kh-f-prog efter"></u>Prognos, räknad i efterhand</span>':'')+'</div>';
+      +(vis.some(function(r){return r.prog!=null&&!r.efter;})?'<span><i class="kh-f-prog"></i>Prognos</span>':'')
+      +(vis.some(function(r){return r.efter;})?'<span><i class="kh-f-prog efter"></i>Prognos, räknad i efterhand</span>':'')+'</div>';
   var D=kostHistDiff(vald),dt='';
   if(vald.pagar)dt='Prognos <b>ca '+(vald.tot!=null?kostCa(vald.tot):'–')+' kr</b>, <b>'+kostKr(vald.blev)+' kr</b> hittills'
     +(vald.tot>0?' ('+Math.min(100,Math.round(vald.blev/vald.tot*100))+' %)':'');
@@ -1390,7 +1389,7 @@ function kostHistHTML(){
   graf+='<div class="kh-vald"><b>'+esc(kostHistNamn(per,vald))+'</b><span>'+dt+'.</span></div>';
   var info='<b>Perioden som pågår</b> visar prognosen som den står just nu, samma som i Kostnad & pris. '
     +'<b>Avslutade perioder</b> visar prognosen som gällde när perioden började. Från och med 27 december 2026 sparas den dagen innan. '
-    +'Äldre perioder har ingen sparad prognos och är <b>räknade i efterhand</b> (streckade): dagar och veckor ur snittet av de sju dygnen före, '
+    +'Äldre perioder har ingen sparad prognos och är <b>räknade i efterhand</b> (ljusare blå): dagar och veckor ur snittet av de sju dygnen före, '
     +'månader ur det snittet vägt med samma månad förra året. Beloppen är Tibbers, utan elnätsavgift.';
   var tab='<div class="dsec">Alla i grafen '+infoBlock('kosthist',info)+'</div>'
     +popKort('<table class="kh-tab"><thead><tr><th>'+{dag:'Dag',vecka:'Vecka',manad:'Månad'}[per]+'</th><th>Prognos</th><th>Blev</th><th>Skillnad</th></tr></thead><tbody>'
