@@ -5,7 +5,7 @@
  *
  * KÄLLOR
  *   TMDB (api.themoviedb.org): titlar, bilder, och vilken tjänst som har vad.
- *     Tjänsteuppgifterna kommer från JustWatch och ska krediteras (#kalla).
+ *     Tjänsteuppgifterna kommer från JustWatch och ska krediteras (#kalla, på sidan Tjänster).
  *     Priser och direktlänkar till titeln finns INTE hos TMDB.
  *   Movie of the Night (api.movieofthenight.com): priser och direktlänkar.
  *     Valfri, egen nyckel, 1 000 frågor i månaden – frågas därför bara när en
@@ -949,8 +949,10 @@ function visa_() {
 let stegIn = 0;
 addEventListener('hashchange', () => visa_());
 function bakat() { if (stegIn > 0) { stegIn--; history.back(); } else location.hash = ''; }
+/* TMDB kräver att källan anges i appen. Den står bara på sidan Tjänster. */
 function kalla() {
-  $('kalla').innerHTML = DEMO ? '' : '<img src="https://www.themoviedb.org/assets/2/v4/logos/v2/blue_short-8e7b30f73a4020692ccca9c88bafe5dcb6f8a62a4c6bc55cd9ba82bb2cd95f6c.svg" alt="TMDB" data-bort>'
+  $('kalla').hidden = DEMO || location.hash !== '#tjanster';
+  $('kalla').innerHTML = $('kalla').hidden ? '' : '<img src="https://www.themoviedb.org/assets/2/v4/logos/v2/blue_short-8e7b30f73a4020692ccca9c88bafe5dcb6f8a62a4c6bc55cd9ba82bb2cd95f6c.svg" alt="TMDB" data-bort>'
     + 'Titlar och bilder kommer från TMDB, tjänsterna från JustWatch' + (val('prisnyckel') ? ', priserna från Movie of the Night' : '') + (val('imdbnyckel') ? ', IMDb-betygen från OMDb' : '') + '. This product uses the TMDB API but is not endorsed or certified by TMDB.';
 }
 let toastTid = 0;
