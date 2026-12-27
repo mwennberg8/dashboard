@@ -148,16 +148,31 @@ svg{width:20px;height:20px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-wi
 .spara[aria-pressed=true] svg{fill:currentColor}
 .sida{padding:0 var(--kant)}
 .sida h2.namn{font-size:27px;line-height:1.14;font-weight:800;letter-spacing:-.018em;margin-top:6px;text-wrap:balance}
-.fakta{margin-top:7px;color:var(--dim);font-size:14px}
-.besked{display:flex;align-items:center;gap:13px;margin-top:17px;padding:14px 16px;border-radius:18px;background:var(--kort);box-shadow:var(--skugga)}
-.besked .logo{width:44px;height:44px;border-radius:11px;font-size:15px}
-.besked b{display:block;font-size:17px;line-height:1.25;font-weight:760}
-.besked div span{display:block;font-size:14px;color:var(--dim);margin-top:2px}
-.besked .mark{width:44px;height:44px;border-radius:50%;flex:0 0 auto;display:flex;align-items:center;justify-content:center;background:var(--line)}
-.besked.ingar b,.besked.gratis b{color:var(--ok-t)}.besked.hyr b{color:var(--warm-t)}
-.text{margin-top:17px;font-size:15.5px;line-height:1.55;color:var(--dim);max-width:68ch}
-.grupp{margin-top:24px}
-.grupp h3,.kort h3{font-size:16px;font-weight:760;margin-bottom:8px}
+.fakta{display:flex;flex-wrap:wrap;align-items:center;gap:3px 0;margin-top:9px;color:var(--dim);font-size:15px}
+.fakta>span:not(:empty):not(:last-child)::after{content:"·";margin:0 7px;color:var(--faint)}
+.fakta>.betyg:not(:empty):not(:last-child)::after{margin-left:2px}
+.betyg{display:inline-flex;align-items:center;gap:5px}
+.betyg svg{width:17px;height:17px;fill:var(--gold);stroke:var(--gold)}
+.betyg b{color:var(--ink);font-size:16px;font-weight:760;font-variant-numeric:tabular-nums}
+.genrer{margin-top:3px;color:var(--dim);font-size:15px}
+.delar{display:grid;gap:26px;margin-top:20px}
+.delar>*{min-width:0}
+@media (min-width:860px){.delar{grid-template-columns:1fr 1fr;gap:36px;align-items:start}}
+.lage{padding:14px 15px 9px;font-size:17px;font-weight:760;line-height:1.25}
+.lage.ingar{color:var(--ok-t)}.lage.hyr{color:var(--warm-t)}
+.lagetext{padding:0 15px 15px;font-size:14.5px;color:var(--dim)}
+#vagar .lista+.lista{margin-top:14px}
+.fler-satt{margin-top:6px}
+.fler-satt summary{display:flex;align-items:center;gap:8px;min-height:46px;padding:0 4px;cursor:pointer;list-style:none;color:var(--dim);font-size:15px;font-weight:660}
+.fler-satt summary::-webkit-details-marker{display:none}
+.fler-satt summary svg{width:15px;height:15px;transform:rotate(-90deg);transition:transform .15s}
+.fler-satt[open] summary svg{transform:rotate(90deg)}
+.del+.del{margin-top:26px}
+.del h3{font-size:17px;font-weight:760}
+.uppg{display:grid;grid-template-columns:auto 1fr;gap:7px 16px;margin-top:8px;font-size:15px;line-height:1.45}
+.uppg dt{color:var(--faint)}.uppg dd{color:var(--dim);min-width:0;overflow-wrap:anywhere}
+.text{margin-top:6px;font-size:15.5px;line-height:1.55;color:var(--dim);max-width:68ch}
+.kort h3{font-size:16px;font-weight:760;margin-bottom:8px}
 .lista{border-radius:18px;background:var(--kort);box-shadow:var(--skugga);overflow:hidden}
 .val{display:flex;align-items:center;gap:13px;min-height:62px;padding:9px 15px;width:100%;text-align:left;text-decoration:none}
 .val+.val{border-top:1px solid var(--line)}
@@ -166,7 +181,7 @@ svg{width:20px;height:20px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-wi
 .val>span:nth-child(2){flex:1;min-width:0}
 .val b{display:block;font-size:15.5px;font-weight:680}
 .val small{display:block;font-size:13px;color:var(--faint)}
-.val .pris{font-size:15.5px;font-weight:720;font-variant-numeric:tabular-nums}
+.val .pris{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .val>svg{width:17px;height:17px;color:var(--faint)}
 .fler{margin-top:12px;font-size:14px;color:var(--dim)}
 .lank{color:var(--blue);font-weight:660;min-height:44px;display:inline-flex;align-items:center;gap:7px;font-size:14.5px;text-decoration:none}
