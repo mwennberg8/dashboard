@@ -53,7 +53,7 @@ const SKAL = [
   './js/dator.js',
   './js/fjarr.js',
   './js/start.js',
-  /* Filmkväll, öppnas från TV-popupen (v1024). */
+  /* Film & Serier, öppnas från TV-popupen (v1024). */
   './film/index.html',
   './film/film.js',
   './manifest.webmanifest',

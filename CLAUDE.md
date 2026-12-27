@@ -53,7 +53,7 @@ lager i värdsidan och bara GET går ut på nätet. Därför står avsnittet
 `[fjarr.js]` **först** i `js/start.js`. Den fasta backupen (`fjarr_backup_v1`
 lokalt, `skarmbackup_<id>` i appen) skrivs en gång och aldrig över.
 
-### Filmkväll (sedan v1024)
+### Film & Serier (sedan v1024, hette Filmkväll till v1031)
 
 `film/index.html` + `film/film.js`: egen liten app som visar vad som finns på
 streamingtjänsterna i Sverige. Öppnas med knappen längst ner i TV-popupen
