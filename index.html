@@ -4692,8 +4692,8 @@ body.vaggplatta .hus-tomte .tt-vink{animation:none}
 .km-topp small{font-size:14px;font-weight:650;color:var(--dim)}
 .zk-mat.km-mat{height:12px;border-radius:7px;margin-top:8px}
 .km-mat i{border-radius:7px 0 0 7px}
-/* v1020: vyn Prognos mot utfall. v1033: stapel i stapel –
-   den breda blå är prognosen, den smala framför är utfallet. */
+/* v1020: vyn Prognos mot utfall. v1035: en stapel per
+   period. Utfallet fyller prognosen nerifrån, det som blev dyrare ligger överst. */
 .bp-knapp .ic{width:17px;height:17px;flex:none}
 .kh-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12.5px;font-weight:700;color:var(--dim)}
 .kh-nav .graf-pil{margin:0}
@@ -4701,18 +4701,17 @@ body.vaggplatta .hus-tomte .tt-vink{animation:none}
 .kh-graf{position:relative;display:flex;margin-top:26px;border-top:1px solid var(--line)}
 .kh-max{position:absolute;left:0;top:-17px;font-size:11px;font-weight:600;color:var(--faint);font-variant-numeric:tabular-nums}
 .kh-kol{appearance:none;border:0;background:none;color:inherit;font:inherit;padding:0 0 4px;margin:0;flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;border-radius:8px;cursor:pointer}
-.kh-kol.vald{background:color-mix(in srgb,var(--ink) 8%,transparent)}
-.kh-kol small{margin-top:5px;font-size:11px;font-weight:650;color:var(--faint);font-variant-numeric:tabular-nums}
-.kh-kol.vald small{color:var(--ink)}
+.kh-kol small{margin-top:4px;padding:1px 3px;border-radius:5px;font-size:11px;font-weight:650;color:var(--faint);font-variant-numeric:tabular-nums}
+.kh-kol.vald small{color:var(--ink);background:color-mix(in srgb,var(--ink) 13%,transparent)}
 .kh-yta{position:relative;display:block;width:100%;height:140px;border-bottom:1px solid var(--line)}
-.kh-yta i{position:absolute;bottom:0;left:50%;transform:translateX(-50%);border-radius:4px 4px 0 0}
-.kh-yta .kh-prog{width:min(34px,86%)}
-.kh-yta .kh-blev{width:min(15px,40%);border-radius:3px 3px 0 0;box-shadow:-1.5px 0 0 var(--zk-kort),1.5px 0 0 var(--zk-kort),0 -1.5px 0 var(--zk-kort)}
+.kh-st{position:absolute;bottom:0;left:50%;width:min(28px,74%);transform:translateX(-50%);display:flex;flex-direction:column-reverse;gap:1.5px;border-radius:4px 4px 0 0;overflow:hidden}
+.kh-st i{display:block;min-height:0}
 .kh-blev,.kh-f-blev{background:var(--warm)}
 .kh-prog,.kh-f-prog{background:var(--blue)}
+.kh-over,.kh-f-over{background:var(--hot)}
 .kh-forkl{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:8px;font-size:11.5px;font-weight:600;color:var(--dim)}
 .kh-forkl span{display:flex;align-items:center;gap:6px}
-.kh-f-blev,.kh-f-prog{width:10px;height:10px;border-radius:3px}
+.kh-f-blev,.kh-f-prog,.kh-f-over{width:10px;height:10px;border-radius:3px}
 .kh-vald{display:flex;flex-direction:column;gap:2px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line);font-size:13px;line-height:1.4;font-weight:560;color:var(--dim)}
 .kh-vald b{color:var(--ink);font-weight:760}
 .kh-tab{width:100%;border-collapse:collapse;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}

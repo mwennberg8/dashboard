@@ -1352,6 +1352,13 @@ function kostHistRita(){var b=$('dlg-body');if(b&&_dlgWhich==='kosthist')b.inner
 function kostHistPer(p){_khPer=p;_khSida=0;_khVald=null;kostHistRita();}
 function kostHistBladdra(n){_khSida=Math.max(0,_khSida+n);_khVald=null;kostHistRita();}
 function kostHistValj(k){_khVald=k;kostHistRita();}
+/* v1035: utfallet fyller prognosens stapel nerifrån, lika brett. Blev det dyrare
+   än prognosen är den delen röd ovanför. h räknar om kronor till procent av höjden. */
+function kostHistStapel(r,h){
+  var p=Math.max(0,r.prog||0),b=Math.max(0,r.blev||0),del=function(k,v){return v>0?'<i class="'+k+'" style="flex:'+h(v)+' 1 0"></i>':'';};
+  if(!(p||b))return '';
+  return '<span class="kh-st" style="height:'+h(Math.max(p,b))+'%">'
+    +(r.prog==null?del('kh-blev',b):del('kh-blev',Math.min(p,b))+del('kh-prog',p-b)+del('kh-over',b-p))+'</span>';}
 function kostHistHTML(){
   var per=_khPer,alla=kostHistRader(per),antal=per==='dag'?14:12;
   var maxSida=Math.max(0,Math.ceil(alla.length/antal)-1);_khSida=Math.min(_khSida,maxSida);
@@ -1374,11 +1381,11 @@ function kostHistHTML(){
       +'<button type="button" class="graf-pil" aria-label="Nyare"'+(_khSida<=0?' disabled':'')+' onclick="kostHistBladdra(-1)">'+icon('caret-right')+'</button></div>'
     +'<div class="kh-graf"><span class="kh-max">'+kostKr(mx)+' kr</span>'+vis.map(function(r){
       return '<button type="button" class="kh-kol'+(r===vald?' vald':'')+'" aria-label="'+esc(kostHistNamn(per,r))+'" onclick="kostHistValj(\''+r.fran+'\')"><span class="kh-yta">'
-        +(r.prog!=null?'<i class="kh-prog" style="height:'+h(r.prog)+'%"></i>':'')   /* v1033: stapel i stapel */
-        +(r.blev!=null?'<i class="kh-blev" style="height:'+h(r.blev)+'%"></i>':'')
+        +kostHistStapel(r,h)
         +'</span><small>'+kostHistNamn(per,r,true)+'</small></button>';}).join('')+'</div>'
     +'<div class="kh-forkl"><span><i class="kh-f-blev"></i>Blev</span>'
-      +(vis.some(function(r){return r.prog!=null;})?'<span><i class="kh-f-prog"></i>Prognos</span>':'')+'</div>';
+      +(vis.some(function(r){return r.prog!=null;})?'<span><i class="kh-f-prog"></i>Prognos</span>':'')
+      +(vis.some(function(r){return r.prog!=null&&r.blev>r.prog;})?'<span><i class="kh-f-over"></i>Över prognosen</span>':'')+'</div>';
   var D=kostHistDiff(vald),dt='';
   if(vald.pagar)dt='Prognos <b>ca '+(vald.tot!=null?kostCa(vald.tot):'–')+' kr</b>, <b>'+kostKr(vald.blev)+' kr</b> hittills'
     +(vald.tot>0?' ('+Math.min(100,Math.round(vald.blev/vald.tot*100))+' %)':'');
