@@ -813,8 +813,6 @@ function grupper(e, titel, pris) {
     + (slag === 'flat' ? l : l.slice().sort((a, b) => ((pris && pris[slag + ':' + a.k] && pris[slag + ':' + a.k].pris) || 1e9) - ((pris && pris[slag + ':' + b.k] && pris[slag + ':' + b.k].pris) || 1e9)))
       .map((x) => valrad(x, slag, titel, e, pris)).join('') + '</div></section>' : '');
   let h = g('Ingår i era tjänster', e.mina, 'flat') + g('Gratis', e.gratis, 'flat') + g('Hyra', e.hyr, 'rent') + g('Köpa', e.kop, 'buy') + g('Ingår i tjänster ni inte har', e.andra, 'flat');
-  /* Google säljer film via YouTube, men finns inte med i TMDB:s svenska utbud. */
-  if ((e.hyr.length || e.kop.length) && ![...e.hyr, ...e.kop].some((x) => x.k === 'google')) h += '<p class="fler">Google finns inte med i uppgifterna. <a class="lank" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=' + encodeURIComponent(titel) + '">Sök på YouTube</a></p>';
   if ((e.hyr.length || e.kop.length) && !DEMO && !val('prisnyckel')) h += '<p class="fler">Priset står hos tjänsten. <a class="lank" href="#tjanster">Visa priser här</a></p>';
   return h;
 }
