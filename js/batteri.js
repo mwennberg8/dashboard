@@ -967,21 +967,24 @@ function battPlanSpann(t0,t1,arNu){
    ingenting – raden sa ändå "Ur 2 → 5 %" (golvet är 5 %, batteriet stod på 2).
    En Ur-timme som börjar med tomt batteri heter nu Tomt, och nivån stiger bara
    när planen laddar. Ger {l, t0, slut} per plantimme, slut = laddnivå i %. */
+/* v1036: så tomt räknar planen batteriet som slut (golv, batteriplan 1.4.1).
+   Äldre planer saknar fältet och hade 5 %. */
+function battTomNiva(P){return P&&P.golv>0?Number(P.golv):BP_TOM;}
 function battPlanTimmar(P){
-  var kap=Number(P.kap)||23,niva=(P.soc!=null&&isFinite(P.soc))?Number(P.soc):null;
+  var golv=battTomNiva(P),kap=Number(P.kap)||23,niva=(P.soc!=null&&isFinite(P.soc))?Number(P.soc):null;
   return (P.h||[]).map(function(x){
-    var p=Math.round(x[4]/kap*95+5),tom=x[1]==='ur'&&niva!=null&&niva<=BP_TOM;
+    var p=Math.round(x[4]/kap*(100-golv)+golv),tom=x[1]==='ur'&&niva!=null&&niva<=golv;
     if(niva==null||x[1]==='ladda')niva=Math.max(p,niva||0);
     else if(!tom)niva=Math.min(niva,p);
     return {l:tom?'tom':x[1],t0:x[0],slut:niva};});
 }
 /* Samma sak bakåt: delar ett Ur-block där batteriet enligt historiken var tomt. */
-function battTomtBakat(t0,t1){
+function battTomtBakat(t0,t1,golv){
   var d0=dayStart(),p=((HIST7&&HIST7['battpct'])||[]).filter(function(q){return q&&q.t<d0;})
     .concat((HIST['batt']||[]).filter(function(q){return q&&q.t>=d0;}))
     .filter(function(q){return q.v!=null&&isFinite(q.v)&&q.t<t1;}).sort(function(a,b){return a.t-b.t;});
   var ut=[],l='ur',a=t0;
-  p.forEach(function(q){var ny=q.v<=BP_TOM?'tom':'ur';if(ny===l)return;
+  p.forEach(function(q){var ny=q.v<=(golv||BP_TOM)?'tom':'ur';if(ny===l)return;
     if(q.t>a){ut.push({l:l,t0:a,t1:q.t});a=q.t;}
     l=ny;});
   ut.push({l:l,t0:a,t1:t1});
@@ -994,7 +997,7 @@ function battPlanSegment(P){
   var nu=Date.now(),ut=[],f=Array.isArray(P.f)?P.f:[];
   for(var i=0;i<f.length;i++){var x=f[i];if(!x||!BP_NAMN[x[1]])continue;
     var t1=Math.min(nu,(i+1<f.length)?f[i+1][0]:nu);if(t1<=x[0])continue;
-    if(x[1]==='ur')ut=ut.concat(battTomtBakat(x[0],t1));else ut.push({l:x[1],t0:x[0],t1:t1});}
+    if(x[1]==='ur')ut=ut.concat(battTomtBakat(x[0],t1,battTomNiva(P)));else ut.push({l:x[1],t0:x[0],t1:t1});}
   battPlanTimmar(P).forEach(function(x){var t0=Math.max(x.t0,nu),t1=x.t0+3600000;
     if(t1>nu&&BP_NAMN[x.l])ut.push({l:x.l,t0:t0,t1:t1});});
   return ut;
