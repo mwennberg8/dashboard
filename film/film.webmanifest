@@ -1,7 +1,7 @@
 {
   "id": "/dashboard/film/",
-  "name": "Filmkväll",
-  "short_name": "Filmkväll",
+  "name": "Film & Serier",
+  "short_name": "Film & Serier",
   "description": "Se vilka filmer och serier som finns på era streamingtjänster",
   "lang": "sv",
   "start_url": "./index.html",

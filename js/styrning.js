@@ -735,12 +735,12 @@ function gtvHTML(){
     +'</div>'+filmKnapp();
   return h;
 }
-/* v1024: längst ner i TV-popupen – öppnar Filmkväll (film/), som visar vad som
+/* v1024: längst ner i TV-popupen – öppnar Film & Serier (film/), som visar vad som
    finns på streamingtjänsterna. Temat och vägen tillbaka skickas med; på
    väggplattan (vagg=1) går den tillbaka hit själv efter tio minuter. */
 function filmKnapp(){
   return '<button class="gtv-a film-knapp" onclick="filmOppna()">'+icon('film')
-    +'<span>Filmer och serier</span></button>';
+    +'<span>Film &amp; Serier</span></button>';
 }
 function filmOppna(){
   if(FJ_RAM){rumToast('Inte i förhandsvisningen');return;}
