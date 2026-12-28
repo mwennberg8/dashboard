@@ -896,7 +896,8 @@ function visaStart() {
 async function visaTjanster() {
   const jag = ++tur; topp('Tjänster', true);
   const harNyckel = DEMO || val('nyckel');
-  ovrig.innerHTML = '<div id="tjval"></div><div id="nycklar"></div>';
+  ovrig.innerHTML = '<div id="tjval"></div><div id="nycklar"></div><div id="installkort"></div>';
+  ritaInstall();
   $('nycklar').innerHTML = DEMO ? '<div class="kort"><h3>Demo</h3><p>Titlarna är påhittade. Koppla till filmdatabasen för att se vad som finns på riktigt.</p><div class="knappar"><button class="knapp pri" data-gor="demoslut">Avsluta demon</button></div></div>'
     : '<div class="kort"><h3>Priser och direktlänkar</h3><p>Valfritt. Med en gratis nyckel från <a class="lank" style="min-height:0" target="_blank" rel="noopener" href="https://developers.movieofthenight.com">Movie of the Night</a> visas priset för att hyra och köpa, och knapparna öppnar rätt titel direkt. Det gäller bland annat Apple TV, Prime Video, Netflix, Disney+, HBO Max och SkyShowtime.</p>'
       + nyckelForm('prisnyckel', val('prisnyckel') ? 'Byt nyckel (en är sparad)' : 'Prisnyckel') + '</div></form></div>'
@@ -955,7 +956,7 @@ function visa_() {
   else visaHem();
   scrollTo(0, hemma ? hemScroll : 0);
   SENAST = hemma ? '' : h; if (hemma) stegIn = 0;
-  kalla();
+  kalla(); ritaInstall();
 }
 /* Hur många steg in i appen man är: pilen går bakåt så länge det finns något att
    gå tillbaka till, annars hem. */
@@ -968,6 +969,40 @@ function kalla() {
   $('kalla').innerHTML = $('kalla').hidden ? '' : '<img src="https://www.themoviedb.org/assets/2/v4/logos/v2/blue_short-8e7b30f73a4020692ccca9c88bafe5dcb6f8a62a4c6bc55cd9ba82bb2cd95f6c.svg" alt="TMDB" data-bort>'
     + 'Titlar och bilder kommer från TMDB, tjänsterna från JustWatch' + (val('prisnyckel') ? ', priserna från Movie of the Night' : '') + (val('imdbnyckel') ? ', IMDb-betygen från OMDb' : '') + '. This product uses the TMDB API but is not endorsed or certified by TMDB.';
 }
+
+/* ===================== Installation =====================
+   Appen ligger under dashboardens adress, och Chromes meny kan därför säga att
+   den redan är installerad. Därför en egen knapp, samma lösning som i Målarboken
+   (som ligger under Frågekampen). beforeinstallprompt kommer bara när en
+   installation blir en riktig app. */
+let installEvent = null;
+const ADRESS = new URL('./', location.href).href;
+const iFonster = () => { try { return !!(navigator.standalone || ['standalone', 'fullscreen', 'minimal-ui'].some((m) => matchMedia('(display-mode: ' + m + ')').matches)); } catch (e) { return false; } };
+function ritaInstall() {
+  const kan = !!installEvent && !iFonster();
+  $('installrad').hidden = !kan || hem.hidden || !!lsGet('film_install_dolj', 0);
+  const k = $('installkort'); if (!k) return;
+  /* Väggplattan ska inte ha någon egen app. Körs Film & Serier redan för sig finns inget att visa. */
+  if (Q.get('vagg') === '1' || (iFonster() && !FRAN)) { k.innerHTML = ''; return; }
+  k.innerHTML = '<div class="kort"><h3>Installera som app</h3>' + (kan
+    ? '<p>Då får ' + esc(APPNAMN) + ' en egen ikon bredvid Dashboard.</p><div class="knappar"><button class="knapp pri" data-gor="installera">Installera</button></div>'
+    : iFonster()
+      ? '<p>Det går inte inifrån Dashboard. Kopiera adressen, öppna den i Chrome och tryck på Installera där.</p><div class="knappar"><button class="knapp pri" data-gor="kopiera">Kopiera adressen</button></div>'
+      : '<p>Knappen kommer när webbläsaren är redo. Syns den inte: öppna menyn i Chrome och välj Lägg till på startskärmen. På iPhone: tryck på Dela och välj Lägg till på hemskärmen.</p>') + '</div>';
+}
+function installera() {
+  const e = installEvent; if (!e) return;
+  /* Frågan går bara att ställa en gång. Chrome skickar en ny händelse om den går att ställa igen. */
+  installEvent = null; e.prompt();
+  Promise.resolve(e.userChoice).catch(() => {}).then(ritaInstall);
+}
+function kopieraAdress() {
+  const visa = () => toast(ADRESS.replace(/^https?:\/\//, ''));
+  try { navigator.clipboard.writeText(ADRESS).then(() => toast('Adressen är kopierad'), visa); } catch (e) { visa(); }
+}
+addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvent = e; ritaInstall(); });
+addEventListener('appinstalled', () => { installEvent = null; toast(APPNAMN + ' är installerad'); ritaInstall(); });
+
 let toastTid = 0;
 function toast(t) { $('toast').textContent = t; $('toast').classList.add('on'); clearTimeout(toastTid); toastTid = setTimeout(() => $('toast').classList.remove('on'), 2400); }
 const tillDashboard = () => { location.href = '../'; };
@@ -1000,6 +1035,9 @@ document.addEventListener('click', (ev) => {
   else if (d.gor === 'lista') ga('#minlista');
   else if (d.gor === 'tjanster') ga('#tjanster');
   else if (d.gor === 'igen') { HEMMARKE = ''; visa_(); }
+  else if (d.gor === 'installera') installera();
+  else if (d.gor === 'installdolj') { lsSet('film_install_dolj', 1); ritaInstall(); }
+  else if (d.gor === 'kopiera') kopieraAdress();
   else if (d.gor === 'flertj') { $('flertj').hidden = false; b.remove(); }
   else if (d.gor === 'demo') { DEMO = true; UTBUD = null; HEMMARKE = ''; visa_(); }
   else if (d.gor === 'demoslut') { DEMO = false; UTBUD = null; HEMMARKE = ''; stegIn = 0; location.hash = ''; }
