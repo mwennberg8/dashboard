@@ -10,18 +10,23 @@
 <link rel="icon" type="image/png" sizes="192x192" href="ikon-192.png">
 <link rel="apple-touch-icon" href="ikon-192.png">
 <script>
-/* Temat sätts före första målningen. Dashboarden skickar med sitt (?tema=),
-   annars gäller telefonens. */
-(function(){
-  var m=/[?&]tema=(light|dark)/.exec(location.search),t=m&&m[1];
+/* Temat sätts före första målningen. Det man valt under Tjänster (film_tema)
+   gäller först, sedan det dashboarden skickar med (?tema=), sist telefonens.
+   film.js anropar samma funktion när valet eller telefonens tema ändras. */
+function temaSatt(){
+  var m=/[?&]tema=(light|dark)/.exec(location.search),t='';
+  try{t=JSON.parse(localStorage.getItem('film_tema'))}catch(e){}
+  if(t!=='light'&&t!=='dark')t=m&&m[1];
   if(!t)t=window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';
   document.documentElement.setAttribute('data-theme',t);
   document.querySelector('meta[name=theme-color]').content=t==='light'?'#eceff4':'#2e3440';
-})();
+}
+temaSatt();
 </script>
 <style>
 /* Samma Nord-färger som dashboarden (index.html, :root). */
 :root{
+  color-scheme:dark;
   --ink:#eceff4; --dim:#cdd6e2; --faint:#9aa3b3;
   --bg:#2e3440; --kort:#3b4252; --falt:#353d4b; --vald:#566178; --line:rgba(216,222,233,.13);
   --ok:#a3be8c; --ok-t:#b5cf9f; --warm:#d08770; --warm-t:#e0a17a; --gold:#ebcb8b; --blue:#81a1c1; --violet:#b48ead; --hot:#e08a92;
@@ -31,6 +36,7 @@
   --kant:max(16px,env(safe-area-inset-left));
 }
 :root[data-theme="light"]{
+  color-scheme:light;
   --ink:#2e3440; --dim:#434c5e; --faint:#626c7e;
   --bg:#eceff4; --kort:#ffffff; --falt:#ffffff; --vald:#ffffff; --line:rgba(46,52,64,.14);
   --ok:#7a9a5c; --ok-t:#4f6f38; --warm:#cf7551; --warm-t:#a94f2e; --gold:#ca9a3e; --blue:#5980ab; --violet:#7d5f92; --hot:#a5333e;
@@ -201,6 +207,7 @@ svg{width:20px;height:20px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-wi
 .kort label.f{display:block;margin-top:16px;font-size:14px;font-weight:680}
 .kort input.t{width:100%;height:48px;margin-top:6px;padding:0 14px;border-radius:13px;border:1px solid var(--line);background:var(--bg);font-size:16px}
 .fel{color:var(--hot)!important;margin-top:10px;font-weight:620}
+.kort .seg{margin:12px 0 0}
 .kort .lista{box-shadow:none;margin:12px -18px 0;border-radius:0}
 .kort .val{padding:9px 18px}
 .bock{width:28px;height:28px;border-radius:50%;border:2px solid var(--faint);display:flex;align-items:center;justify-content:center;flex:0 0 auto;color:transparent}
