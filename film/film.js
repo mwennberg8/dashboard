@@ -896,7 +896,7 @@ function visaStart() {
 async function visaTjanster() {
   const jag = ++tur; topp('Tjänster', true);
   const harNyckel = DEMO || val('nyckel');
-  ovrig.innerHTML = '<div id="tjval"></div><div id="nycklar"></div><div id="installkort"></div>';
+  ovrig.innerHTML = temaKort() + '<div id="tjval"></div><div id="nycklar"></div><div id="installkort"></div>';
   ritaInstall();
   $('nycklar').innerHTML = DEMO ? '<div class="kort"><h3>Demo</h3><p>Titlarna är påhittade. Koppla till filmdatabasen för att se vad som finns på riktigt.</p><div class="knappar"><button class="knapp pri" data-gor="demoslut">Avsluta demon</button></div></div>'
     : '<div class="kort"><h3>Priser och direktlänkar</h3><p>Valfritt. Med en gratis nyckel från <a class="lank" style="min-height:0" target="_blank" rel="noopener" href="https://developers.movieofthenight.com">Movie of the Night</a> visas priset för att hyra och köpa, och knapparna öppnar rätt titel direkt. Det gäller bland annat Apple TV, Prime Video, Netflix, Disney+, HBO Max och SkyShowtime.</p>'
@@ -970,6 +970,19 @@ function kalla() {
     + 'Titlar och bilder kommer från TMDB, tjänsterna från JustWatch' + (val('prisnyckel') ? ', priserna från Movie of the Night' : '') + (val('imdbnyckel') ? ', IMDb-betygen från OMDb' : '') + '. This product uses the TMDB API but is not endorsed or certified by TMDB.';
 }
 
+/* ===================== Utseende =====================
+   Valet gäller bara den här enheten. temaSatt() ligger i index.html, så att
+   sidan har rätt färger redan vid första målningen. */
+function temaKort() {
+  const v = lsGet('film_tema', ''), kn = (k, t) => '<button data-utseende="' + k + '" aria-pressed="' + (v === (k === 'auto' ? '' : k)) + '">' + t + '</button>';
+  return '<div class="kort"><h3>Utseende</h3><p>Auto följer telefonen, eller Dashboard när appen öppnas därifrån.</p><div class="seg" role="group" aria-label="Utseende">' + kn('auto', 'Auto') + kn('light', 'Ljust') + kn('dark', 'Mörkt') + '</div></div>';
+}
+function valjTema(k) {
+  lsSet('film_tema', k === 'auto' ? '' : k); temaSatt();
+  for (const b of document.querySelectorAll('[data-utseende]')) b.setAttribute('aria-pressed', b.dataset.utseende === k);
+}
+try { matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => temaSatt()); } catch (e) {}
+
 /* ===================== Installation =====================
    Appen ligger under dashboardens adress, och Chromes meny kan därför säga att
    den redan är installerad. Därför en egen knapp, samma lösning som i Målarboken
@@ -1027,6 +1040,7 @@ document.addEventListener('click', (ev) => {
     if (location.hash !== '#filter') { scrollTo(0, 0); visaHem(); return; }
     filterMarken();
   } else if (d.steg) { betygSatt(Number(F.betyg || BMIN) + d.steg / 10); filterMarken(); }
+  else if (d.utseende) valjTema(d.utseende);
   else if (d.gor === 'filter') ga('#filter');
   else if (d.gor === 'filterklar') { hemScroll = 0; bakat(); }
   else if (d.gor === 'filterrensa') { F = TOMT(); visaFilter(); }
