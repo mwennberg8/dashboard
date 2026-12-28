@@ -783,9 +783,11 @@ function tileIkon(cfg,m){
     if(cap(DEV.dish,'onoff')===true&&typeof diskKor==='function'&&diskKor()){extra='clock-counter-clockwise';puls=true;}
   }else if(k==='breveden'){
     /* v696: värmer eller kyler Breveden JUST NU — låga eller snöflinga i
-       stugans hörn. Läget "Värm 15" utan att den arbetar ger ingen markör. */
+       stugans hörn. Läget "Värm 15" utan att den arbetar ger ingen markör.
+       v1039: bara på väg mot börvärdet. Vid 21° med 20° inställt håller den
+       bara värmen, och då sa lågan och pulsen emot temperaturen (Markus). */
     try{var Nv=brvNu();
-      if(Nv){if(Nv.arbetar){extra=(Nv.lage==='cool')?'snowflake':'flame';puls=true;}}
+      if(Nv){if(Nv.motMal){extra=(Nv.lage==='cool')?'snowflake':'flame';puls=true;}}
       else{var Bv=brvState();if(Bv&&Bv.aktiv&&!brvGammal(Bv)){extra=(Bv.lage==='cool')?'snowflake':'flame';puls=true;}}}catch(e){}
   }else if(cfg&&cfg.type==='sensor'&&cfg.device===DEV.pooltemp&&cfg.cap==='measure_temperature'){
     if(varms())extra='flame';

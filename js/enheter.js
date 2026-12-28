@@ -539,7 +539,12 @@ function brvNu(){
   if(t==null&&on==null)return null;
   var pa=(on===true),arbetar=pa&&Number(w)>150,lage=String(md||'');
   if(lage!=='cool'&&lage!=='heat'&&t!=null&&mal!=null)lage=(t>mal)?'cool':(t<mal?'heat':lage);
-  return {temp:(t!=null&&isFinite(t))?t:null,pa:pa,arbetar:arbetar,lage:lage,mal:(mal!=null&&isFinite(mal))?mal:null};
+  t=(t!=null&&isFinite(t))?t:null;mal=(mal!=null&&isFinite(mal))?mal:null;
+  /* v1039: PÅ VÄG mot börvärdet, samma villkor som "värmer mot X" i brvLageText.
+     Effekten räcker inte ensam: MELCloud ger den en gång i timmen, i steg om
+     100 W, så den säger inte vad enheten gör just nu. */
+  var motMal=arbetar&&(t==null||mal==null||(lage==='heat'&&t<mal)||(lage==='cool'&&t>mal));
+  return {temp:t,pa:pa,arbetar:arbetar,motMal:motMal,lage:lage,mal:mal};
 }
 /* v741: TEXTEN FÅR ALDRIG MOTSÄGA BÖRVÄRDET. "värmer mot 16°" stod när rummet
    var 17°: värmepumpen arbetar för att HÅLLA 16 efter sin egen givare, som
