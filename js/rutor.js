@@ -670,7 +670,8 @@ function computeMetric(cfg){
       const gammal=brvGammal(B);
       const vantar=(_brvVanta&&Date.now()-_brvVanta<12000);
       /* v753: ikonen grön (Markus val). Att den värmer eller kyler syns på
-         lågan/snöflingan i ikonens hörn och i lägesraden. Grå bara när läget
+         lågan/snöflingan i ikonens hörn (v1039: på väg mot börvärdet) och
+         i lägesraden. Grå bara när läget
          är okänt. */
       let ic='stuga',iccol='var(--ok)',meta,on=false,dim=false,temp=null;
       if(N){
