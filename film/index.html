@@ -64,6 +64,9 @@ svg{width:20px;height:20px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-wi
 .sokruta input::-webkit-search-cancel-button{display:none}
 .sokruta .rund{width:38px;height:38px;margin:0}
 
+.installrad{display:flex;align-items:center;justify-content:space-between;margin:0 var(--kant) 6px}
+.installrad[hidden]{display:none}
+
 /* Val: film/serier och tjänst */
 .seg{display:flex;margin:4px var(--kant) 0;padding:3px;border-radius:14px;background:var(--line)}
 .seg button{flex:1;height:40px;border-radius:11px;font-size:14px;font-weight:680;color:var(--dim)}
@@ -234,6 +237,10 @@ svg{width:20px;height:20px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-wi
       <button type="button" class="rund" id="sokrensa" aria-label="Rensa sökningen" hidden><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     </form>
   </header>
+  <div class="installrad" id="installrad" hidden>
+    <button class="chip" data-gor="installera"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></svg>Installera som egen app</button>
+    <button class="rund" data-gor="installdolj" aria-label="Dölj"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button>
+  </div>
   <main id="vy"></main>
   <footer class="kalla" id="kalla"></footer>
 </div>
