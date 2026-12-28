@@ -117,7 +117,7 @@ function sattBetyg(k, b) {
   /* Appen kan vara öppen både för sig och inne i Dashboard, med samma lagring. */
   if (!DEMO) SEDDA = slaIhop(SEDDA, lsGet(SEDDSPAR, {}))[0];
   (DEMO ? DEMOSEDDA : SEDDA)[k] = [b, nu, fore ? fore.t : nu];
-  if (!DEMO) { lsSet(SEDDSPAR, SEDDA); synkaSnart(); }
+  if (!DEMO) { lsSet(SEDDSPAR, SEDDA); SPARLAGE = ''; ritaSparlage(); synkaSnart(); }
 }
 
 /* ===================== Homey ===================== */
@@ -146,15 +146,21 @@ async function homeyAnrop(bas, c, vag, opt) {
   } finally { clearTimeout(tid); }
 }
 let synkTid = 0, synkPagar = null;
+/* Var betygen finns just nu, utskrivet där de visas: '' = inte klart, 'homey',
+   'ingen' = enheten saknar inloggning till Homey, 'fel' = Homey tog inte emot dem. */
+let SPARLAGE = '';
+const sparText = () => (DEMO ? '' : { homey:'Sparat i Homey.', ingen:'Sparat bara på den här enheten. Logga in på Homey i Dashboard för att spara där också.', fel:'Sparat bara på den här enheten, Homey svarar inte. Appen försöker igen nästa gång den öppnas.' }[SPARLAGE] || 'Sparar…');
+const sparRad = () => '<span class="sparlage" data-lage="' + SPARLAGE + '">' + sparText() + '</span>';
+function ritaSparlage() { for (const e of document.querySelectorAll('.sparlage')) { e.textContent = sparText(); e.dataset.lage = SPARLAGE; } }
 function synkaSnart() { clearTimeout(synkTid); synkTid = setTimeout(synka, 1200); }
 /* Läser alltid innan den skriver. true när något nytt kom från Homey. */
 function synka() {
   if (synkPagar) return synkPagar.then(synka);
   synkPagar = synkaNu().catch(() => false);
-  return synkPagar.finally(() => { synkPagar = null; });
+  return synkPagar.finally(() => { synkPagar = null; ritaSparlage(); });
 }
 async function synkaNu() {
-  const c = cred(); if (!c || DEMO) return false;
+  const c = cred(); if (!c || DEMO) { SPARLAGE = 'ingen'; return false; }
   for (const bas of homeyVagar(c)) {
     let alla;
     try { alla = await homeyAnrop(bas, c, ''); } catch (e) { continue; }
@@ -166,7 +172,10 @@ async function synkaNu() {
     /* Betygen har en egen variabel. Går den inte att spara ska nycklar och listor ändå synkas. */
     const [ihop, nyaBetyg] = slaIhop(SEDDA, sdar);
     if (nyaBetyg) { SEDDA = ihop; lsSet(SEDDSPAR, SEDDA); nytt = true; }
-    if (slaIhop(sdar, SEDDA)[1]) try { await spara(sv, SEDDSPAR, SEDDA); } catch (e) {}
+    const skickat = SEDDA; let gick = true;
+    if (slaIhop(sdar, skickat)[1]) try { await spara(sv, SEDDSPAR, skickat); } catch (e) { gick = false; }
+    /* Kom ett nytt betyg medan det sparades är en ny synk redan på väg. */
+    SPARLAGE = !gick ? 'fel' : slaIhop(skickat, SEDDA)[1] ? '' : 'homey';
     for (const f of Object.keys(FALT)) {
       const h = S[f], d = dar[f];
       if (d && d.t && (!h || d.t > h.t)) { S[f] = d; nytt = true; }
@@ -176,6 +185,7 @@ async function synkaNu() {
     if (skriv) await spara(v, SPAR, S);
     return nytt;
   }
+  SPARLAGE = 'fel';
   return false;
 }
 
@@ -872,7 +882,7 @@ const seddVal = (f, alla) => '<label class="chip sort' + (SF[f] ? ' vald' : '') 
 async function visaSedda() {
   const jag = ++tur, n = seddaNycklar().length; topp('Min lista', true);
   if (!n) { ovrig.innerHTML = listflikar(true) + '<div class="tom"><b>Inget sett än</b>Öppna en film eller serie du har sett och sätt ett betyg, så hamnar den här.</div>'; return; }
-  ovrig.innerHTML = listflikar(true) + '<div class="chips filterrad" id="seddval"></div><p class="antal" id="seddantal" role="status"></p><div id="seddrot"><div class="galler">' + vantar(Math.min(12, n)) + '</div></div>';
+  ovrig.innerHTML = listflikar(true) + '<div class="chips filterrad" id="seddval"></div><p class="antal"><span id="seddantal" role="status"></span>. ' + sparRad() + '</p><div id="seddrot"><div class="galler">' + vantar(Math.min(12, n)) + '</div></div>';
   const l = await seddaTitlar(); if (jag !== tur) return;
   seddLista = l.filter((x) => x.t);
   if (!seddLista.length) { ovrig.innerHTML = listflikar(true) + felruta(new Fel('nat', 'Filmdatabasen svarar inte.'), true); return; }
@@ -888,7 +898,7 @@ async function ritaSedda() {
     + (pa ? '<button class="chip" data-gor="seddrensa">Rensa' + IK.kryss + '</button>' : '');
   $('seddval').scrollLeft = x;
   const urv = seddLista.filter(seddPassar), l = await seddSortera(urv); if (jag !== tur || denna !== seddTur) return;
-  $('seddantal').textContent = (pa ? urv.length + ' av ' + seddLista.length : String(seddLista.length)) + ((pa ? seddLista.length : urv.length) === 1 ? ' titel' : ' titlar') + (saknas > 0 ? '. ' + saknas + ' gick inte att hämta just nu.' : '');
+  $('seddantal').textContent = (pa ? urv.length + ' av ' + seddLista.length : String(seddLista.length)) + ((pa ? seddLista.length : urv.length) === 1 ? ' titel' : ' titlar') + (saknas > 0 ? ', ' + saknas + ' gick inte att hämta just nu' : '');
   $('seddrot').innerHTML = l.length ? '<div class="galler">' + l.map((y) => kort(y.t, y.typ, SEDDORDN === 'betyg')).join('') + '</div>'
     : '<div class="tom"><b>Inget passar valen</b><div class="knappar"><button class="knapp" data-gor="seddrensa">Rensa valen</button></div></div>';
   bevaka($('seddrot'));
@@ -897,10 +907,13 @@ async function ritaSedda() {
 /* Betygsraden på titelsidan. */
 function betygRad(k) {
   const s = seddAv(k), dag = s && new Date(s.t * 1000).toLocaleDateString('sv-SE', { day:'numeric', month:'long', year:'numeric' });
-  return '<h3>Mitt betyg</h3><p>' + (s ? 'Sedd, betyg satt ' + dag + '.' : 'Har du sett den? Sätt ett betyg, så hamnar den bland Sedda.') + '</p><div class="skala" role="group" aria-label="Mitt betyg, från 1 till 10">'
+  return '<h3>Mitt betyg</h3><p>' + (s ? 'Sedd, betyg satt ' + dag + '. ' + sparRad() : 'Har du sett den? Sätt ett betyg, så hamnar den bland Sedda.') + '</p><div class="skala" role="group" aria-label="Mitt betyg, från 1 till 10">'
     + [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => '<button data-betyg="' + n + '" aria-pressed="' + !!(s && s.b === n) + '"' + (s && n < s.b ? ' class="under"' : '') + '>' + n + '</button>').join('') + '</div>'
     + (s ? '<button class="lank" data-betyg="0">Ta bort betyget</button>' : '');
 }
+/* När listan öppnas: hämta betyg från andra skärmar, och skicka det som inte gått fram. */
+let forstaSynk = false;
+function hamtaBetyg() { if (forstaSynk) synka().then((nytt) => { if (nytt && location.hash === '#sedda') visaSedda(); }); }
 let titelInfo = null;   // titeln som visas: { k, dom, t }
 function tryckBetyg(n) {
   const { k, dom, t } = titelInfo, fore = seddAv(k);
@@ -1075,7 +1088,7 @@ function visa_() {
   if (hemma) ovrig.innerHTML = '';
   if (!hemma && !DEMO && !val('nyckel') && h !== '#tjanster') { location.replace('#'); return; }
   if (m) visaTitel(m[1] === 'serie' ? 'tv' : 'movie', +m[2]);
-  else if (a) visaAlla(a[1]); else if (h === '#minlista') visaLista(); else if (h === '#sedda') visaSedda(); else if (h === '#tjanster') visaTjanster(); else if (h === '#filter') visaFilter();
+  else if (a) visaAlla(a[1]); else if (h === '#minlista') visaLista(); else if (h === '#sedda') { visaSedda(); hamtaBetyg(); } else if (h === '#tjanster') visaTjanster(); else if (h === '#filter') visaFilter();
   else visaHem();
   scrollTo(0, hemma ? hemScroll : 0);
   SENAST = hemma ? '' : h; if (hemma) stegIn = 0;
@@ -1281,4 +1294,4 @@ function demoPriser(typ, id) {
 /* ===================== Start ===================== */
 try { history.scrollRestoration = 'manual'; } catch (e) {}
 visa_();
-synka().then((nytt) => { if (nytt) { UTBUD = val('nyckel') ? UTBUD : null; HEMMARKE = ''; if (!hem.hidden || location.hash === '#tjanster' || location.hash === '#sedda') visa_(); } });
+synka().then((nytt) => { forstaSynk = true; if (nytt) { UTBUD = val('nyckel') ? UTBUD : null; HEMMARKE = ''; if (!hem.hidden || location.hash === '#tjanster' || location.hash === '#sedda') visa_(); } });
