@@ -689,10 +689,10 @@ function gtvMarke(app){
 function gtvHTML(){
   if(!gtvFinns())return dRow('Google TV','enheten hittades inte')+filmKnapp();
   var tvD=DATA[TV_DEV],app=gtvPa()?gtvNuApp():'';
-  var pa=!!tvD&&capOf(tvD,'onoff')===true,tyst=!!tvD&&capOf(tvD,'volume_mute')===true;
+  var pa=!!tvD&&capOf(tvD,'onoff')===true;
   var h='<div class="tvf">';
   h+='<div class="tvf-st tvf-kort">'+gtvMarke(app)
-    +'<div><b>'+esc(app||'Google TV')+'</b><small>'+(pa?(tyst?'TV:n är på · ljudet är av':'TV:n är på'):'TV:n är av')+'</small></div>'
+    +'<div><b>'+esc(app||'Google TV')+'</b><small>'+(pa?'TV:n är på':'TV:n är av')+'</small></div>'
     +'<button class="gtv-k tvf-av'+(pa?'':' slo')+'" onclick="tvAv(\''+TV_DEV+'\')" aria-label="Stäng av TV:n" title="Stäng av TV:n">'+icon('power')+'</button></div>';
   h+='<div class="tvf-yta">'
     +'<div class="tvf-horn">'+gtvKn('key_back',icon('arrow-left'),'Bakåt')+'Bakåt</div>'
@@ -714,11 +714,13 @@ function gtvHTML(){
   /* VOLYM OCH AV GAR TILL TV:N, inte till Google TV. Google TV har visserligen
      volume_up och volume_down som capabilities, men de styr strommingsboxens
      egen volym - inte hogtalarna. Ljudet sitter i TV:n, och det var darfor
-     knapparna inte gjorde nagot horbart. */
+     knapparna inte gjorde nagot horbart.
+     v1046: ljudknappen visar inget läge. Den skickar samma IR-signal för av och
+     på, och Homey gissar bara läget – det blir fel så fort ljudet ändras med
+     TV:ns egen fjärr. */
   h+='<div class="tvf-remsa tvf-kort">'
     +'<button class="gtv-k" onclick="tvVol(\''+TV_DEV+'\',false)" aria-label="Sänk volymen" title="Sänk volymen"><span class="tvf-pm">−</span></button>'
-    +'<button class="gtv-k'+(tyst?' tvf-tyst':'')+'" onclick="tvMute(\''+TV_DEV+'\')" aria-pressed="'+(tyst?'true':'false')+'">'
-      +icon(tyst?'speaker-x':'speaker-high')+'<span>'+(tyst?'Ljud på':'Tysta')+'</span></button>'
+    +'<button class="gtv-k tvf-ljud" onclick="tvMute(\''+TV_DEV+'\')">'+icon('speaker-x')+'<span>Ljud av/på</span></button>'
     +'<button class="gtv-k" onclick="tvVol(\''+TV_DEV+'\',true)" aria-label="Höj volymen" title="Höj volymen"><span class="tvf-pm">+</span></button>'
     +'</div>';
   /* Reglaget ar rumsvyns eget: samma grepp, samma skrivning, och det tander
