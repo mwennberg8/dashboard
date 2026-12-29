@@ -4755,13 +4755,19 @@ body.vaggplatta .hus-tomte .tt-vink{animation:none}
 /* Ringen i mitten, Bakåt och Hem i de övre hörnen (de får gå in över ringens ruta,
    men aldrig över själva cirkeln). */
 .tvf-yta{position:relative;display:flex;justify-content:center}
-.tvf-ring{position:relative;width:min(230px,calc(100% - 84px));aspect-ratio:1;border-radius:50%;background:var(--zk-kort);
+.tvf-ring{position:relative;width:min(230px,calc(100% - 84px));aspect-ratio:1;border-radius:50%;overflow:hidden;background:var(--zk-kort);
   box-shadow:0 0 0 1px var(--line-soft),0 10px 26px -14px rgba(20,26,38,.45)}
-#dlg.zkpop .tvf .tvf-p{position:absolute;width:34%;height:34%;border-radius:50%}
+/* v1047: varje pil är en fjärdedel av ringen. Knappen är lika stor som ringen men
+   klippt till sin tårtbit, så att både trycket och färgen följer segmentet. */
+#dlg.zkpop .tvf .tvf-p{position:absolute;inset:0;width:100%;height:100%;border-radius:0;padding:7%}
+#dlg.zkpop .tvf .tvf-p:active{transform:none}
 #dlg.zkpop .tvf .tvf-p .ic{width:26px;height:26px}
-.tvf-p.u{top:0;left:33%}.tvf-p.d{bottom:0;left:33%}.tvf-p.l{left:0;top:33%}.tvf-p.r{right:0;top:33%}
-#dlg.zkpop .tvf .tvf-ok{position:absolute;inset:32%;border-radius:50%;background:var(--acc);color:var(--bg);font-size:18px;font-weight:800;letter-spacing:.03em;
-  box-shadow:0 6px 16px -8px var(--acc)}
+#dlg.zkpop .tvf .tvf-p.u{clip-path:polygon(50% 50%,0 0,100% 0);align-items:flex-start}
+#dlg.zkpop .tvf .tvf-p.d{clip-path:polygon(50% 50%,0 100%,100% 100%);align-items:flex-end}
+#dlg.zkpop .tvf .tvf-p.l{clip-path:polygon(50% 50%,0 0,0 100%);justify-content:flex-start}
+#dlg.zkpop .tvf .tvf-p.r{clip-path:polygon(50% 50%,100% 0,100% 100%);justify-content:flex-end}
+#dlg.zkpop .tvf .tvf-ok{position:absolute;z-index:1;inset:32%;border-radius:50%;background:var(--acc);color:var(--bg);font-size:18px;font-weight:800;letter-spacing:.03em;
+  box-shadow:0 0 0 6px var(--zk-kort)}
 #dlg.zkpop .tvf .tvf-ok.tryckt{background:color-mix(in srgb,var(--acc) 62%,var(--ink))!important}
 .tvf-horn{position:absolute;top:0;left:0;z-index:1;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11.5px;font-weight:650;color:var(--dim)}
 .tvf-horn:last-child{left:auto;right:0}
