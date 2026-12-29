@@ -57,11 +57,17 @@ svg{width:20px;height:20px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-wi
 
 /* Toppen */
 .topp{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(10px + env(safe-area-inset-top)) var(--kant) 10px}
-.topp-rad{display:flex;align-items:center;gap:6px;min-height:44px}
-.topp h1{flex:1;font-size:21px;font-weight:780;letter-spacing:-.01em}
+.topp-rad{display:flex;align-items:center;min-height:44px}
+.topp-rad .rund+h1{margin-left:6px}
+.topp h1{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:21px;font-weight:780;letter-spacing:-.01em}
 .rund{width:44px;height:44px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:var(--dim)}
 .rund:first-child{margin-left:-10px}.rund:last-child{margin-right:-10px}
 .rund:active{background:var(--line)}
+@media (max-width:359px){.topp h1{font-size:18px}.topp-rad .rund{width:40px}}
+/* På söksidan står fältet i samma rad som bakåtpilen. */
+.topp.sokning{display:flex;align-items:center;gap:4px}
+.topp.sokning .sokruta{flex:1;min-width:0;margin-top:0}
+.topp.sokning h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .sokruta{display:flex;align-items:center;gap:10px;height:48px;padding:0 6px 0 15px;margin-top:6px;border-radius:16px;
   background:var(--falt);border:1px solid var(--line);color:var(--faint)}
 .sokruta:focus-within{border-color:var(--blue)}
