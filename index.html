@@ -4770,6 +4770,8 @@ body.vaggplatta .hus-tomte .tt-vink{animation:none}
   box-shadow:0 0 0 6px var(--zk-kort)}
 #dlg.zkpop .tvf .tvf-ok.tryckt{background:color-mix(in srgb,var(--acc) 62%,var(--ink))!important}
 .tvf-horn{position:absolute;top:0;left:0;z-index:1;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11.5px;font-weight:650;color:var(--dim)}
+/* Texten under knappen ska inte ta tryck från ringen bakom. */
+.tvf-horn{pointer-events:none}.tvf-horn .gtv-k{pointer-events:auto}
 .tvf-horn:last-child{left:auto;right:0}
 #dlg.zkpop .tvf .tvf-horn .gtv-k{flex:none;width:52px;height:52px;border-radius:50%;background:var(--zk-kort);box-shadow:var(--zk-skugga)}
 .tvf-remsa{display:flex;height:54px;overflow:hidden}
