@@ -216,6 +216,7 @@ function slxSatt(el,v,rita){
     const f=el.querySelector('.slx-fyll'),k=el.querySelector('.slx-prick');
     if(f)f.style.width=slxPos(a);
     if(k)k.style.left=slxPos(a);
+    const p=el.parentNode&&el.parentNode.querySelector('.slx-pro');if(p)p.textContent=v+' %';   /* v1045 */
   }
   return v;
 }
@@ -570,7 +571,8 @@ function openRum(zid){
    nollställer den. */
 function rumPopupUppdatera(){
   try{if(_popupRebuild===rumHTML){const b=$('dlg-body');if(b)fjkOmRita(b,rumHTML());}
-    else if(_popupRebuild&&_popupRebuild._zk){const b=$('dlg-body');if(b)fjkOmRita(b,_popupRebuild());}}catch(e){}
+    else if(_popupRebuild&&_popupRebuild._zk){const b=$('dlg-body');if(b)fjkOmRita(b,_popupRebuild());}
+    else if(_dlgWhich==='tv')tvPopOm();}catch(e){}
 }
 /* Väggplattan känns igen på IS_SAMSUNG_TABLET (Samsung, plattläge, fysisk
    plattskärm). Plattramen på telefonen (v737, ?ram=1 i en iframe) ska se ut som
@@ -660,7 +662,7 @@ async function gtvKey(k){
 async function gtvApp(vilken){
   var f=GTV_FLOW[vilken];
   if(!f)return;
-  try{await homeyTriggerFlow('standard',f);rumToast('Öppnar…');}
+  try{await homeyTriggerFlow('standard',f);rumToast('Öppnar…');setTimeout(load,2500);}
   catch(e){rumToast('Kunde inte nå Homey');}
 }
 function gtvNuApp(){
@@ -674,70 +676,74 @@ function gtvKn(k,inne,titel,kl){
   return '<button class="gtv-k'+(kl?(' '+kl):'')+'" onclick="gtvKey(\''+k+'\')" '
     +'aria-label="'+esc(titel)+'" title="'+esc(titel)+'">'+inne+'</button>';
 }
+/* Appens märke: N för Netflix, trekant för YouTube, annars en neutral tv. */
+function gtvMarke(app){
+  if(app==='Netflix')return '<span class="tvf-mk n">N</span>';
+  if(app==='YouTube')return '<span class="tvf-mk y"><i></i></span>';
+  return '<span class="tvf-mk">'+icon('television')+'</span>';
+}
+/* v1045: RINGEN (Markus valde den bland tre förslag). Allt syns utan att man
+   skrollar: vad som visas och av-knappen överst, pilarna i en ring runt OK med
+   Bakåt och Hem i hörnen, sedan uppspelning, volym, Ambilight och apparna.
+   Knapparna har kvar klasserna gtv-k/gtv-a, som ger tryckkvittot (FJK_SEL). */
 function gtvHTML(){
   if(!gtvFinns())return dRow('Google TV','enheten hittades inte')+filmKnapp();
-  var app=gtvNuApp();
-  var h='';
-  /* KORSET. Bakat och hem sitter i de ovre hornen som runda knappar, sa att
-     formen skiljer dem fran riktningarna - de gor nagot annat och ska kannas
-     annorlunda under tummen. Mitten ar OK. */
-  h+=dSec('Fjärrkontroll');
-  /* ALLA FYRA RIKTNINGAR SAMMA SYMBOL. Forut var upp och ner feta pilar medan
-     vanster och hoger var tunna - korset sag skevt ut fast rutnatet var jamnt.
-     Hoger var dessutom en roterad vansterpil, vilket gjorde streckandarna
-     spegelvanda. Nu ar det fyra egna banor med samma streckvikt. */
-  h+='<div class="gtv-pad">'
-    +gtvKn('key_back',icon('arrow-left'),'Bakåt','rund')
-    +gtvKn('key_cursor_up',icon('caret-up'),'Upp')
-    +gtvKn('key_home',icon('house'),'Hem','rund')
-    +gtvKn('key_cursor_left',icon('caret-left'),'Vänster')
-    +gtvKn('key_confirm','OK','OK','ok')
-    +gtvKn('key_cursor_right',icon('caret-right'),'Höger')
-    +'<span></span>'
-    +gtvKn('key_cursor_down',icon('caret-down'),'Ner')
-    +'<span></span>'
+  var tvD=DATA[TV_DEV],app=gtvPa()?gtvNuApp():'';
+  var pa=!!tvD&&capOf(tvD,'onoff')===true,tyst=!!tvD&&capOf(tvD,'volume_mute')===true;
+  var h='<div class="tvf">';
+  h+='<div class="tvf-st tvf-kort">'+gtvMarke(app)
+    +'<div><b>'+esc(app||'Google TV')+'</b><small>'+(pa?(tyst?'TV:n är på · ljudet är av':'TV:n är på'):'TV:n är av')+'</small></div>'
+    +'<button class="gtv-k tvf-av'+(pa?'':' slo')+'" onclick="tvAv(\''+TV_DEV+'\')" aria-label="Stäng av TV:n" title="Stäng av TV:n">'+icon('power')+'</button></div>';
+  h+='<div class="tvf-yta">'
+    +'<div class="tvf-horn">'+gtvKn('key_back',icon('arrow-left'),'Bakåt')+'Bakåt</div>'
+    +'<div class="tvf-ring">'
+      +gtvKn('key_cursor_up',icon('caret-up'),'Upp','tvf-p u')
+      +gtvKn('key_cursor_left',icon('caret-left'),'Vänster','tvf-p l')
+      +gtvKn('key_confirm','OK','OK','tvf-ok')
+      +gtvKn('key_cursor_right',icon('caret-right'),'Höger','tvf-p r')
+      +gtvKn('key_cursor_down',icon('caret-down'),'Ner','tvf-p d')
+    +'</div>'
+    +'<div class="tvf-horn">'+gtvKn('key_home',icon('house'),'Hem')+'Hem</div>'
     +'</div>';
-  h+=dSec('Uppspelning');
-  h+='<div class="gtv-rad">'
+  h+='<div class="tvf-remsa tvf-kort">'
     +gtvKn('key_previous',icon('skip-back'),'Föregående')
-    +gtvKn('key_play',icon('play-tri')+'<span>Spela</span>','Spela','txt')
-    +gtvKn('key_pause',icon('pause-bars')+'<span>Paus</span>','Paus','txt')
+    +gtvKn('key_play',icon('play-tri'),'Spela')
+    +gtvKn('key_pause',icon('pause-bars'),'Paus')
     +gtvKn('key_next',icon('skip-fwd'),'Nästa')
     +'</div>';
-  /* VOLYM OCH PA/AV GAR TILL TV:N, inte till Google TV. Google TV har visserligen
+  /* VOLYM OCH AV GAR TILL TV:N, inte till Google TV. Google TV har visserligen
      volume_up och volume_down som capabilities, men de styr strommingsboxens
      egen volym - inte hogtalarna. Ljudet sitter i TV:n, och det var darfor
      knapparna inte gjorde nagot horbart. */
-  var tvD=DATA[TV_DEV];
-  h+=dSec('TV');
-  h+='<div class="gtv-rad">'
-    +'<button class="gtv-k" onclick="tvVol(\''+TV_DEV+'\',false)" title="Sänk volymen">−</button>'
-    +'<button class="gtv-k" onclick="tvMute(\''+TV_DEV+'\')" title="Tysta">'
-      +icon((tvD&&capOf(tvD,'volume_mute')===true)?'speaker-none':'speaker-high')+'</button>'
-    +'<button class="gtv-k" onclick="tvVol(\''+TV_DEV+'\',true)" title="Höj volymen">+</button>'
-    +'<button class="gtv-k" onclick="tvAv(\''+TV_DEV+'\')" title="Stäng av TV:n">'+icon('power')+'</button>'
+  h+='<div class="tvf-remsa tvf-kort">'
+    +'<button class="gtv-k" onclick="tvVol(\''+TV_DEV+'\',false)" aria-label="Sänk volymen" title="Sänk volymen"><span class="tvf-pm">−</span></button>'
+    +'<button class="gtv-k'+(tyst?' tvf-tyst':'')+'" onclick="tvMute(\''+TV_DEV+'\')" aria-pressed="'+(tyst?'true':'false')+'">'
+      +icon(tyst?'speaker-x':'speaker-high')+'<span>'+(tyst?'Ljud på':'Tysta')+'</span></button>'
+    +'<button class="gtv-k" onclick="tvVol(\''+TV_DEV+'\',true)" aria-label="Höj volymen" title="Höj volymen"><span class="tvf-pm">+</span></button>'
     +'</div>';
   /* Reglaget ar rumsvyns eget: samma grepp, samma skrivning, och det tander
      lampan om den ar slackt precis som dar. */
   var amb=DATA[AMBI_DEV];
   if(amb&&rHar(amb,'dim')){
     var dv=capOf(amb,'dim');
-    h+=dSec('Ambilight');
-    h+='<div class="sl-h">'+icon('sun-dim')+esc(rNamn(amb))
-      +'<b>'+(dv==null?'–':Math.round(dv*100)+' %')+'</b></div>'
-      +slxHTML(AMBI_DEV,(dv==null?50:dv*100),'devDim');
+    h+='<div class="tvf-ambi tvf-kort">'+icon('sun-dim')+'<span>'+esc(rNamn(amb))+'</span>'
+      +slxHTML(AMBI_DEV,(dv==null?50:dv*100),'devDim')
+      +'<b class="slx-pro">'+(dv==null?'–':Math.round(dv*100)+' %')+'</b></div>';
   }
-  h+=dSec('Appar'+(app?' · nu: '+esc(app):''));
-  h+='<div class="gtv-rad">'
-    +'<button class="gtv-a" onclick="gtvApp(\'netflix\')">Netflix</button>'
-    +'<button class="gtv-a" onclick="gtvApp(\'youtube\')">YouTube</button>'
-    +'<button class="gtv-a" onclick="gtvApp(\'favorit\')">Favorit</button>'
-    +'</div>'+filmKnapp();
+  var ap=function(vilken,namn,marke){
+    return '<button class="gtv-a'+(app===namn?' nu':'')+'" onclick="gtvApp(\''+vilken+'\')">'+marke+'<span>'+namn+'</span></button>';};
+  h+='<div class="tvf-appar">'
+    +ap('netflix','Netflix',gtvMarke('Netflix'))
+    +ap('youtube','YouTube',gtvMarke('YouTube'))
+    +ap('favorit','Favorit','<span class="tvf-mk f">★</span>')
+    +'<button class="gtv-a" onclick="filmOppna()"><span class="tvf-mk s">'+icon('film')+'</span><span>Film &amp; Serier</span></button>'
+    +'</div></div>';
   return h;
 }
-/* v1024: längst ner i TV-popupen – öppnar Film & Serier (film/), som visar vad som
+/* v1024: öppnar Film & Serier (film/), som visar vad som
    finns på streamingtjänsterna. Temat och vägen tillbaka skickas med; på
-   väggplattan (vagg=1) går den tillbaka hit själv efter tio minuter. */
+   väggplattan (vagg=1) går den tillbaka hit själv efter tio minuter.
+   v1045: egen knapp bara när Google TV saknas, annars en av apparna. */
 function filmKnapp(){
   return '<button class="gtv-a film-knapp" onclick="filmOppna()">'+icon('film')
     +'<span>Film &amp; Serier</span></button>';
@@ -783,4 +789,13 @@ function fjkOmRita(b,html){
 function fjkVibrera(){try{if(navigator.vibrate)navigator.vibrate(FJK_VIB_MS);}catch(x){}}
 /* Knäpp när markören passerar en ny kvart – inte oftare än FJK_TICK_MS. */
 function fjkTick(){var nu=Date.now();if(nu-_fjkTickAt<FJK_TICK_MS)return;_fjkTickAt=nu;fjkVibrera();}
-function tvPopOm(){try{if(_dlgWhich==='tv'){var b=$('dlg-body');if(b)b.innerHTML=gtvHTML();}}catch(e){}}
+/* v1045: ritas också om efter varje hämtning (rumPopupUppdatera), så att appen
+   och läget överst stämmer. Bara när något ändrats, och aldrig medan ett finger
+   ligger på en knapp eller drar i Ambilight – då skulle trycket tappas. */
+function tvPopOm(){try{
+  if(_dlgWhich!=='tv'||_fjkKnapp||_slxDrag)return;
+  var b=$('dlg-body');if(!b)return;
+  var h=popStil('violet')+gtvHTML(),r=b.querySelector('.tvf');
+  if(!r||r._html===h)return;
+  fjkOmRita(b,h);r=b.querySelector('.tvf');if(r)r._html=h;
+}catch(e){}}
