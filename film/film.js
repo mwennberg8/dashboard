@@ -128,6 +128,24 @@ const personer = () => Object.keys(seddData()).filter((k) => k.startsWith('p.') 
 let JAGVAL = lsGet('film_jag', ''), DEMOJAG = 'a';
 function jagId() { const id = DEMO ? DEMOJAG : JAGVAL, p = id && seddData()['p.' + id]; return p && p[0] ? id : ''; }
 const namnPa = (id) => { const p = seddData()['p.' + id]; return p && p[0] ? String(p[0]) : 'Utan namn'; };
+/* Varje person har sin färg, lika på alla enheter: id:t ger platsen, och är den
+   upptagen tas nästa lediga. Alla klarar vit text. */
+const FARGER = ['#2f6fb3', '#b5561c', '#3b7d46', '#8050b8', '#1c7f86', '#b83a78', '#7a6a14', '#5b6b86'];
+let fargMinne = ['', {}];
+function fargAv(id) {
+  const alla = Object.keys(seddData()).filter((k) => k.startsWith('p.')).map((k) => k.slice(2)).sort(), marke = alla.join();
+  if (fargMinne[0] !== marke) {
+    const f = {}; let lediga = [];
+    for (const x of alla) {
+      if (!lediga.length) lediga = FARGER.map((c, i) => i);
+      let i = [...x].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7) % FARGER.length; while (!lediga.includes(i)) i = (i + 1) % FARGER.length;
+      lediga.splice(lediga.indexOf(i), 1); f[x] = FARGER[i];
+    }
+    fargMinne = [marke, f];
+  }
+  return fargMinne[1][id] || '#6b6260';
+}
+const bokstav = (id) => (id === UTANNAMN ? '?' : esc([...namnPa(id)][0].toUpperCase()));
 const betygAv = (k, id) => { const x = id && seddData()[k + '.' + id]; return x && Number(x[0]) > 0 ? { id, b:Number(x[0]), t:Number(x[2]) || 0 } : null; };
 const mittAv = (k) => betygAv(k, jagId());
 /* De andras betyg på en titel, det senaste först. */
@@ -332,7 +350,7 @@ function ritaBjud() {
   e.innerHTML = '<div class="kort"><h3>Personer och länkar</h3><p>Bara du kan byta person. Alla andra öppnar sin egen länk, och då låses deras telefon till dem. Länken fungerar även för någon som inte bor här, och ger inte tillgång till något annat i hemmet.</p>'
     + (l.length ? '<ul class="betygen">' + l.map((p) => { const x = INBJ[p.id], pa = x && x[2], fraga = bjudFraga === p.id, du = p.id === agare;
       const knapp = pa ? '<button class="knapp pri" data-bjudskicka="' + esc(p.id) + '">Skicka länk</button>' : '<button class="knapp" data-bjudny="' + esc(p.id) + '">Skapa länk</button>';
-      return betygPerson(p.namn, du ? ' jag' : '', (fraga ? 'Stänga av länken? Betygen ligger kvar.' : du ? 'Du. Länken är till dina andra enheter' : pa ? 'Har en egen länk' : x ? 'Länken är avstängd' : 'Har ingen länk än') + '</small>'
+      return betygPerson(p.id, (fraga ? 'Stänga av länken? Betygen ligger kvar.' : du ? 'Du. Länken är till dina andra enheter' : pa ? 'Har en egen länk' : x ? 'Länken är avstängd' : 'Har ingen länk än') + '</small>'
           + (pa && !fraga ? '<button class="lank" data-bjudfraga="' + esc(p.id) + '" aria-label="Stäng av länken till ' + esc(p.namn) + '">Stäng av</button>' : '') + '<small>', fraga ? '' : knapp)
         + (fraga ? '<li class="valj"><div class="knappar"><button class="knapp pri" data-bjudav="' + esc(p.id) + '">Ja, stäng av</button><button class="knapp" data-gor="bjudavbryt">Avbryt</button></div></li>' : ''); }).join('') + '</ul>' : '')
     + '<form class="nyperson" data-bjud="1"><label for="f-bjud">' + 'Lägg till en person' + '</label><div><input class="t" id="f-bjud" maxlength="20" autocomplete="off" enterkeyhint="done"><button class="knapp">Skapa länk</button></div><p class="fel" role="alert" hidden></p></form></div>';
@@ -616,7 +634,7 @@ const betygText = (n) => Number(n).toLocaleString('sv-SE', { minimumFractionDigi
 /* ===================== Rader och affischer ===================== */
 let TYP = lsGet('film_typ', 'movie') === 'tv' ? 'tv' : 'movie';
 const APPNAMN = 'Film & Serier';
-let KALLA = 'allt';      // 'allt', 'hyr' (hyra och köpa) eller en tjänstenyckel
+let KALLA = 'allt';      // 'allt', 'mina' (det som ingår), 'hyr' (hyra och köpa) eller en tjänstenyckel
 const idag = () => new Date().toLocaleDateString('sv-SE');
 const forDagar = (n) => new Date(Date.now() - n * DYGN).toLocaleDateString('sv-SE');
 const RADER = {
@@ -761,7 +779,7 @@ async function upptack(typ, kalla, par, sida = 1) {
   else if (kalla === 'allt') p.with_watch_monetization_types = 'flatrate|free|ads|rent|buy';
   else {
     const u = await utbud();
-    const ids = u[kalla] ? u[kalla].ids : [];
+    const ids = (kalla === 'mina' ? mina() : [kalla]).flatMap((k) => (u[k] ? u[k].ids : []));
     if (!ids.length) return { results:[], total_pages:0 };
     p.with_watch_providers = ids.join('|'); p.with_watch_monetization_types = 'flatrate|free|ads';
   }
@@ -771,6 +789,8 @@ async function upptack(typ, kalla, par, sida = 1) {
    träffar ingår därför inte (mätt 2026-12-26; de andra tjänsterna är rena). För
    Viaplay hämtas tre sidor åt gången och sållas innan de visas. */
 const BLANDAD = (typ, kalla) => typ === 'movie' && kalla === 'viaplay';
+/* Då stämmer inte TMDB:s antal heller. Bland Mina tjänster är de få, och tas bort när märket hämtas. */
+const OSAKER = (typ, kalla) => BLANDAD(typ, kalla) || (typ === 'movie' && kalla === 'mina' && mina().includes('viaplay'));
 async function urval(typ, kalla, par, sida = 1) {
   if (!BLANDAD(typ, kalla) || DEMO) return upptack(typ, kalla, par, sida);
   const n = (sida - 1) * 3, sidor = await Promise.all([1, 2, 3].map((i) => upptack(typ, kalla, par, n + i)));
@@ -790,12 +810,13 @@ function kort(t, typ, visaTmdb, vem) {
     + ritad(t) + (t.poster_path ? '<img src="' + esc(bild(t.poster_path, 'w342')) + '" alt="" loading="lazy" style="position:relative">' : '')
     + seddMarke(typ[0] + t.id, vem) + '</span><b>' + esc(titelAv(t)) + '</b><small>' + [arAv(t), b].filter(Boolean).map(esc).join(' · ') + '</small></a>';
 }
-/* Bock = jag har sett den. Har bara någon annan sett den står den personens bokstav i
-   stället. vem = visa just den personens betyg. */
+/* Allas betyg på affischen, mitt först. vem = den personens först, i listan Sedda. */
 function seddMarke(k, vem) {
-  const jag = jagId(), s = vem ? betygAv(k, vem) : mittAv(k) || andrasAv(k)[0]; if (!s) return '';
-  return s.id === jag ? '<span class="sedd" aria-label="Du har sett den, ditt betyg ' + s.b + '">' + IK.bock + s.b + '</span>'
-    : '<span class="sedd annan" aria-label="' + esc(namnPa(s.id)) + ' har sett den, betyg ' + s.b + '"><i>' + (s.id === UTANNAMN ? '?' : esc([...namnPa(s.id)][0].toUpperCase())) + '</i>' + s.b + '</span>';
+  const mitt = mittAv(k), l = [...(mitt ? [mitt] : []), ...andrasAv(k)]; if (!l.length) return '';
+  if (vem) l.sort((a, b) => (b.id === vem) - (a.id === vem));
+  const fler = l.length > 4 ? l.length - 3 : 0;
+  return '<span class="sedd" role="img" aria-label="Betyg: ' + l.map((x) => esc(namnPa(x.id)) + ' ' + x.b).join(', ') + '">'
+    + (fler ? l.slice(0, 3) : l).map((x) => '<span><i style="background:' + fargAv(x.id) + '">' + bokstav(x.id) + '</i>' + x.b + '</span>').join('') + (fler ? '<span class="fl">+' + fler + '</span>' : '') + '</span>';
 }
 const vantar = (n) => Array(n).fill('<span class="tit vantar" aria-hidden="true"><span class="affisch"></span></span>').join('');
 
@@ -820,10 +841,12 @@ async function markera(el) {
 function uppfyller(krav, e) {
   if (krav === 'allt') return true;
   if (krav === 'hyr') return e.hyr.length > 0 || e.kop.length > 0;
+  if (krav === 'mina') return e.mina.length > 0 || e.gratis.some((x) => mina().includes(x.k));
   return [...e.mina, ...e.andra, ...e.gratis].some((x) => x.k === krav);
 }
 /* Är en viss tjänst vald ska beskedet gälla den, inte en annan man också har. */
 function domFor(krav, e) {
+  if (krav === 'mina' && !e.mina.length) krav = (e.gratis.find((x) => mina().includes(x.k)) || {}).k;
   const g = e.gratis.find((x) => x.k === krav), a = [...e.mina, ...e.andra].find((x) => x.k === krav);
   return g ? { typ:'gratis', t:g, kort:'Gratis' } : (a ? { typ:e.mina.includes(a) ? 'ingar' : 'andra', t:a, kort:e.mina.includes(a) ? 'Ingår' : 'Ingår ej' } : dom(e));
 }
@@ -864,14 +887,14 @@ function behallRad() {
 }
 async function ritaHem() {
   const jag = ++tur;
-  if (KALLA !== 'hyr' && KALLA !== 'allt' && !mina().includes(KALLA)) KALLA = 'allt';
+  if (KALLA === 'mina' ? !mina().length : KALLA !== 'hyr' && KALLA !== 'allt' && !mina().includes(KALLA)) KALLA = 'allt';
   try { await utbud(); } catch (e) { if (jag === tur) { HEMMARKE = ''; hem.innerHTML = felruta(e, true); } return; }
   if (jag !== tur) return;
   const chip = (k, t, l) => '<button class="chip" data-kalla="' + esc(k) + '" aria-pressed="' + (KALLA === k) + '">' + (l || '') + esc(t) + '</button>';
   const m = mina();
   let h = (DEMO ? '<p class="demo">Demo med påhittade titlar. <a class="lank" style="min-height:0" href="#tjanster">Välj tjänster</a></p>' : '')
     + '<div class="seg" role="group" aria-label="Film eller serie"><button data-typ="movie" aria-pressed="' + (TYP === 'movie') + '">Filmer</button><button data-typ="tv" aria-pressed="' + (TYP === 'tv') + '">Serier</button></div>'
-    + '<div class="hemrad">' + hemKnappar() + '<div class="chips">' + chip('allt', 'Allt')
+    + '<div class="hemrad">' + hemKnappar() + '<div class="chips">' + chip('allt', 'Allt') + (m.length ? chip('mina', 'Mina tjänster') : '')
     + m.filter((k) => UTBUD[k]).map((k) => chip(k, tjNamn(k), logga({ k, logo:UTBUD[k].logo }))).join('') + '</div></div>';
   /* Utan valda tjänster går det inte att säga vad som ingår. */
   if (!m.length && !DEMO) h += '<p class="demo">Välj ' + dina() + ' tjänster, så syns det vad som ingår. <a class="lank" style="min-height:0" href="#tjanster">Välj tjänster</a></p>';
@@ -1067,7 +1090,7 @@ function galleri(rot, typ, krav, par, { salla, antal, betyg, valt } = {}) {
 }
 /* Antalet är säkert bara när TMDB har gjort hela urvalet. */
 function antalText(j, typ, krav) {
-  if (BLANDAD(typ, krav) || barnSallas(typ) || imdbSallas()) return typ === 'tv' ? 'Serier' : 'Filmer';
+  if (OSAKER(typ, krav) || barnSallas(typ) || imdbSallas()) return typ === 'tv' ? 'Serier' : 'Filmer';
   const n = j.total_results || 0, en = n === 1;
   return n ? n.toLocaleString('sv-SE') + (typ === 'tv' ? (en ? ' serie' : ' serier') : (en ? ' film' : ' filmer')) : '';
 }
@@ -1118,7 +1141,7 @@ function visaFilter() {
   const grupp = (namn, f, l, not) => '<fieldset class="fgrupp"><legend>' + namn + '</legend>' + (not ? '<p>' + not + '</p>' : '') + '<div class="fval">'
     + l.map((x) => '<button class="chip" data-f="' + f + ':' + x[0] + '" aria-pressed="' + filterVald(f, x[0]) + '">' + esc(x[1]) + '</button>').join('') + '</div></fieldset>';
   ovrig.innerHTML = '<div class="seg" role="group" aria-label="Film eller serie"><button data-typ="movie" aria-pressed="' + film + '">Filmer</button><button data-typ="tv" aria-pressed="' + !film + '">Serier</button></div><div class="filtersida">'
-    + (UTBUD ? '<fieldset class="fgrupp"><legend>Finns på</legend><div class="fval">' + kalla('allt', 'Allt') + kalla('hyr', 'Hyr & Köp') + mina().filter((k) => UTBUD[k]).map((k) => kalla(k, tjNamn(k))).join('') + '</div></fieldset>' : '')
+    + (UTBUD ? '<fieldset class="fgrupp"><legend>Finns på</legend><div class="fval">' + kalla('allt', 'Allt') + (mina().length ? kalla('mina', 'Mina tjänster') : '') + kalla('hyr', 'Hyr & Köp') + mina().filter((k) => UTBUD[k]).map((k) => kalla(k, tjNamn(k))).join('') + '</div></fieldset>' : '')
     + grupp('Tema', 'tema', TEMAN)
     + grupp('Passar för', 'barn', film ? BARN : [[F.barn || 'barn7', 'Barn och familj']], film ? 'Familjefilmer med svensk åldersgräns. Filmer som saknar åldersgräns visas inte.' : '')
     + grupp('Genre', 'genrer', GENRER.filter((g) => gId(g, TYP)), 'Välj flera för att smalna av.')
@@ -1153,7 +1176,7 @@ async function raknaFilter() {
   betygVisa();
   const jag = ++raknTur, k = $('fklar'); if (!k) return;
   k.textContent = 'Visa ' + (TYP === 'tv' ? 'serier' : 'filmer');
-  if (BLANDAD(TYP, KALLA) || barnSallas(TYP) || imdbSallas()) return;
+  if (OSAKER(TYP, KALLA) || barnSallas(TYP) || imdbSallas()) return;
   try { const j = await upptack(TYP, KALLA, filterPar(TYP)); if (jag === raknTur && $('fklar')) $('fklar').textContent = j.total_results ? 'Visa ' + antalText(j, TYP, KALLA).toLowerCase() : 'Inga träffar'; } catch (e) {}
 }
 
@@ -1330,13 +1353,13 @@ function ritaVem() {
    Skalan visas bara medan man sätter eller ändrar sitt betyg. */
 let andrarBetyg = false;
 const seddDag = (s) => { const d = new Date(s.t * 1000), o = { day:'numeric', month:'long' }; if (d.getFullYear() !== new Date().getFullYear()) o.year = 'numeric'; return s.t ? d.toLocaleDateString('sv-SE', o) : ''; };
-const betygPerson = (namn, klass, text, hoger) => '<li><span class="av' + klass + '" aria-hidden="true">' + esc(namn === 'Utan namn' ? '?' : [...namn][0].toUpperCase()) + '</span><span class="n"><b>' + esc(namn) + '</b><small>' + text + '</small></span>' + hoger + '</li>';
+const betygPerson = (id, text, hoger) => '<li><span class="av" style="background:' + fargAv(id) + '" aria-hidden="true">' + bokstav(id) + '</span><span class="n"><b>' + esc(namnPa(id)) + '</b><small>' + text + '</small></span>' + hoger + '</li>';
 const betygTal = (b) => '<span class="tal" role="img" aria-label="Betyg ' + b + ' av 10">' + IK.stjarna + '<strong>' + b + '</strong><i>/10</i></span>';
-const andraRader = (k) => andrasAv(k).map((x) => betygPerson(namnPa(x.id), '', 'Sett ' + seddDag(x), betygTal(x.b))).join('');
+const andraRader = (k) => andrasAv(k).map((x) => betygPerson(x.id, 'Sett ' + seddDag(x), betygTal(x.b))).join('');
 function betygRad(k) {
   const andra = andraRader(k), lista = (l) => (l ? '<ul class="betygen">' + l + '</ul>' : '');
   if (!jagId() || byterJag) return vemVal(byterJag && jagId()) + (jagId() ? '' : lista(andra));
-  const s = mittAv(k), jag = (text, hoger) => betygPerson(namnPa(jagId()), ' jag', text, hoger);
+  const s = mittAv(k), jag = (text, hoger) => betygPerson(jagId(), text, hoger);
   const min = andrarBetyg ? jag(s ? 'Välj ett nytt betyg' : 'Välj ditt betyg', '<button class="lank" data-gor="betygavbryt">Avbryt</button>')
       + '<li class="valj"><div class="skala" role="group" aria-label="Ditt betyg, från 1 till 10">' + [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => '<button data-betyg="' + n + '" aria-pressed="' + !!(s && s.b === n) + '">' + n + '</button>').join('') + '</div>'
       + (s ? '<button class="lank" data-betyg="0">Ta bort betyget</button>' : '') + '</li>'
@@ -1632,7 +1655,10 @@ document.addEventListener('click', (ev) => {
     sattMina(har ? m.filter((x) => x !== d.tj) : [...m, d.tj]); b.setAttribute('aria-checked', !har);
   } else if (d.f) { valjFilter(d.f); filterMarken(); } else if (d.steg) { betygSatt(Number(F.betyg || BMIN) + d.steg / 10); filterMarken(); }
   else if (d.utseende) valjTema(d.utseende);
-  else if (d.gor === 'filter' || d.gor === 'sok') { SOKT = ''; SOKSORT = ''; SOKF = SOKTOMT(); ga('#sokning'); }
+  else if (d.gor === 'filter' || d.gor === 'sok') { SOKT = ''; SOKSORT = ''; SOKF = SOKTOMT(); ga('#sokning');
+    /* Fokus i samma tryck, annars öppnar telefonen inte tangentbordet. */
+    if (d.gor === 'sok') { $('sok').value = ''; topp('Sök och filtrera', true); $('sok').focus({ preventScroll:true }); }
+  }
   else if (d.gor === 'sokfrensa') { SOKF = SOKTOMT(); sokNu(SOKT); }
   else if (d.gor === 'allarensa') { const k = location.hash.slice(6), v = ALLAVAL[TYP + k]; v.genre = v.betyg = ''; visaAlla(k); }
   else if (d.gor === 'hemrensa') { F = TOMT(); if (KALLA === 'hyr') KALLA = 'allt'; visaHem(); }
