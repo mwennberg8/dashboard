@@ -9,6 +9,7 @@
 <link rel="manifest" href="film.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="ikon-192.png">
 <link rel="apple-touch-icon" href="ikon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <script>
 /* Temat sätts före första målningen. Det man valt under Tjänster (film_tema)
    gäller först, sedan det dashboarden skickar med (?tema=), sist telefonens.
@@ -171,6 +172,17 @@ svg{width:20px;height:20px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-wi
 .hero>img,.hero>.ritad{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .hero>.ritad{font-size:0}
 .hero-t{position:absolute;inset:auto 0 0 0;padding:54px 18px 16px;color:#fff;background:linear-gradient(transparent,var(--bricka))}
+.karusell{margin:14px var(--kant) 0;border-radius:22px;overflow:hidden;box-shadow:var(--skugga);background:var(--kort)}
+.kbilder{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
+.kbilder::-webkit-scrollbar{display:none}
+.kbilder .hero{flex:0 0 100%;width:100%;margin:0;border-radius:0;box-shadow:none;scroll-snap-align:start;scroll-snap-stop:always}
+.hero.vantar{animation:puls 1.3s ease-in-out infinite alternate}
+.kbilder .hero:focus-visible{outline-offset:-4px;border-radius:22px}
+.prickar{display:flex;justify-content:center;margin-top:4px}
+.prickar button{width:30px;height:30px;display:flex;align-items:center;justify-content:center}
+.prickar button::before{content:"";width:8px;height:8px;border-radius:4px;background:var(--faint);opacity:.55;transition:width .2s}
+.prickar [aria-current]::before{width:22px;background:var(--acc-t);opacity:1}
+.hero-t i{display:inline-block;margin-bottom:7px;padding:3px 9px;border-radius:7px;background:var(--acc);color:var(--acc-ink);font-style:normal;font-size:12.5px;font-weight:720}
 .hero-t b{display:block;font-size:24px;line-height:1.14;font-weight:800;letter-spacing:-.015em}
 .hero-t span{display:block;margin-top:5px;font-size:14px;color:#f0e2df}
 
@@ -227,6 +239,8 @@ svg{width:20px;height:20px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-wi
 .betygen .rund{margin:0 -6px 0 0;color:var(--faint)}
 .betygen .rund svg{width:18px;height:18px}
 .betygen .valj{display:block;padding:0 0 6px}
+#bjudkort .valj{min-height:0;padding-bottom:14px}
+#bjudkort .knappar{margin-top:0}
 .skala{display:grid;grid-template-columns:repeat(5,1fr);gap:7px}
 .skala button{height:50px;border-radius:13px;background:var(--line);font-size:18px;font-weight:740;font-variant-numeric:tabular-nums}
 .skala [aria-pressed=true]{background:var(--guld);color:#2a1214}
@@ -242,7 +256,7 @@ svg{width:20px;height:20px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-wi
 .nyperson input.t{flex:1;min-width:0;height:48px;margin:0;padding:0 14px;border-radius:13px;border:1px solid var(--line);background:var(--bg);font-size:16px}
 .kort .nyperson input.t{margin:0}
 .nyperson .knapp{flex:0 0 auto}
-.kort .nyperson .knapp:not(.pri),.utannamn .knapp{background:var(--line);box-shadow:none}
+.kort .nyperson .knapp:not(.pri),.utannamn .knapp,#bjudkort .knapp:not(.pri){background:var(--line);box-shadow:none}
 .utannamn{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;margin-top:16px;padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--gold) 20%,transparent)}
 .utannamn p{margin:0;font-size:14.5px;color:var(--ink)}
 #seddagare .utannamn,.utannamn.lost{margin:4px var(--kant) 12px}
