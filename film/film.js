@@ -209,8 +209,20 @@ function homeyVagar(c) {
   ut.push('https://' + c.homeyId + '.connect.athom.com');
   return ut;
 }
+/* Frågar hemmets adress och molnet samtidigt, som valjVag i dashboarden. Borta svarar aldrig
+   den lokala adressen, och molnet ska inte vänta på den. Hemma vinner den lokala, om den svarar
+   senast 250 ms efter molnet. Ger [adress, variabler] eller null. */
+function homeyLista(c) {
+  return new Promise((klar) => {
+    const vagar = homeyVagar(c), svar = []; let kvar = vagar.length;
+    const basta = () => { const i = svar.findIndex(Boolean); klar(i < 0 ? null : [vagar[i], svar[i]]); };
+    vagar.forEach((bas, i) => homeyAnrop(bas, c, '').then((alla) => { svar[i] = alla || {}; }, () => {}).then(() => {
+      kvar--; if (!kvar || svar[0]) basta(); else if (svar[i]) setTimeout(basta, 250);
+    }));
+  });
+}
 async function homeyAnrop(bas, c, vag, opt) {
-  const ctl = new AbortController(), tid = setTimeout(() => ctl.abort(), 8000);
+  const ctl = new AbortController(), tid = setTimeout(() => ctl.abort(), 12000);
   try {
     const r = await fetch(bas + '/api/manager/logic/variable/' + vag, Object.assign({ cache:'no-store', signal:ctl.signal,
       headers:{ Authorization:'Bearer ' + c.token, 'Content-Type':'application/json' } }, opt));
@@ -345,7 +357,12 @@ function ritaBjud() {
   const e = $('bjudkort'); if (!e) return;
   /* Rita inte om medan någon skriver ett namn. */
   if (e.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return;
-  if (DEMO || !cred() || !AGARE || !BJUDADRESS) { e.innerHTML = ''; return; }
+  if (DEMO || !cred() || !AGARE) { e.innerHTML = ''; return; }
+  if (!INBJLAST) {
+    e.innerHTML = '<div class="kort"><h3>Personer och länkar</h3><p role="status">' + (synkPagar || SPARLAGE !== 'fel' ? 'Hämtar från Homey…</p>' : 'Homey svarar inte just nu.</p><button class="knapp" data-gor="synkaom">Försök igen</button>') + '</div>';
+    return;
+  }
+  if (!BJUDADRESS) { e.innerHTML = ''; return; }
   const l = personer(), agare = INBJ.agare && INBJ.agare[0];
   e.innerHTML = '<div class="kort"><h3>Personer och länkar</h3><p>Bara du kan byta person. Alla andra öppnar sin egen länk, och då låses deras telefon till dem. Länken fungerar även för någon som inte bor här, och ger inte tillgång till något annat i hemmet.</p>'
     + (l.length ? '<ul class="betygen">' + l.map((p) => { const x = INBJ[p.id], pa = x && x[2], fraga = bjudFraga === p.id, du = p.id === agare;
@@ -404,38 +421,34 @@ function synka() {
 async function synkaNu() {
   const g = gast(); if (g) return synkaGast(g);
   const c = cred(); if (!c || DEMO) { SPARLAGE = 'ingen'; return false; }
-  for (const bas of homeyVagar(c)) {
-    let alla;
-    try { alla = await homeyAnrop(bas, c, ''); } catch (e) { continue; }
-    const las = (namn) => { const v = Object.values(alla || {}).find((x) => x && x.name === namn); let d = {}; try { d = v ? JSON.parse(v.value) || {} : {}; } catch (e) {} return [v, d]; };
-    const spara = (v, namn, d) => { const value = JSON.stringify(d);
-      return v ? homeyAnrop(bas, c, v.id, { method:'PUT', body:JSON.stringify({ value }) }) : homeyAnrop(bas, c, '', { method:'POST', body:JSON.stringify({ name:namn, type:'string', value }) }); };
-    const [v, dar] = las(SPAR), [sv, sdar] = las(SEDDSPAR), gammal = franGammal(las(SEDDGAMMAL)[1]);
-    let nytt = false, skriv = false;
-    /* Betygen har en egen variabel. Går den inte att spara ska nycklar och listor ändå synkas. */
-    const [ihop, nyaBetyg] = slaIhop(SEDDA, slaIhop(sdar, gammal)[0]);
-    if (nyaBetyg) { SEDDA = ihop; lsSet(SEDDSPAR, SEDDA); nytt = true; }
-    const skickat = SEDDA; let gick = true;
-    if (slaIhop(sdar, skickat)[1]) try { await spara(sv, SEDDSPAR, skickat); } catch (e) { gick = false; }
-    const adr = Object.values(alla || {}).find((x) => x && x.name === 'film_adress_v1'), [bv, bdar] = las(BJUDSPAR);
-    BJUDADRESS = adr && /^https:\/\/[a-z0-9.-]+\.ts\.net(:\d+)?(\/[\w/-]*)?$/.test(adr.value) ? adr.value : '';
-    const nyInbj = Object.keys(INBJ).some((id) => !bdar[id] || INBJ[id][1] > bdar[id][1]);
-    for (const id of Object.keys(bdar)) if (Array.isArray(bdar[id]) && (!INBJ[id] || bdar[id][1] > INBJ[id][1])) INBJ[id] = bdar[id];
-    INBJLAST = true; const hadeAgare = !!INBJ.agare; if (kollaAgare()) nytt = true;
-    if (nyInbj || (!hadeAgare && INBJ.agare)) try { await spara(bv, BJUDSPAR, INBJ); INBJKLAR = true; } catch (e) {}
-    /* Kom ett nytt betyg medan det sparades är en ny synk redan på väg. */
-    SPARLAGE = !gick ? 'fel' : slaIhop(skickat, SEDDA)[1] ? '' : 'homey';
-    for (const f of Object.keys(FALT)) {
-      const h = S[f], d = dar[f];
-      if (d && d.t && (!h || d.t > h.t)) { S[f] = d; nytt = true; }
-      else if (h && (!d || h.t > d.t)) skriv = true;
-    }
-    if (nytt) lsSet(SPAR, S);
-    if (skriv) await spara(v, SPAR, S);
-    return nytt;
+  const vag = await homeyLista(c); if (!vag) { SPARLAGE = 'fel'; return false; }
+  const [bas, alla] = vag;
+  const las = (namn) => { const v = Object.values(alla || {}).find((x) => x && x.name === namn); let d = {}; try { d = v ? JSON.parse(v.value) || {} : {}; } catch (e) {} return [v, d]; };
+  const spara = (v, namn, d) => { const value = JSON.stringify(d);
+    return v ? homeyAnrop(bas, c, v.id, { method:'PUT', body:JSON.stringify({ value }) }) : homeyAnrop(bas, c, '', { method:'POST', body:JSON.stringify({ name:namn, type:'string', value }) }); };
+  const [v, dar] = las(SPAR), [sv, sdar] = las(SEDDSPAR), gammal = franGammal(las(SEDDGAMMAL)[1]);
+  let nytt = false, skriv = false;
+  /* Betygen har en egen variabel. Går den inte att spara ska nycklar och listor ändå synkas. */
+  const [ihop, nyaBetyg] = slaIhop(SEDDA, slaIhop(sdar, gammal)[0]);
+  if (nyaBetyg) { SEDDA = ihop; lsSet(SEDDSPAR, SEDDA); nytt = true; }
+  const skickat = SEDDA; let gick = true;
+  if (slaIhop(sdar, skickat)[1]) try { await spara(sv, SEDDSPAR, skickat); } catch (e) { gick = false; }
+  const adr = Object.values(alla || {}).find((x) => x && x.name === 'film_adress_v1'), [bv, bdar] = las(BJUDSPAR);
+  BJUDADRESS = adr && /^https:\/\/[a-z0-9.-]+\.ts\.net(:\d+)?(\/[\w/-]*)?$/.test(adr.value) ? adr.value : '';
+  const nyInbj = Object.keys(INBJ).some((id) => !bdar[id] || INBJ[id][1] > bdar[id][1]);
+  for (const id of Object.keys(bdar)) if (Array.isArray(bdar[id]) && (!INBJ[id] || bdar[id][1] > INBJ[id][1])) INBJ[id] = bdar[id];
+  INBJLAST = true; const hadeAgare = !!INBJ.agare; if (kollaAgare()) nytt = true;
+  if (nyInbj || (!hadeAgare && INBJ.agare)) try { await spara(bv, BJUDSPAR, INBJ); INBJKLAR = true; } catch (e) {}
+  /* Kom ett nytt betyg medan det sparades är en ny synk redan på väg. */
+  SPARLAGE = !gick ? 'fel' : slaIhop(skickat, SEDDA)[1] ? '' : 'homey';
+  for (const f of Object.keys(FALT)) {
+    const h = S[f], d = dar[f];
+    if (d && d.t && (!h || d.t > h.t)) { S[f] = d; nytt = true; }
+    else if (h && (!d || h.t > d.t)) skriv = true;
   }
-  SPARLAGE = 'fel';
-  return false;
+  if (nytt) lsSet(SPAR, S);
+  if (skriv) await spara(v, SPAR, S);
+  return nytt;
 }
 
 /* ===================== TMDB ===================== */
@@ -1505,6 +1518,7 @@ async function visaTjanster() {
   const harNyckel = DEMO || val('nyckel');
   const vem = '<div class="kort" id="vemkort">' + vemKort() + '</div>', g = gast();
   ovrig.innerHTML = g ? '<div id="tjval"></div><div id="installkort"></div>' + vem + temaKort() : temaKort() + vem + '<div id="bjudkort"></div><div id="tjval"></div><div id="nycklar"></div><div id="installkort"></div>';
+  if (AGARE && !INBJLAST) hamtaBetyg();
   ritaInstall(); ritaBjud();
   if (!g) $('nycklar').innerHTML = DEMO ? '<div class="kort"><h3>Demo</h3><p>Titlarna är påhittade. Koppla till filmdatabasen för att se vad som finns på riktigt.</p><div class="knappar"><button class="knapp pri" data-gor="demoslut">Avsluta demon</button></div></div>'
     : '<div class="kort"><h3>Priser och direktlänkar</h3><p>Valfritt. Med en gratis nyckel från <a class="lank" style="min-height:0" target="_blank" rel="noopener" href="https://developers.movieofthenight.com">Movie of the Night</a> visas priset för att hyra och köpa, och knapparna öppnar rätt titel direkt. Det gäller bland annat Apple TV, Prime Video, Netflix, Disney+, HBO Max och SkyShowtime.</p>'
@@ -1687,6 +1701,7 @@ document.addEventListener('click', (ev) => {
   else if (d.gor === 'bjudkopiera') kopiera(location.href, 'Länken är kopierad');
   else if (d.gor === 'bjudhem') location.replace('#');
   else if (d.gor === 'bjudfortsatt') oppnaLank(lasLank(location.hash));
+  else if (d.gor === 'synkaom') { synka().then(efterSynk); ritaBjud(); }
   else if (d.gor === 'gastigen') { gastForsok = 0; GASTLAGE = ''; visaStart(); synka().then(efterSynk); }
   else if (d.gor === 'demo') { DEMO = true; UTBUD = null; HEMMARKE = ''; visa_(); }
   else if (d.gor === 'demoslut') { DEMO = false; UTBUD = null; HEMMARKE = ''; stegIn = 0; location.hash = ''; }
