@@ -882,7 +882,7 @@ function battPlanMedMan(seg){
     man.forEach(function(m){var ny=[];delar.forEach(function(d){
       if(m.t1<=d[0]||m.t0>=d[1]){ny.push(d);return;}
       if(m.t0>d[0])ny.push([d[0],m.t0]);if(m.t1<d[1])ny.push([m.t1,d[1]]);});delar=ny;});
-    delar.forEach(function(d){if(d[1]>d[0])ut.push({l:s.l,t0:d[0],t1:d[1]});});
+    delar.forEach(function(d){if(d[1]>d[0])ut.push({l:s.l,r:s.r,t0:d[0],t1:d[1]});});
   });
   return ut.concat(man).sort(function(a,b){return a.t0-b.t0;});
 }
@@ -966,40 +966,46 @@ function battPlanSpann(t0,t1,arNu){
 /* v1023: TOMT BATTERI. Planens Ur är normal drift, och med tomt batteri gör den
    ingenting – raden sa ändå "Ur 2 → 5 %" (golvet är 5 %, batteriet stod på 2).
    En Ur-timme som börjar med tomt batteri heter nu Tomt, och nivån stiger bara
-   när planen laddar. Ger {l, t0, slut} per plantimme, slut = laddnivå i %. */
+   när planen laddar. Ger {l, r, t0, slut} per plantimme, slut = laddnivå i %.
+   v1065: även en Spara-timme med tomt batteri heter Tomt. Med tomt batteri gör
+   spara och ur samma sak (huset tar från nätet), men planen väljer ändå ett av
+   dem efter priset, och raderna växlade Spara/Tomt hela dygnet på 1 %.
+   r = läget planen verkligen har valt; solprognosens batterilinje räknar med
+   det, för i spara stannar solelen i batteriet. */
 /* v1036: så tomt räknar planen batteriet som slut (golv, batteriplan 1.4.1).
    Äldre planer saknar fältet och hade 5 %. */
 function battTomNiva(P){return P&&P.golv>0?Number(P.golv):BP_TOM;}
 function battPlanTimmar(P){
   var golv=battTomNiva(P),kap=Number(P.kap)||23,niva=(P.soc!=null&&isFinite(P.soc))?Number(P.soc):null;
   return (P.h||[]).map(function(x){
-    var p=Math.round(x[4]/kap*(100-golv)+golv),tom=x[1]==='ur'&&niva!=null&&niva<=golv;
+    var p=Math.round(x[4]/kap*(100-golv)+golv),tom=x[1]!=='ladda'&&niva!=null&&niva<=golv;
     if(niva==null||x[1]==='ladda')niva=Math.max(p,niva||0);
     else if(!tom)niva=Math.min(niva,p);
-    return {l:tom?'tom':x[1],t0:x[0],slut:niva};});
+    return {l:tom?'tom':x[1],r:x[1],t0:x[0],slut:niva};});
 }
-/* Samma sak bakåt: delar ett Ur-block där batteriet enligt historiken var tomt. */
-function battTomtBakat(t0,t1,golv){
+/* Samma sak bakåt: delar ett Ur- eller Spara-block (lage) där batteriet enligt
+   historiken var tomt. */
+function battTomtBakat(lage,t0,t1,golv){
   var d0=dayStart(),p=((HIST7&&HIST7['battpct'])||[]).filter(function(q){return q&&q.t<d0;})
     .concat((HIST['batt']||[]).filter(function(q){return q&&q.t>=d0;}))
     .filter(function(q){return q.v!=null&&isFinite(q.v)&&q.t<t1;}).sort(function(a,b){return a.t-b.t;});
-  var ut=[],l='ur',a=t0;
-  p.forEach(function(q){var ny=q.v<=(golv||BP_TOM)?'tom':'ur';if(ny===l)return;
+  var ut=[],l=lage,a=t0;
+  p.forEach(function(q){var ny=q.v<=(golv||BP_TOM)?'tom':lage;if(ny===l)return;
     if(q.t>a){ut.push({l:l,t0:a,t1:q.t});a=q.t;}
     l=ny;});
   ut.push({l:l,t0:a,t1:t1});
   return ut;
 }
-/* v902: planens tidslinje som block {l, t0, t1}: det som redan hänt ur
+/* v902: planens tidslinje som block {l, r, t0, t1} (r bara framåt, se ovan): det som redan hänt ur
    battplan.f (lägesbytena, batteriplan 1.1.0) fram till nu, och sedan planen
    framåt ur battplan.h. */
 function battPlanSegment(P){
   var nu=Date.now(),ut=[],f=Array.isArray(P.f)?P.f:[];
   for(var i=0;i<f.length;i++){var x=f[i];if(!x||!BP_NAMN[x[1]])continue;
     var t1=Math.min(nu,(i+1<f.length)?f[i+1][0]:nu);if(t1<=x[0])continue;
-    if(x[1]==='ur')ut=ut.concat(battTomtBakat(x[0],t1,battTomNiva(P)));else ut.push({l:x[1],t0:x[0],t1:t1});}
+    if(x[1]!=='ladda')ut=ut.concat(battTomtBakat(x[1],x[0],t1,battTomNiva(P)));else ut.push({l:x[1],t0:x[0],t1:t1});}
   battPlanTimmar(P).forEach(function(x){var t0=Math.max(x.t0,nu),t1=x.t0+3600000;
-    if(t1>nu&&BP_NAMN[x.l])ut.push({l:x.l,t0:t0,t1:t1});});
+    if(t1>nu&&BP_NAMN[x.l])ut.push({l:x.l,r:x.r,t0:t0,t1:t1});});
   return ut;
 }
 /* v902: gårdagens beslut som rader, i stället för planen framåt. */
