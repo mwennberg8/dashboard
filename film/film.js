@@ -889,7 +889,7 @@ function visaHem() {
   topp(APPNAMN);
   if (!DEMO && !val('nyckel')) { visaStart(); return; }
   const marke = [DEMO, TYP, KALLA, JSON.stringify(F), mina().join(), idag()].join('|');
-  if (HEMMARKE === marke) return;
+  if (HEMMARKE === marke) { rensaHero(); return; }
   HEMMARKE = marke;
   ritaHem();
 }
@@ -902,7 +902,8 @@ async function ritaHem() {
   const jag = ++tur;
   if (KALLA === 'mina' ? !mina().length : KALLA !== 'hyr' && KALLA !== 'allt' && !mina().includes(KALLA)) KALLA = 'allt';
   try { await utbud(); } catch (e) { if (jag === tur) { HEMMARKE = ''; hem.innerHTML = felruta(e, true); } return; }
-  if (jag !== tur) return;
+  /* Hann man gå vidare ritas startsidan när man kommer tillbaka. */
+  if (jag !== tur) { if (!hem.querySelector('.hemrad')) HEMMARKE = ''; return; }
   const chip = (k, t, l) => '<button class="chip" data-kalla="' + esc(k) + '" aria-pressed="' + (KALLA === k) + '">' + (l || '') + esc(t) + '</button>';
   const m = mina();
   let h = (DEMO ? '<p class="demo">Demo med påhittade titlar. <a class="lank" style="min-height:0" href="#tjanster">Välj tjänster</a></p>' : '')
@@ -920,16 +921,17 @@ async function ritaHem() {
   h += '<div id="heroplats"><div class="hero vantar" aria-hidden="true"></div></div>';
   for (const [k, namn] of RADER[TYP]) h += '<section class="sek" id="s-' + k + '"><div class="sek-h"><h2>' + namn + '</h2><button data-alla="' + k + '" aria-label="Visa alla: ' + namn + '">Visa alla</button></div><div class="rad" data-krav="' + esc(KALLA) + '" id="r-' + k + '">' + vantar(6) + '</div></section>';
   hem.innerHTML = h; hero();
-  let trasiga = 0;
+  /* Raderna får komma klart även om man under tiden öppnat en titel, men inte om startsidan ritats om. */
+  const plats = $('heroplats'); let trasiga = 0;
   /* En rad hämtas först när den närmar sig skärmen. */
   const laddaRad = ([k, , par]) => {
     urval(TYP, KALLA, par()).then((j) => {
-      if (jag !== tur || !$('r-' + k)) return;
+      if (!plats.isConnected || !$('r-' + k)) return;
       let l = j.results || [];
       if (!l.length) { $('s-' + k).remove(); if (!hem.querySelector('.sek') && !$('heroplats').querySelector('a')) $('heroplats').innerHTML = '<div class="tom"><b>Inget hittades</b>Filmdatabasen har inga titlar för det här valet just nu.</div>'; return; }
       $('r-' + k).innerHTML = l.map((t) => kort(t, TYP)).join(''); bevaka($('r-' + k));
     }).catch((e) => {
-      if (jag !== tur) return;
+      if (!plats.isConnected) return;
       if ($('s-' + k)) $('s-' + k).remove();
       if (++trasiga === 1) { HEMMARKE = ''; $('heroplats').innerHTML = felruta(e, true); }
     });
@@ -951,14 +953,22 @@ function dagensOrdning(l, extra) {
   const slump = () => { x = (Math.imul(x ^ (x >>> 15), 2246822519) + 1831565813) >>> 0; return (x ^ (x >>> 13)) >>> 0; };
   return l.map((t) => [slump(), t]).sort((a, b) => a[0] - b[0]).map((y) => y[1]);
 }
+let HEROVISAR = [];
+/* Startsidan ligger kvar medan man är inne på en titel. Har man satt betyg på ett av
+   förslagen, eller kom betyget från en annan enhet, ska det bort även då. */
+function rensaHero() {
+  const p = $('heroplats'); if (!p || !p.querySelector('a.hero') || !HEROVISAR.some(mittAv)) return;
+  HEROVISAR = []; p.innerHTML = '<div class="hero vantar" aria-hidden="true"></div>'; hero();
+}
 async function hero() {
-  const jag = tur, typ = TYP, krav = KALLA, tv = typ === 'tv', gor = {}, dag = Math.floor(Date.now() / DYGN);
+  const plats = $('heroplats'), vantan = plats.firstChild, kvar = () => vantan.isConnected, typ = TYP, krav = KALLA, tv = typ === 'tv', gor = {}, dag = Math.floor(Date.now() / DYGN);
   await Promise.all(Object.keys(FORSLAG).map(async (k) => {
     const [, par, n] = FORSLAG[k];
     try {
       let l = (await urval(typ, krav, par(tv), k === 'sevart' && !DEMO ? 1 + dag % 4 : 1)).results || [];
       if (!l.length && k === 'sevart') l = (await urval(typ, krav, par(tv))).results || [];
-      gor[k] = dagensOrdning(l.slice(0, n).filter((t) => (t.backdrop_path || DEMO) && !mittAv(typ[0] + t.id)), k);
+      /* Sållas efter blandningen, så att de andra förslagen ligger kvar när ett försvinner. Resten är reserver. */
+      gor[k] = [...dagensOrdning(l.slice(0, n), k), ...l.slice(n)].filter((t) => (t.backdrop_path || DEMO) && !mittAv(typ[0] + t.id));
     } catch (e) { gor[k] = []; }
   }));
   const valda = [], tagna = new Set();
@@ -969,9 +979,8 @@ async function hero() {
     }
     return null;
   };
-  for (const k of [...FORSLAGORDNING, 'popular', 'sevart', 'nya', 'popular', 'sevart']) { if (valda.length >= 5 || jag !== tur) break; const x = await nasta(k); if (x) valda.push(x); }
-  const plats = $('heroplats');
-  if (jag !== tur || typ !== TYP || krav !== KALLA || !plats || !plats.querySelector('.vantar')) return;
+  for (const k of [...FORSLAGORDNING, 'popular', 'sevart', 'nya', 'popular', 'sevart']) { if (valda.length >= 5 || !kvar()) break; const x = await nasta(k); if (x) valda.push(x); }
+  if (!kvar()) return;
   if (!valda.length) { plats.innerHTML = ''; return; }
   const under = ({ t, d }) => (!d ? arAv(t) : { ingar:'Ingår i ', gratis:'Gratis på ', andra:'Finns på ' }[d.typ] ? { ingar:'Ingår i ', gratis:'Gratis på ', andra:'Finns på ' }[d.typ] + d.t.namn : { hyr:'Går att hyra', kop:'Går att köpa' }[d.typ] || arAv(t));
   const bilden = (x, i, kopia) => '<a class="hero" href="' + adress(typ, x.t.id) + '"' + (kopia ? ' aria-hidden="true" tabindex="-1"' : '') + '>' + ritad(x.t)
@@ -979,6 +988,7 @@ async function hero() {
     + '<span class="hero-t"><i>' + FORSLAG[x.k][0] + '</i><b>' + esc(titelAv(x.t)) + '</b><span>' + esc(under(x)) + '</span></span></a>';
   /* En kopia i var ände gör att det går att svepa runt i båda riktningarna. */
   const n = valda.length, flera = n > 1;
+  HEROVISAR = valda.map((x) => typ[0] + x.t.id);
   plats.innerHTML = '<div class="karusell" role="group" aria-label="Dagens förslag"><div class="kbilder">' + (flera ? bilden(valda[n - 1], 1, true) : '') + valda.map((x, i) => bilden(x, i)).join('') + (flera ? bilden(valda[0], 1, true) : '') + '</div></div>'
     + (flera ? '<div class="prickar">' + valda.map((x, i) => '<button data-bild="' + i + '" aria-label="Förslag ' + (i + 1) + ' av ' + n + ', ' + esc(titelAv(x.t)) + '"></button>').join('') + '</div>' : '');
   if (flera) karusell(plats, n);
@@ -1354,6 +1364,7 @@ function tjansterBytta() {
 function ritaVem() {
   if ($('mittbetyg') && titelInfo) $('mittbetyg').innerHTML = betygRad(titelInfo.k);
   if ($('vemkort')) $('vemkort').innerHTML = vemKort();
+  if (!hem.hidden) rensaHero();
   if (UTBUD && document.querySelector('#tjval .lista')) ritaTjval();
   for (const e of document.querySelectorAll('[data-spara]')) e.setAttribute('aria-pressed', listan().includes(e.dataset.spara));
   for (const a of document.querySelectorAll('[data-dom] .affisch')) {
