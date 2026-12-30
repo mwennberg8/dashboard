@@ -9,6 +9,7 @@
 <link rel="manifest" href="film.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="ikon-192.png">
 <link rel="apple-touch-icon" href="ikon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <script>
 /* Temat sätts före första målningen. Det man valt under Tjänster (film_tema)
    gäller först, sedan det dashboarden skickar med (?tema=), sist telefonens.
@@ -227,6 +228,8 @@ svg{width:20px;height:20px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-wi
 .betygen .rund{margin:0 -6px 0 0;color:var(--faint)}
 .betygen .rund svg{width:18px;height:18px}
 .betygen .valj{display:block;padding:0 0 6px}
+#bjudkort .valj{min-height:0;padding-bottom:14px}
+#bjudkort .knappar{margin-top:0}
 .skala{display:grid;grid-template-columns:repeat(5,1fr);gap:7px}
 .skala button{height:50px;border-radius:13px;background:var(--line);font-size:18px;font-weight:740;font-variant-numeric:tabular-nums}
 .skala [aria-pressed=true]{background:var(--guld);color:#2a1214}
@@ -242,7 +245,7 @@ svg{width:20px;height:20px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-wi
 .nyperson input.t{flex:1;min-width:0;height:48px;margin:0;padding:0 14px;border-radius:13px;border:1px solid var(--line);background:var(--bg);font-size:16px}
 .kort .nyperson input.t{margin:0}
 .nyperson .knapp{flex:0 0 auto}
-.kort .nyperson .knapp:not(.pri),.utannamn .knapp{background:var(--line);box-shadow:none}
+.kort .nyperson .knapp:not(.pri),.utannamn .knapp,#bjudkort .knapp:not(.pri){background:var(--line);box-shadow:none}
 .utannamn{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;margin-top:16px;padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--gold) 20%,transparent)}
 .utannamn p{margin:0;font-size:14.5px;color:var(--ink)}
 #seddagare .utannamn,.utannamn.lost{margin:4px var(--kant) 12px}

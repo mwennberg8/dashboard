@@ -61,7 +61,9 @@ streamingtjänsterna i Sverige. Öppnas från raden med appar i TV-popupen
 från Movie of the Night och IMDb-betyg från OMDb. Nycklarna matas in i appen och delas via Homeys
 Logic-variabel `film_app_v1` – de får aldrig läggas i repot. Egna betyg (betyg =
 sedd), listan Sparade och valda tjänster sparas per person i `film_sedda_v2` och slås ihop rad för rad. Demoläge:
-`film/index.html?demo=1`. Appen har egna färger (Biosalong, sedan v1051) och
+`film/index.html?demo=1`. Någon utanför hemmet kan bjudas in från Tjänster (sedan
+v1058): deras telefon går via minidatorn, se `film/server/README.md`, prov:
+`node film/server/prov.js`. Appen har egna färger (Biosalong, sedan v1051) och
 följer inte dashboardens.
 
 ## Göteborg: `gbg/gbg.html`

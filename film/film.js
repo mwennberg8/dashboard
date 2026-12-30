@@ -197,11 +197,150 @@ async function homeyAnrop(bas, c, vag, opt) {
     return await r.json();
   } finally { clearTimeout(tid); }
 }
+/* ===================== Inbjudna =====================
+   Någon utanför hemmet kan få en egen länk (#bjud/…) med adressen till minidatorn
+   och en kod. Deras betyg går dit i stället för till Homey, se server/README.md.
+   GAST är {a: adress, k: kod, id: person} eller {av: 1} när inbjudan stängts av. */
+const GASTSPAR = 'film_gast_v1';
+let GAST = lsGet(GASTSPAR, null), GASTLAGE = '', GASTDAR = null, gastForsok = 0;
+const gast = () => (!DEMO && GAST && GAST.k && !cred() ? GAST : null);
+function lasLank(text) {
+  const m = /#bjud\/([\w-]+)/.exec(text || ''); if (!m) return null;
+  try {
+    const o = JSON.parse(atob(m[1].replace(/-/g, '+').replace(/_/g, '/')));
+    return /^https:\/\/[a-z0-9.-]+\.ts\.net(:\d+)?(\/[\w/-]*)?$/.test(o.a) && /^[\w-]{40,100}$/.test(o.k) ? { a:o.a, k:o.k } : null;
+  } catch (e) { return null; }
+}
+function sattGast(l) {
+  if (!GAST || GAST.k !== l.k) { GAST = l; GASTDAR = null; lsSet(GASTSPAR, GAST); }
+  GASTLAGE = ''; gastForsok = 0;
+}
+async function synkaGast(g) {
+  const fraga = async (rader) => {
+    const ctl = new AbortController(), tid = setTimeout(() => ctl.abort(), 10000);
+    try {
+      const r = await fetch(g.a + '/synk', { method:'POST', cache:'no-store', signal:ctl.signal, headers:{ Authorization:'Bearer ' + g.k, 'Content-Type':'application/json' }, body:JSON.stringify({ rader }) });
+      if (!r.ok) throw Object.assign(new Error('Minidatorn svarade ' + r.status), { status:r.status });
+      return await r.json();
+    } finally { clearTimeout(tid); }
+  };
+  /* Det egna som inte finns där borta. */
+  const osant = (dar) => Object.fromEntries(Object.keys(SEDDA).filter((k) => g.id && k.endsWith('.' + g.id) && (!dar[k] || (SEDDA[k][1] > dar[k][1] && JSON.stringify(SEDDA[k][0]) !== JSON.stringify(dar[k][0])))).map((k) => [k, SEDDA[k]]));
+  try {
+    let d = await fraga(GASTDAR ? osant(GASTDAR) : {});
+    if (GAST !== g) return false;
+    const ny = !g.id; if (ny) { g.id = d.id; lsSet(GASTSPAR, g); }
+    const kvar = osant(d.rader); if (Object.keys(kvar).length) d = await fraga(kvar);
+    GASTDAR = d.rader;
+    let [ihop, nytt] = slaIhop(SEDDA, d.rader); if (nytt) { SEDDA = ihop; lsSet(SEDDSPAR, SEDDA); }
+    if (JAGVAL !== g.id) valjJag(g.id);
+    for (const [f, v] of Object.entries({ ...d.falt, mina:d.mina })) if (f in FALT && v && JSON.stringify(v) !== JSON.stringify(val(f))) { S[f] = { v, t:Date.now() }; nytt = true; }
+    lsSet(SPAR, S); GASTLAGE = ''; SPARLAGE = Object.keys(osant(d.rader)).length ? '' : 'homey';
+    if (ny) setTimeout(() => { toast('Välkommen, ' + namnPa(g.id)); if (!seddData()['j.' + g.id]) location.hash = '#tjanster'; }, 0);
+    return nytt || ny;
+  } catch (e) {
+    SPARLAGE = 'fel'; if (GAST !== g) return false;
+    if (e.status === 403) {
+      GAST = { av:1 }; lsSet(GASTSPAR, GAST); for (const f of ['nyckel', 'prisnyckel', 'imdbnyckel']) delete S[f];
+      lsSet(SPAR, S); MINNE.clear(); UTBUD = null; HEMMARKE = ''; visa_(); return false;
+    }
+    if (!g.id) {
+      /* En ny länk börjar gälla inom en halv minut. */
+      const slut = ++gastForsok > 12; GASTLAGE = e.status === 401 ? (slut ? 'okand' : 'vantar') : 'nat';
+      if (!slut) setTimeout(() => { if (GAST === g && !g.id) synka().then(efterSynk); }, 8000);
+      if (!hem.hidden && !val('nyckel')) visaStart();
+    }
+    return false;
+  }
+}
+/* Sidan man kommer till från länken. */
+function visaBjuden(h) {
+  const l = lasLank(h), sida = (rubrik, text, knappar) => {
+    topp(APPNAMN); hem.hidden = true; ovrig.hidden = false; SENAST = h;
+    ovrig.innerHTML = '<div class="kort"><h3>' + rubrik + '</h3>' + text + '<div class="knappar">' + knappar + '</div></div>';
+  };
+  if (!l) { sida('Länken är inte komplett', '<p>En del av den saknas. Be om den en gång till, eller kopiera hela länken och öppna den i webbläsaren.</p>', '<button class="knapp" data-gor="bjudhem">Till startsidan</button>'); return; }
+  if (cred()) { sida('Länken är till någon annan', '<p>Den här enheten är redan kopplad till Homey och behöver ingen inbjudan. Skicka länken till den du vill bjuda in.</p>', '<button class="knapp pri" data-gor="bjudkopiera">Kopiera länken</button><button class="knapp" data-gor="bjudhem">Till Film &amp; Serier</button>'); return; }
+  /* På iPhone har appen på hemskärmen ett eget minne. Läggs den dit från den här adressen
+     följer koden med, men bara utan manifestet, som annars bestämmer startadressen. */
+  const iOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (iOS && !iFonster() && !(GAST && GAST.k === l.k)) {
+    const m = document.querySelector('link[rel=manifest]'); if (m) m.remove();
+    sida('Välkommen till Film &amp; Serier', '<p>Lägg först appen på hemskärmen, så öppnas den som en vanlig app.</p><ol><li>Tryck på Dela, fyrkanten med en pil uppåt.</li><li>Välj Lägg till på hemskärmen.</li><li>Öppna Film &amp; Serier därifrån.</li></ol><p style="margin-top:12px">Frågar appen efter en inbjudan klistrar du in länken du fick.</p>', '<button class="knapp" data-gor="bjudfortsatt">Fortsätt här i stället</button>'); return;
+  }
+  oppnaLank(l);
+}
+function oppnaLank(l) { sattGast(l); HEMMARKE = ''; location.replace('#'); if (forstaSynk) synka().then(efterSynk); }
+function startGast() {
+  const k = (rubrik, text, knapp) => '<div class="kort"><h3>' + rubrik + '</h3><p>' + text + '</p>' + (knapp || '') + '</div>', igen = '<div class="knappar"><button class="knapp" data-gor="gastigen">Försök igen</button></div>';
+  if (gast()) return GASTLAGE === 'okand' ? k('Länken fungerar inte', 'Be den som bjöd in dig om en ny länk.', igen)
+    : GASTLAGE === 'nat' ? k('Får ingen kontakt', 'Kontrollera att telefonen har internet. Appen försöker igen av sig själv.', igen)
+    : k('Kopplar in dig', GASTLAGE ? 'Länken är ny och börjar gälla om en liten stund.' : 'Det tar några sekunder.');
+  return GAST && GAST.av && !cred() ? k('Inbjudan gäller inte längre', 'Be den som bjöd in dig om en ny länk. Klistra in den här, eller öppna den direkt.', lankForm()) : '';
+}
+const lankForm = () => '<form class="nyperson" data-lank="1"><label for="f-lank">Länken du fick</label><div><input class="t" id="f-lank" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go"><button class="knapp pri">Öppna</button></div><p class="fel" role="alert" hidden></p></form>';
+function klistradLank(form) {
+  const l = lasLank(form.querySelector('input').value), fel = form.querySelector('.fel');
+  if (!l) { fel.textContent = 'Det är ingen inbjudan. Kopiera hela länken och prova igen.'; fel.hidden = false; return; }
+  oppnaLank(l); if (!hem.hidden) visaStart();
+}
+
+/* Bjuda in, från en enhet som är inloggad på Homey. Koderna ligger i Homey:
+   'x7k2': [kod, ändrat, 1 = gäller, [sha256 av tidigare koder]] */
+const BJUDSPAR = 'film_inbjudan_v1';
+let INBJ = {}, BJUDADRESS = '', INBJKLAR = false, bjudFraga = '';
+const bjudLank = (id) => ADRESS + '#bjud/' + btoa(JSON.stringify({ a:BJUDADRESS, k:INBJ[id][0] })).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+function ritaBjud() {
+  const e = $('bjudkort'); if (!e) return;
+  /* Rita inte om medan någon skriver ett namn. */
+  if (e.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return;
+  if (DEMO || !cred() || !BJUDADRESS || Q.get('vagg') === '1') { e.innerHTML = ''; return; }
+  const l = personer().filter((p) => INBJ[p.id]);
+  e.innerHTML = '<div class="kort"><h3>Bjud in någon</h3><p>För någon som inte bor här. De får en egen länk till Film &amp; Serier, med egna betyg och en egen lista. Ni ser varandras betyg. De når inget annat i hemmet.</p>'
+    + (l.length ? '<ul class="betygen">' + l.map((p) => { const pa = INBJ[p.id][2], fraga = bjudFraga === p.id;
+      return betygPerson(p.namn, '', fraga ? 'Stänga av länken? Betygen ligger kvar.' : pa ? 'Har en egen länk' : 'Länken är avstängd', '')
+        + '<li class="valj"><div class="knappar">' + (fraga ? '<button class="knapp pri" data-bjudav="' + esc(p.id) + '">Ja, stäng av</button><button class="knapp" data-gor="bjudavbryt">Avbryt</button>'
+          : pa ? '<button class="knapp pri" data-bjudskicka="' + esc(p.id) + '">Skicka länken</button><button class="knapp" data-bjudfraga="' + esc(p.id) + '">Stäng av</button>'
+          : '<button class="knapp" data-bjudny="' + esc(p.id) + '">Skapa en ny länk</button>') + '</div></li>'; }).join('') + '</ul>' : '')
+    + '<form class="nyperson" data-bjud="1"><label for="f-bjud">' + (l.length ? 'Bjud in en till' : 'Personens namn') + '</label><div><input class="t" id="f-bjud" maxlength="20" autocomplete="off" enterkeyhint="done"><button class="knapp">Skapa länk</button></div><p class="fel" role="alert" hidden></p></form></div>';
+}
+async function sha256(t) { return [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map((x) => x.toString(16).padStart(2, '0')).join(''); }
+/* Sparar i Homey. Går det inte gäller inget, och då ska det inte heller se ut så. */
+async function sparaInbj(id, rad) {
+  const fore = INBJ[id]; INBJ[id] = rad; INBJKLAR = false; await synka();
+  if (INBJKLAR) return true;
+  if (fore) INBJ[id] = fore; else delete INBJ[id]; return false;
+}
+async function nyLank(id) {
+  const f = INBJ[id], kod = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  return sparaInbj(id, [kod, Math.max(Math.floor(Date.now() / 1000), f ? f[1] + 1 : 0), 1, f ? [...(f[3] || []), await sha256(f[0])].slice(-20) : []]);
+}
+async function bjudIn(form) {
+  const inp = form.querySelector('input'), kn = form.querySelector('button'), fel = form.querySelector('.fel'), namn = inp.value.trim().replace(/\s+/g, ' '), visa = (t) => { fel.textContent = t; fel.hidden = false; };
+  if (!namn) { visa('Skriv ett namn först.'); return; }
+  const finns = personer().find((p) => p.namn.toLowerCase() === namn.toLowerCase());
+  if (finns && INBJ[finns.id] && INBJ[finns.id][2]) { visa(finns.namn + ' har redan en länk.'); return; }
+  let id = finns && finns.id; fel.hidden = true; kn.disabled = true;
+  if (!id) { id = Math.random().toString(36).slice(2, 8).padEnd(6, '0'); andraSedda((l, nu) => { l['p.' + id] = [namn, nu]; }); }
+  const ok = await nyLank(id); kn.disabled = false;
+  if (!ok) { if (!finns) andraSedda((l, nu) => { l['p.' + id] = ['', nu + 1]; }); visa('Homey svarar inte. Försök igen om en stund.'); return; }
+  inp.blur(); ritaBjud(); if ($('vemkort')) $('vemkort').innerHTML = vemKort(); toast('Länken till ' + namn + ' är klar att skicka');
+}
+async function bjudAndra(b, f, klart) {
+  b.disabled = true; const ok = await f(); bjudFraga = ''; ritaBjud(); toast(ok ? klart : 'Homey svarar inte. Försök igen om en stund.');
+}
+function kopiera(text, klart) { try { navigator.clipboard.writeText(text).then(() => toast(klart), () => toast('Det gick inte att kopiera')); } catch (e) { toast('Det gick inte att kopiera'); } }
+function skickaLank(id) {
+  const url = bjudLank(id), text = 'Här är din länk till ' + APPNAMN + '. Den är personlig, så skicka den inte vidare.';
+  if (navigator.share) navigator.share({ title:APPNAMN, text, url }).catch((e) => { if (e.name !== 'AbortError') kopiera(url, 'Länken är kopierad'); });
+  else kopiera(url, 'Länken är kopierad');
+}
+
 let synkTid = 0, synkPagar = null, SYNKAD = 0;
 /* Var betygen finns just nu, utskrivet där de visas: '' = inte klart, 'homey',
    'ingen' = enheten saknar inloggning till Homey, 'fel' = Homey tog inte emot dem. */
 let SPARLAGE = '';
-const sparText = () => (DEMO ? '' : { homey:'Sparat i Homey.', ingen:'Sparat bara på den här enheten. Logga in på Homey i Dashboard för att spara där också.', fel:'Sparat bara på den här enheten, Homey svarar inte. Appen försöker igen nästa gång den öppnas.' }[SPARLAGE] || 'Sparar…');
+const sparText = () => (DEMO ? '' : gast() ? { homey:'Sparat.', fel:'Sparat bara på den här enheten så länge. Appen försöker igen nästa gång den öppnas.' }[SPARLAGE] || '' : { homey:'Sparat i Homey.', ingen:'Sparat bara på den här enheten. Logga in på Homey i Dashboard för att spara där också.', fel:'Sparat bara på den här enheten, Homey svarar inte. Appen försöker igen nästa gång den öppnas.' }[SPARLAGE] || 'Sparar…');
 const sparRad = () => '<span class="sparlage" data-lage="' + SPARLAGE + '">' + sparText() + '</span>';
 function ritaSparlage() { for (const e of document.querySelectorAll('.sparlage')) { e.textContent = sparText(); e.dataset.lage = SPARLAGE; } }
 function synkaSnart() { clearTimeout(synkTid); synkTid = setTimeout(synka, 1200); }
@@ -209,9 +348,10 @@ function synkaSnart() { clearTimeout(synkTid); synkTid = setTimeout(synka, 1200)
 function synka() {
   if (synkPagar) return synkPagar.then(synka);
   synkPagar = synkaNu().catch(() => false);
-  return synkPagar.finally(() => { synkPagar = null; SYNKAD = Date.now(); ritaSparlage(); });
+  return synkPagar.finally(() => { synkPagar = null; SYNKAD = Date.now(); ritaSparlage(); ritaBjud(); });
 }
 async function synkaNu() {
+  const g = gast(); if (g) return synkaGast(g);
   const c = cred(); if (!c || DEMO) { SPARLAGE = 'ingen'; return false; }
   for (const bas of homeyVagar(c)) {
     let alla;
@@ -221,6 +361,11 @@ async function synkaNu() {
       return v ? homeyAnrop(bas, c, v.id, { method:'PUT', body:JSON.stringify({ value }) }) : homeyAnrop(bas, c, '', { method:'POST', body:JSON.stringify({ name:namn, type:'string', value }) }); };
     const [v, dar] = las(SPAR), [sv, sdar] = las(SEDDSPAR), gammal = franGammal(las(SEDDGAMMAL)[1]);
     let nytt = false, skriv = false;
+    const adr = Object.values(alla || {}).find((x) => x && x.name === 'film_adress_v1'), [bv, bdar] = las(BJUDSPAR);
+    BJUDADRESS = adr && /^https:\/\/[a-z0-9.-]+\.ts\.net(:\d+)?(\/[\w/-]*)?$/.test(adr.value) ? adr.value : '';
+    const nyInbj = Object.keys(INBJ).some((id) => !bdar[id] || INBJ[id][1] > bdar[id][1]);
+    for (const id of Object.keys(bdar)) if (Array.isArray(bdar[id]) && (!INBJ[id] || bdar[id][1] > INBJ[id][1])) INBJ[id] = bdar[id];
+    if (nyInbj) try { await spara(bv, BJUDSPAR, INBJ); INBJKLAR = true; } catch (e) {}
     /* Betygen har en egen variabel. Går den inte att spara ska nycklar och listor ändå synkas. */
     const [ihop, nyaBetyg] = slaIhop(SEDDA, slaIhop(sdar, gammal)[0]);
     if (nyaBetyg) { SEDDA = ihop; lsSet(SEDDSPAR, SEDDA); nytt = true; }
@@ -1051,8 +1196,8 @@ function utanNamn() {
 }
 function vemKort() {
   const id = jagId();
-  return vemVal() + utanNamn() + (id ? '<form class="nyperson" data-person="byt"><label for="f-namn">Ändra namnet ' + esc(namnPa(id)) + '</label><div><input class="t" id="f-namn" maxlength="20" autocomplete="off" value="' + esc(namnPa(id)) + '"><button class="knapp">Spara</button></div><p class="fel" role="alert" hidden></p></form>'
-    + (antalAv(id) || listan().length ? '' : '<button class="lank" data-gor="bortperson">Ta bort ' + esc(namnPa(id)) + '</button>') : '');
+  return (gast() ? '<h3>Ditt namn</h3><p>De andra ser det vid dina betyg.</p>' : vemVal() + utanNamn()) + (id ? '<form class="nyperson" data-person="byt"><label for="f-namn">Ändra namnet ' + esc(namnPa(id)) + '</label><div><input class="t" id="f-namn" maxlength="20" autocomplete="off" value="' + esc(namnPa(id)) + '"><button class="knapp">Spara</button></div><p class="fel" role="alert" hidden></p></form>'
+    + (gast() || antalAv(id) || listan().length ? '' : '<button class="lank" data-gor="bortperson">Ta bort ' + esc(namnPa(id)) + '</button>') : '');
 }
 function sparaPerson(form) {
   const inp = form.querySelector('input'), namn = inp.value.trim().replace(/\s+/g, ' '), fel = form.querySelector('.fel'), byt = form.dataset.person === 'byt', jag = jagId();
@@ -1111,7 +1256,7 @@ function betygRad(k) {
       + (s ? '<button class="lank" data-betyg="0">Ta bort betyget</button>' : '') + '</li>'
     : s ? jag('Sett ' + seddDag(s), '<button class="rund" data-gor="betygandra" aria-label="Ändra ditt betyg">' + IK.penna + '</button>' + betygTal(s.b))
     : jag('Har du sett den?', '<button class="knapp pri" data-gor="betygandra">Sätt betyg</button>');
-  return '<div class="betygh"><h3>Betyg</h3><button class="lank" data-gor="bytjag">Byt person</button></div>' + lista(min + andra) + (s ? '<p class="sparfel">' + sparRad() + '</p>' : '');
+  return '<div class="betygh"><h3>Betyg</h3>' + (gast() ? '' : '<button class="lank" data-gor="bytjag">Byt person</button>') + '</div>' + lista(min + andra) + (s ? '<p class="sparfel">' + sparRad() + '</p>' : '');
 }
 /* Öppnar och stänger skalan. Fokus följer med, annars tappar tangentbord och uppläsning bort sig. */
 function visaSkala(pa) {
@@ -1241,15 +1386,18 @@ const nyckelForm = (id, etikett) => '<form data-nyckel="' + id + '"><label class
 const DELAS = '<p style="margin-top:12px">Nyckeln sparas på den här enheten' + (cred() ? ' och i Homey, så att husets andra skärmar får den' : '') + '.</p>';
 function visaStart() {
   ++tur; HEMMARKE = 'start';
-  hem.innerHTML = '<div class="kort"><h3>Koppla till filmdatabasen</h3><p>Uppgifterna om filmer, serier och tjänster kommer från TMDB. Den är gratis för privat bruk men kräver en egen nyckel. Det görs en gång.</p>'
+  const g = startGast(); if (g) { hem.innerHTML = g; return; }
+  hem.innerHTML = (cred() ? '' : '<div class="kort"><h3>Har du fått en inbjudan?</h3><p>Klistra in länken, så är allt klart.</p>' + lankForm() + '</div>')
+    + '<div class="kort"><h3>Koppla till filmdatabasen</h3><p>Uppgifterna om filmer, serier och tjänster kommer från TMDB. Den är gratis för privat bruk men kräver en egen nyckel. Det görs en gång.</p>'
     + NYCKELSTEG + nyckelForm('nyckel', 'Nyckel från TMDB') + '<button type="button" class="knapp" data-gor="demo">Visa demo</button></div></form>' + DELAS + '</div>';
 }
 async function visaTjanster() {
   const jag = ++tur; topp('Tjänster', true);
   const harNyckel = DEMO || val('nyckel');
-  ovrig.innerHTML = temaKort() + '<div class="kort" id="vemkort">' + vemKort() + '</div><div id="tjval"></div><div id="nycklar"></div><div id="installkort"></div>';
-  ritaInstall();
-  $('nycklar').innerHTML = DEMO ? '<div class="kort"><h3>Demo</h3><p>Titlarna är påhittade. Koppla till filmdatabasen för att se vad som finns på riktigt.</p><div class="knappar"><button class="knapp pri" data-gor="demoslut">Avsluta demon</button></div></div>'
+  const vem = '<div class="kort" id="vemkort">' + vemKort() + '</div>', g = gast();
+  ovrig.innerHTML = g ? '<div id="tjval"></div><div id="installkort"></div>' + vem + temaKort() : temaKort() + vem + '<div id="bjudkort"></div><div id="tjval"></div><div id="nycklar"></div><div id="installkort"></div>';
+  ritaInstall(); ritaBjud();
+  if (!g) $('nycklar').innerHTML = DEMO ? '<div class="kort"><h3>Demo</h3><p>Titlarna är påhittade. Koppla till filmdatabasen för att se vad som finns på riktigt.</p><div class="knappar"><button class="knapp pri" data-gor="demoslut">Avsluta demon</button></div></div>'
     : '<div class="kort"><h3>Priser och direktlänkar</h3><p>Valfritt. Med en gratis nyckel från <a class="lank" style="min-height:0" target="_blank" rel="noopener" href="https://developers.movieofthenight.com">Movie of the Night</a> visas priset för att hyra och köpa, och knapparna öppnar rätt titel direkt. Det gäller bland annat Apple TV, Prime Video, Netflix, Disney+, HBO Max och SkyShowtime.</p>'
       + nyckelForm('prisnyckel', val('prisnyckel') ? 'Byt nyckel (en är sparad)' : 'Prisnyckel') + '</div></form></div>'
       + '<div class="kort"><h3>IMDb-betyg</h3><p>' + (val('imdbnyckel') ? 'Kopplat. Betygen kommer från IMDb via OMDb.' : 'Valfritt. Med en gratis nyckel från OMDb visas och filtreras filmerna efter IMDb:s betyg i stället för TMDB:s.') + '</p>'
@@ -1267,7 +1415,8 @@ function ritaTjval() {
   const fler = Object.keys(UTBUD).filter((k) => !TJ[k]).sort((a, b) => (m.includes(b) - m.includes(a)) || UTBUD[a].ord - UTBUD[b].ord);
   $('tjval').innerHTML = '<div class="kort"><h3>' + (jagId() ? 'Vilka har du, ' + esc(namnPa(jagId())) + '?' : 'Vilka har ni?') + '</h3><p>' + (jagId() ? 'Det du väljer räknas som att det ingår. De andra har sina egna val.' : 'Det ni väljer räknas som att det ingår.') + ' Att hyra och köpa visas alltid.</p><div class="lista">' + stora.map(rad).join('') + '</div>'
     + (fler.length ? '<div id="flertj"' + (fler.some((k) => m.includes(k)) ? '' : ' hidden') + '><div class="lista" style="margin-top:0;border-top:1px solid var(--line)">' + fler.map(rad).join('') + '</div></div>'
-      + (fler.some((k) => m.includes(k)) ? '' : '<button class="lank" data-gor="flertj" style="margin-top:8px">Visa ' + fler.length + ' till</button>') : '') + '</div>';
+      + (fler.some((k) => m.includes(k)) ? '' : '<button class="lank" data-gor="flertj" style="margin-top:8px">Visa ' + fler.length + ' till</button>') : '')
+    + (gast() ? '<div class="knappar"><button class="knapp pri" data-gor="bak">Klar</button></div>' : '') + '</div>';
 }
 async function sparaNyckel(form) {
   const f = form.dataset.nyckel, inp = form.querySelector('input'), fel = form.querySelector('.fel'), kn = form.querySelector('button');
@@ -1300,6 +1449,7 @@ function visa_() {
   const h = location.hash, m = /^#(film|serie)\/(\d+)$/.exec(h), a = /^#alla\/(\w+)$/.exec(h);
   const hemma = !m && !a && h !== '#minlista' && h !== '#sedda' && h !== '#tjanster' && h !== '#sokning';
   if (SENAST === '' && !hem.hidden) hemScroll = scrollY;
+  if (h.startsWith('#bjud/')) { visaBjuden(h); return; }
   document.title = APPNAMN;
   $('topp').hidden = false; hem.hidden = !hemma; ovrig.hidden = hemma;
   if (hemma) ovrig.innerHTML = '';
@@ -1351,7 +1501,7 @@ function ritaInstall() {
   /* Väggplattan ska inte ha någon egen app. Körs Film & Serier redan för sig finns inget att visa. */
   if (Q.get('vagg') === '1' || (iFonster() && !FRAN)) { k.innerHTML = ''; return; }
   k.innerHTML = '<div class="kort"><h3>Installera som app</h3>' + (kan
-    ? '<p>Då får ' + esc(APPNAMN) + ' en egen ikon bredvid Dashboard.</p><div class="knappar"><button class="knapp pri" data-gor="installera">Installera</button></div>'
+    ? '<p>Då får ' + esc(APPNAMN) + ' en egen ikon på hemskärmen.</p><div class="knappar"><button class="knapp pri" data-gor="installera">Installera</button></div>'
     : iFonster()
       ? '<p>Det går inte inifrån Dashboard. Kopiera adressen, öppna den i Chrome och tryck på Installera där.</p><div class="knappar"><button class="knapp pri" data-gor="kopiera">Kopiera adressen</button></div>'
       : '<p>Knappen kommer när webbläsaren är redo. Syns den inte: öppna menyn i Chrome och välj Lägg till på startskärmen. På iPhone: tryck på Dela och välj Lägg till på hemskärmen.</p>') + '</div>';
@@ -1418,6 +1568,14 @@ document.addEventListener('click', (ev) => {
   else if (d.gor === 'installdolj') { lsSet('film_install_dolj', 1); ritaInstall(); }
   else if (d.gor === 'kopiera') kopieraAdress();
   else if (d.gor === 'flertj') { $('flertj').hidden = false; b.remove(); }
+  else if (d.bjudskicka) skickaLank(d.bjudskicka);
+  else if (d.bjudfraga || d.gor === 'bjudavbryt') { bjudFraga = d.bjudfraga || ''; ritaBjud(); }
+  else if (d.bjudny) bjudAndra(b, () => nyLank(d.bjudny), 'Den nya länken är klar att skicka');
+  else if (d.bjudav) bjudAndra(b, () => { const f = INBJ[d.bjudav]; return sparaInbj(d.bjudav, [f[0], Math.max(Math.floor(Date.now() / 1000), f[1] + 1), 0, f[3] || []]); }, 'Länken är avstängd');
+  else if (d.gor === 'bjudkopiera') kopiera(location.href, 'Länken är kopierad');
+  else if (d.gor === 'bjudhem') location.replace('#');
+  else if (d.gor === 'bjudfortsatt') oppnaLank(lasLank(location.hash));
+  else if (d.gor === 'gastigen') { gastForsok = 0; GASTLAGE = ''; visaStart(); synka().then(efterSynk); }
   else if (d.gor === 'demo') { DEMO = true; UTBUD = null; HEMMARKE = ''; visa_(); }
   else if (d.gor === 'demoslut') { DEMO = false; UTBUD = null; HEMMARKE = ''; stegIn = 0; location.hash = ''; }
 });
@@ -1435,7 +1593,7 @@ document.addEventListener('change', (ev) => {
 });
 document.addEventListener('submit', (ev) => {
   ev.preventDefault();
-  if (ev.target.dataset.nyckel) sparaNyckel(ev.target); else if (ev.target.dataset.person) sparaPerson(ev.target); else $('sok').blur();
+  if (ev.target.dataset.nyckel) sparaNyckel(ev.target); else if (ev.target.dataset.person) sparaPerson(ev.target); else if (ev.target.dataset.bjud) bjudIn(ev.target); else if (ev.target.dataset.lank) klistradLank(ev.target); else $('sok').blur();
 });
 $('sok').addEventListener('input', () => {
   const q = $('sok').value.trim(); $('sokrensa').hidden = !q; clearTimeout(sokTid);
@@ -1519,5 +1677,7 @@ function demoPriser(typ, id) {
 
 /* ===================== Start ===================== */
 try { history.scrollRestoration = 'manual'; } catch (e) {}
+/* Startsidan och listorna ritas om när något nytt kom, en öppen titel bara delvis. */
+function efterSynk(nytt) { forstaSynk = true; if (nytt) { UTBUD = val('nyckel') ? UTBUD : null; HEMMARKE = ''; if (!hem.hidden || location.hash === '#tjanster' || location.hash === '#minlista' || location.hash === '#sedda') visa_(); else ritaVem(); } }
 visa_();
-synka().then((nytt) => { forstaSynk = true; if (nytt) { UTBUD = val('nyckel') ? UTBUD : null; HEMMARKE = ''; if (!hem.hidden || location.hash === '#tjanster' || location.hash === '#minlista' || location.hash === '#sedda') visa_(); else ritaVem(); } });
+synka().then(efterSynk);
