@@ -727,10 +727,14 @@ function gtvHTML(){
      lampan om den ar slackt precis som dar. */
   var amb=DATA[AMBI_DEV];
   if(amb&&rHar(amb,'dim')){
-    var dv=capOf(amb,'dim');
-    h+='<div class="tvf-ambi tvf-kort">'+icon('sun-dim')+'<span>'+esc(rNamn(amb))+'</span>'
+    /* v1048: ljusikonen tänder och släcker (samma direkta växling som lamporna i
+       rummen), och ljusstyrkan står kvar tills den tänds igen. */
+    var dv=capOf(amb,'dim'),atand=capOf(amb,'onoff')===true,akn=(atand?'Släck ':'Tänd ')+rNamn(amb);
+    h+='<div class="tvf-ambi tvf-kort'+(atand?'':' slackt')+'">'
+      +'<button class="gtv-k tvf-ljus" onclick="devTanda(\''+AMBI_DEV+'\')" aria-pressed="'+(atand?'true':'false')+'" aria-label="'+esc(akn)+'" title="'+esc(akn)+'">'+icon('sun-dim')+'</button>'
+      +'<span>'+esc(rNamn(amb))+'</span>'
       +slxHTML(AMBI_DEV,(dv==null?50:dv*100),'devDim')
-      +'<b class="slx-pro">'+(dv==null?'–':Math.round(dv*100)+' %')+'</b></div>';
+      +'<b class="slx-pro">'+(!atand?'Av':dv==null?'–':Math.round(dv*100)+' %')+'</b></div>';
   }
   var ap=function(vilken,namn,marke){
     return '<button class="gtv-a'+(app===namn?' nu':'')+'" onclick="gtvApp(\''+vilken+'\')">'+marke+'<span>'+namn+'</span></button>';};
