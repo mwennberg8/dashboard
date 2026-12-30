@@ -495,7 +495,7 @@ function aktiva(typ) {
   if (F.sprak) ut.push(['sprak', F.sprak, 'På svenska']);
   return ut;
 }
-const filterPa = (typ) => aktiva(typ).length > 0 || !!F.sort;   // sorteringen har en egen knapp i filterRad
+const filterPa = (typ) => aktiva(typ).length > 0 || !!F.sort;   // sorteringen har en egen knapp
 /* Sorteringen läggs på TMDB:s urval. Titlar med mycket få röster hoppas över, annars
    hamnar en okänd film med en enda tia överst. smal = listan är redan filtrerad. */
 function sortPar(par, sort, typ, smal) {
@@ -668,6 +668,11 @@ function visaHem() {
   HEMMARKE = marke;
   ritaHem();
 }
+/* Ritar om startsidan utan att raden med tjänster hoppar tillbaka till början. */
+function behallRad() {
+  const rad = () => hem.querySelector('.hemrad .chips'), x = rad() ? rad().scrollLeft : 0;
+  visaHem(); requestAnimationFrame(() => { if (rad()) rad().scrollLeft = x; });
+}
 async function ritaHem() {
   const jag = ++tur;
   if (KALLA !== 'hyr' && KALLA !== 'allt' && !mina().includes(KALLA)) KALLA = 'allt';
@@ -677,11 +682,11 @@ async function ritaHem() {
   const m = mina();
   let h = (DEMO ? '<p class="demo">Demo med påhittade titlar. <a class="lank" style="min-height:0" href="#tjanster">Välj tjänster</a></p>' : '')
     + '<div class="seg" role="group" aria-label="Film eller serie"><button data-typ="movie" aria-pressed="' + (TYP === 'movie') + '">Filmer</button><button data-typ="tv" aria-pressed="' + (TYP === 'tv') + '">Serier</button></div>'
-    + '<div class="chips">' + chip('allt', 'Allt') + chip('hyr', 'Hyr & Köp')
-    + m.filter((k) => UTBUD[k]).map((k) => chip(k, tjNamn(k), logga({ k, logo:UTBUD[k].logo }))).join('') + '</div>';
+    + '<div class="hemrad"><div class="chips">' + chip('allt', 'Allt')
+    + m.filter((k) => UTBUD[k]).map((k) => chip(k, tjNamn(k), logga({ k, logo:UTBUD[k].logo }))).join('') + '</div>' + hemKnappar() + '</div>';
   /* Utan valda tjänster går det inte att säga vad som ingår. */
   if (!m.length && !DEMO) h += '<p class="demo">Välj era tjänster, så syns det vad som ingår. <a class="lank" style="min-height:0" href="#tjanster">Välj tjänster</a></p>';
-  h += filterRad();
+  h += valdaRad();
   if (filterPa(TYP)) {
     hem.innerHTML = h + '<div class="sek-h" style="margin-top:12px"><h2 id="antal">&nbsp;</h2></div><div id="filtrerat"></div>';
     galleri($('filtrerat'), TYP, KALLA, filterPar(TYP), { salla:filterSalla(TYP), antal:$('antal'), betyg:F.sort === 'betyg' });
@@ -844,14 +849,16 @@ function visaAlla(k) {
   galleri(ovrig.lastChild, typ, KALLA, sort === egen ? par : sortPar(par, sort, typ, valt), { betyg:sort === 'betyg', valt, salla:grans && harImdb() ? (t) => overBetyg(typ, t, grans) : null });
 }
 
-/* Raden under tjänsterna: knappen Filter och de val som är gjorda. Utan val visas
-   några genvägar; jul bara när det är säsong. */
-function filterRad() {
-  const l = aktiva(TYP), nu = idag().slice(5), sasong = nu >= '11-15' || nu <= '01-07';
-  const gen = [...(sasong ? [['tema', 'jul', 'Jul']] : []), ['barn', 'barn7', 'För barn'], ['genrer', 'komedi', 'Komedi'], ...(TYP === 'movie' ? [['langd', 'l90', 'Under 90 min']] : []), ['sprak', 'sv', 'På svenska']];
-  return '<div class="chips filterrad"><button class="chip" data-gor="filter">' + IK.filter + 'Filter</button>' + sortVal('hem', F.sort)
-    + (l.length ? l.map((x) => '<button class="chip vald" data-bort="' + x[0] + ':' + x[1] + '" aria-label="Ta bort ' + esc(x[2]) + '">' + esc(x[2]) + IK.kryss + '</button>').join('')
-      : gen.map((x) => '<button class="chip" data-f="' + x[0] + ':' + x[1] + '">' + esc(x[2]) + '</button>').join('')) + '</div>';
+/* Sortering och Filter står fast till höger om tjänsterna. Alla andra val, också Hyr & Köp,
+   görs i filtervyn. Det som är valt där står på en rad ovanför listan. */
+const valda = () => [...(KALLA === 'hyr' ? ['Hyr & Köp'] : []), ...aktiva(TYP).map((x) => x[2])];
+function hemKnappar() {
+  const n = valda().length;
+  return '<div class="hemval">' + sortVal('hem', F.sort) + '<button class="chip' + (n ? ' vald' : '') + '" data-gor="filter" aria-label="Filter' + (n ? ', ' + n + ' val gjorda' : '') + '">' + IK.filter + '<span>Filter</span>' + (n ? '<em>' + n + '</em>' : '') + '</button></div>';
+}
+function valdaRad() {
+  const l = [...valda(), ...(F.sort ? [SORT.find((x) => x[0] === F.sort)[1]] : [])];
+  return l.length ? '<div class="valda"><p>' + l.map(esc).join(' · ') + '</p><button class="lank" data-gor="hemrensa">Rensa</button></div>' : '';
 }
 /* Bara märkena ändras – sidan ritas inte om, så att man står kvar där man är. */
 let markTid = 0;
@@ -1346,7 +1353,7 @@ document.addEventListener('click', (ev) => {
   const d = b.dataset, ga = (h) => { stegIn++; location.hash = h; };
   if (d.typ) { TYP = d.typ; lsSet('film_typ', TYP); if (paSok()) visaFilter(); else visaHem(); }
   else if (d.kalla && paSok()) { KALLA = d.kalla; for (const x of ovrig.querySelectorAll('[data-kalla]')) x.setAttribute('aria-pressed', x.dataset.kalla === KALLA); raknaFilter(); }
-  else if (d.kalla) { KALLA = d.kalla; const x = hem.querySelector('.chips').scrollLeft; visaHem(); requestAnimationFrame(() => { const c = hem.querySelector('.chips'); if (c) c.scrollLeft = x; }); }
+  else if (d.kalla) { KALLA = d.kalla; behallRad(); }
   else if (d.alla) ga('#alla/' + d.alla);
   else if (d.spara) {
     const har = listan().includes(d.spara), v = $('mittbetyg');
@@ -1361,16 +1368,12 @@ document.addEventListener('click', (ev) => {
   else if (d.tj) {
     const m = mina(), har = m.includes(d.tj);
     satt('mina', har ? m.filter((x) => x !== d.tj) : [...m, d.tj]); b.setAttribute('aria-checked', !har);
-  } else if (d.bort) { valjFilter(d.bort); visaHem(); }
-  else if (d.f) {
-    valjFilter(d.f);
-    if (!paSok()) { scrollTo(0, 0); visaHem(); return; }
-    filterMarken();
-  } else if (d.steg) { betygSatt(Number(F.betyg || BMIN) + d.steg / 10); filterMarken(); }
+  } else if (d.f) { valjFilter(d.f); filterMarken(); } else if (d.steg) { betygSatt(Number(F.betyg || BMIN) + d.steg / 10); filterMarken(); }
   else if (d.utseende) valjTema(d.utseende);
   else if (d.gor === 'filter' || d.gor === 'sok') { SOKT = ''; SOKSORT = ''; SOKF = SOKTOMT(); ga('#sokning'); }
   else if (d.gor === 'sokfrensa') { SOKF = SOKTOMT(); sokNu(SOKT); }
   else if (d.gor === 'allarensa') { const k = location.hash.slice(6), v = ALLAVAL[TYP + k]; v.genre = v.betyg = ''; visaAlla(k); }
+  else if (d.gor === 'hemrensa') { F = TOMT(); if (KALLA === 'hyr') KALLA = 'allt'; visaHem(); }
   else if (d.gor === 'filterklar') { hemScroll = 0; bakat(); }
   else if (d.gor === 'filterrensa') { F = TOMT(); visaFilter(); }
   else if (d.gor === 'bak') bakat();
@@ -1395,8 +1398,7 @@ document.addEventListener('click', (ev) => {
 document.addEventListener('input', (ev) => { if (ev.target.id === 'breg') { betygSatt(Number(ev.target.value)); filterMarken(); } });
 document.addEventListener('change', (ev) => {
   const id = ev.target.dataset && ev.target.dataset.sort, v = ev.target.value; if (id === undefined) return;
-  const x = hem.querySelector('.filterrad') ? hem.querySelector('.filterrad').scrollLeft : 0;
-  if (id === 'hem') { F.sort = v; visaHem(); const f = hem.querySelector('.filterrad'); if (f) f.scrollLeft = x; }
+  if (id === 'hem') { F.sort = v; behallRad(); }
   else if (id === 'sedda') { SEDDORDN = v; ritaSedda(); }
   else if (id.startsWith('sedda:')) { SF[id.slice(6)] = v; ritaSedda(); }
   else if (id === 'lista') { LISTSORT = v; visaLista(); }

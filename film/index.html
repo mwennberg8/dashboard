@@ -103,6 +103,19 @@ svg{width:20px;height:20px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-wi
 .chip.vald{border-color:var(--acc-t);color:var(--ink);padding-right:11px}
 .chip.vald svg{width:15px;height:15px;color:var(--faint)}
 
+/* Startsidans enda rad: tjänsterna rullar, Sortera och Filter står kvar till höger. */
+.hemrad{display:flex;align-items:center;padding:12px var(--kant) 4px 0}
+.hemrad .chips{flex:0 1 auto;min-width:0;padding:0 18px 0 var(--kant);-webkit-mask:linear-gradient(90deg,#000 calc(100% - 20px),transparent);mask:linear-gradient(90deg,#000 calc(100% - 20px),transparent)}
+.hemval{flex:0 0 auto;display:flex;gap:8px;margin-left:6px}
+.hemval .chip{position:relative;width:42px;padding:0;justify-content:center}
+.hemval .chip svg{width:19px;height:19px;color:inherit}
+.hemval span{display:none}
+.hemval .vald{background:var(--acc);color:var(--acc-ink);border-color:transparent}
+.hemval em{font-style:normal;position:absolute;top:-5px;right:-4px;min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:var(--ink);color:var(--bg);font-size:12px;font-weight:760;line-height:19px;text-align:center}
+.valda{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:6px var(--kant) 0}
+.valda p{font-size:14px;color:var(--dim);min-width:0}
+.valda .lank{flex:0 0 auto}
+
 /* Filtersidan */
 .filtersida{padding:0 var(--kant) 96px;max-width:860px}
 .fgrupp{border:0;margin-top:22px;min-width:0}
@@ -287,6 +300,7 @@ svg{width:20px;height:20px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-wi
   .rad .tit{flex-basis:158px}.galler{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:24px 16px}
   .hero{aspect-ratio:21/9}.hero-t{padding:70px 26px 24px}.hero-t b{font-size:32px}
   .seg{max-width:340px}
+  .hemval .chip{width:auto;padding:0 16px}.hemval span{display:inline}
   .sida{max-width:860px;margin:0 auto}
   .sida h2.namn{font-size:36px}
 }
