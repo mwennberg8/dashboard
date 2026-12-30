@@ -62,7 +62,9 @@ från Movie of the Night och IMDb-betyg från OMDb. Nycklarna matas in i appen o
 Logic-variabel `film_app_v1` – de får aldrig läggas i repot. Egna betyg (betyg =
 sedd) sparas per person i `film_sedda_v2` och slås ihop rad för rad. Demoläge:
 `film/index.html?demo=1`. Appen har egna färger (Biosalong, sedan v1051) och
-följer inte dashboardens.
+följer inte dashboardens. Höj `FILMHTML` i `film/index.html` och `FILMJS` i
+`film/film.js` till samma version som `APP_VERSION` vid varje ändring i `film/`,
+annars laddas appen om i onödan.
 
 ## Göteborg: `gbg/gbg.html`
 

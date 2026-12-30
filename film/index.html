@@ -307,6 +307,26 @@ svg{width:20px;height:20px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-wi
   <footer class="kalla" id="kalla"></footer>
 </div>
 <div id="toast" role="status"></div>
+<script>
+/* Sidan och film.js måste höra ihop. Höj båda (FILMHTML här, FILMJS i film.js) vid
+   varje ändring i film/. Strax efter en uppdatering, eller ur webbläsarens cache, kan
+   man få den ena ny och den andra gammal. Då hämtas båda om och sidan laddas på nytt. */
+var FILMHTML='v1054';
+</script>
 <script src="film.js"></script>
+<script>
+(function(){
+  var n=0,js=window.FILMJS||'';
+  try{
+    if(js===FILMHTML){sessionStorage.removeItem('film_omtag');return}
+    n=Number(sessionStorage.getItem('film_omtag'))||0;if(n>=3)return;
+    sessionStorage.setItem('film_omtag',n+1);
+  }catch(e){return}   // utan minne vore det en evig omladdning
+  setTimeout(function(){
+    Promise.all(['film.js','index.html'].map(function(u){return fetch(u,{cache:'reload'}).then(function(r){if(!r.ok)throw 0})}))
+      .then(function(){location.reload()},function(){});
+  },n*5000);
+})();
+</script>
 </body>
 </html>

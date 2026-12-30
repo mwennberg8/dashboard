@@ -22,6 +22,8 @@
  * är öppet.
  */
 'use strict';
+/* Samma som FILMHTML i index.html, som jämför dem. */
+window.FILMJS = 'v1054';
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
 const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
@@ -1074,7 +1076,19 @@ function hamtaBetyg(minst = 0) {
   if (!forstaSynk || Date.now() - SYNKAD < minst) return;
   synka().then((nytt) => { if (nytt) { if (location.hash === '#sedda') visaSedda(); else if (!byterJag) ritaVem(); } });
 }
-document.addEventListener('visibilitychange', () => { if (!document.hidden) hamtaBetyg(3e4); });
+/* En installerad app ligger kvar i bakgrunden i dagar och har ingen knapp för att ladda om.
+   När den tas fram frågar den servern om det finns en nyare version. ?uppd=1 går förbi sw.js. */
+let nyast = 0;
+async function kollaVersion() {
+  if (Date.now() - nyast < 6e4) return; nyast = Date.now();
+  try {
+    const r = await fetch('index.html?uppd=1', { cache:'no-store' }); if (!r.ok) return;
+    const m = /FILMHTML='(v\d+)'/.exec(await r.text()), e = document.activeElement;
+    /* Inte mitt i något man skriver eller väljer. */
+    if (m && m[1] !== window.FILMJS && !document.hidden && !andrarBetyg && !byterJag && !(e && e.matches('input,select'))) location.reload();
+  } catch (e) {}
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { hamtaBetyg(3e4); kollaVersion(); } });
 let titelInfo = null;   // titeln som visas: { k, t }
 function tryckBetyg(n) {
   const { k, t } = titelInfo, fore = mittAv(k);
