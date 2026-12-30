@@ -847,17 +847,16 @@ async function ritaHem() {
     galleri($('filtrerat'), TYP, KALLA, filterPar(TYP), { salla:filterSalla(TYP), antal:$('antal'), betyg:F.sort === 'betyg' });
     return;
   }
-  h += '<div id="heroplats"></div>';
+  h += '<div id="heroplats"><div class="hero vantar" aria-hidden="true"></div></div>';
   for (const [k, namn] of RADER[TYP]) h += '<section class="sek" id="s-' + k + '"><div class="sek-h"><h2>' + namn + '</h2><button data-alla="' + k + '" aria-label="Visa alla: ' + namn + '">Visa alla</button></div><div class="rad" data-krav="' + esc(KALLA) + '" id="r-' + k + '">' + vantar(6) + '</div></section>';
-  hem.innerHTML = h;
+  hem.innerHTML = h; hero();
   let trasiga = 0;
   /* En rad hämtas först när den närmar sig skärmen. */
   const laddaRad = ([k, , par]) => {
     urval(TYP, KALLA, par()).then((j) => {
       if (jag !== tur || !$('r-' + k)) return;
       let l = j.results || [];
-      if (k === 'popular' && l.length) hero(l.slice(0, 5));
-      if (!l.length) { $('s-' + k).remove(); if (!hem.querySelector('.sek') && !$('heroplats').innerHTML) $('heroplats').innerHTML = '<div class="tom"><b>Inget hittades</b>Filmdatabasen har inga titlar för det här valet just nu.</div>'; return; }
+      if (!l.length) { $('s-' + k).remove(); if (!hem.querySelector('.sek') && !$('heroplats').querySelector('a')) $('heroplats').innerHTML = '<div class="tom"><b>Inget hittades</b>Filmdatabasen har inga titlar för det här valet just nu.</div>'; return; }
       $('r-' + k).innerHTML = l.map((t) => kort(t, TYP)).join(''); bevaka($('r-' + k));
     }).catch((e) => {
       if (jag !== tur) return;
@@ -868,24 +867,75 @@ async function ritaHem() {
   const oga = new IntersectionObserver((l) => { for (const x of l) if (x.isIntersecting) { oga.unobserve(x.target); laddaRad(RADER[TYP].find((r) => 's-' + r[0] === x.target.id)); } }, { rootMargin:'500px' });
   for (const [k] of RADER[TYP]) oga.observe($('s-' + k));
 }
-/* Överst: den mest populära som verkligen uppfyller valet (se OGA ovan). */
-async function hero(l) {
-  const jag = tur, typ = TYP, krav = KALLA;
-  let t = null, d = null;
-  for (const x of l) {
+/* Överst: en karusell med fem förslag. De byts varje dag, och det man själv har sett
+   är inte med. Alla ska uppfylla valet av tjänst (se OGA ovan). */
+const FORSLAG = {
+  nya:['Ny', (tv) => ({ sort_by:'popularity.desc', [tv ? 'first_air_date.gte' : 'primary_release_date.gte']:forDagar(150), [tv ? 'first_air_date.lte' : 'primary_release_date.lte']:idag(), 'vote_count.gte':10 }), 10],
+  popular:['Populär', () => ({ sort_by:'popularity.desc' }), 10],
+  sevart:['Sevärd', (tv) => ({ sort_by:'popularity.desc', 'vote_average.gte':7.5, 'vote_count.gte':tv ? 400 : 1500 }), 20],
+};
+const FORSLAGORDNING = ['nya', 'sevart', 'popular', 'nya', 'sevart'];
+/* Samma ordning hela dagen, en ny i morgon. */
+function dagensOrdning(l, extra) {
+  let x = [...(idag() + extra)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
+  const slump = () => { x = (Math.imul(x ^ (x >>> 15), 2246822519) + 1831565813) >>> 0; return (x ^ (x >>> 13)) >>> 0; };
+  return l.map((t) => [slump(), t]).sort((a, b) => a[0] - b[0]).map((y) => y[1]);
+}
+async function hero() {
+  const jag = tur, typ = TYP, krav = KALLA, tv = typ === 'tv', gor = {}, dag = Math.floor(Date.now() / DYGN);
+  await Promise.all(Object.keys(FORSLAG).map(async (k) => {
+    const [, par, n] = FORSLAG[k];
     try {
-      const e = erbjudanden(await tmdb(typ + '/' + x.id + '/watch/providers'));
-      if (!uppfyller(krav, e)) continue;
-      t = x; d = domFor(krav, e); break;
-    } catch (e) { t = x; break; }
-  }
-  if (jag !== tur || typ !== TYP || krav !== KALLA || !$('heroplats') || !t) return;
-  let under = arAv(t);
-  if (d && d.typ === 'ingar') under = 'Ingår i ' + d.t.namn; else if (d && d.typ === 'gratis') under = 'Gratis på ' + d.t.namn;
-  else if (d && d.typ === 'hyr') under = 'Går att hyra'; else if (d && d.typ === 'kop') under = 'Går att köpa'; else if (d && d.typ === 'andra') under = 'Finns på ' + d.t.namn;
-  $('heroplats').innerHTML = '<a class="hero" href="' + adress(typ, t.id) + '">' + ritad(t)
-    + (t.backdrop_path ? '<img src="' + esc(bild(t.backdrop_path, 'w1280')) + '" alt="">' : '')
-    + '<span class="hero-t"><b>' + esc(titelAv(t)) + '</b><span>' + esc(under) + '</span></span></a>';
+      let l = (await urval(typ, krav, par(tv), k === 'sevart' && !DEMO ? 1 + dag % 4 : 1)).results || [];
+      if (!l.length && k === 'sevart') l = (await urval(typ, krav, par(tv))).results || [];
+      gor[k] = dagensOrdning(l.slice(0, n).filter((t) => (t.backdrop_path || DEMO) && !mittAv(typ[0] + t.id)), k);
+    } catch (e) { gor[k] = []; }
+  }));
+  const valda = [], tagna = new Set();
+  const nasta = async (k) => {
+    while (gor[k].length) {
+      const t = gor[k].shift(); if (tagna.has(t.id)) continue; tagna.add(t.id);
+      try { const e = erbjudanden(await tmdb(typ + '/' + t.id + '/watch/providers')); if (uppfyller(krav, e)) return { t, k, d:domFor(krav, e) }; } catch (e) { return { t, k, d:null }; }
+    }
+    return null;
+  };
+  for (const k of [...FORSLAGORDNING, 'popular', 'sevart', 'nya', 'popular', 'sevart']) { if (valda.length >= 5 || jag !== tur) break; const x = await nasta(k); if (x) valda.push(x); }
+  const plats = $('heroplats');
+  if (jag !== tur || typ !== TYP || krav !== KALLA || !plats || !plats.querySelector('.vantar')) return;
+  if (!valda.length) { plats.innerHTML = ''; return; }
+  const under = ({ t, d }) => (!d ? arAv(t) : { ingar:'Ingår i ', gratis:'Gratis på ', andra:'Finns på ' }[d.typ] ? { ingar:'Ingår i ', gratis:'Gratis på ', andra:'Finns på ' }[d.typ] + d.t.namn : { hyr:'Går att hyra', kop:'Går att köpa' }[d.typ] || arAv(t));
+  const bilden = (x, i, kopia) => '<a class="hero" href="' + adress(typ, x.t.id) + '"' + (kopia ? ' aria-hidden="true" tabindex="-1"' : '') + '>' + ritad(x.t)
+    + (x.t.backdrop_path ? '<img src="' + esc(bild(x.t.backdrop_path, 'w1280')) + '" alt=""' + (i ? ' loading="lazy"' : '') + '>' : '')
+    + '<span class="hero-t"><i>' + FORSLAG[x.k][0] + '</i><b>' + esc(titelAv(x.t)) + '</b><span>' + esc(under(x)) + '</span></span></a>';
+  /* En kopia i var ände gör att det går att svepa runt i båda riktningarna. */
+  const n = valda.length, flera = n > 1;
+  plats.innerHTML = '<div class="karusell" role="group" aria-label="Dagens förslag"><div class="kbilder">' + (flera ? bilden(valda[n - 1], 1, true) : '') + valda.map((x, i) => bilden(x, i)).join('') + (flera ? bilden(valda[0], 1, true) : '') + '</div></div>'
+    + (flera ? '<div class="prickar">' + valda.map((x, i) => '<button data-bild="' + i + '" aria-label="Förslag ' + (i + 1) + ' av ' + n + ', ' + esc(titelAv(x.t)) + '"></button>').join('') + '</div>' : '');
+  if (flera) karusell(plats, n);
+}
+let karTid = 0;
+function karusell(plats, n) {
+  const b = plats.querySelector('.kbilder'), prickar = [...plats.querySelectorAll('.prickar button')], lugn = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
+  let nu = 0, vila = 0, stannat = 0, bredd = 0;
+  const visa = () => prickar.forEach((p, i) => { if (i === nu) p.setAttribute('aria-current', 'true'); else p.removeAttribute('aria-current'); });
+  const till = (plats_, mjukt) => b.scrollTo({ left:plats_ * b.clientWidth, behavior:mjukt && !lugn() ? 'smooth' : 'instant' });
+  /* Även när startsidan visas igen: en gömd ruta glömmer hur långt den var rullad. */
+  new ResizeObserver(() => { if (b.clientWidth !== bredd) { bredd = b.clientWidth; if (bredd) till(nu + 1); } }).observe(b);
+  b.addEventListener('scroll', () => {
+    if (!b.clientWidth || b.clientWidth !== bredd) return;
+    const i = Math.round(b.scrollLeft / bredd), ny = (i - 1 + n) % n; if (ny !== nu) { nu = ny; visa(); }
+    clearTimeout(stannat); stannat = setTimeout(() => { if (b.clientWidth && (i === 0 || i === n + 1) && Math.abs(b.scrollLeft - i * bredd) < 2) till(nu + 1); }, 90);
+  }, { passive:true });
+  /* Den som bläddrar själv får vara i fred en stund. */
+  for (const h of ['pointerdown', 'touchmove', 'wheel', 'keydown']) plats.addEventListener(h, () => { vila = Date.now() + 15000; }, { passive:true });
+  plats.onclick = (e) => { const p = e.target.closest('[data-bild]'); if (p) till(+p.dataset.bild + 1, true); };
+  visa(); clearInterval(karTid);
+  karTid = setInterval(() => {
+    if (!b.isConnected) { clearInterval(karTid); return; }
+    const r = b.getBoundingClientRect();
+    if (document.hidden || !b.clientWidth || r.bottom < 80 || r.top > innerHeight || Date.now() < vila || lugn() || plats.matches(':hover') && matchMedia('(hover: hover)').matches || plats.querySelector(':focus-visible')) return;
+    till(nu + 2, true);
+  }, 6500);
 }
 
 /* ===================== Sök och filtrera =====================
@@ -1270,7 +1320,7 @@ function hamtaBetyg(minst = 0) {
   if (!forstaSynk || Date.now() - SYNKAD < minst) return;
   synka().then((nytt) => { if (nytt) { if (location.hash === '#sedda') visaSedda(); else if (location.hash === '#minlista') { if (jagId()) visaLista(); } else if (!byterJag) ritaVem(); } });
 }
-document.addEventListener('visibilitychange', () => { if (!document.hidden) hamtaBetyg(3e4); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) return; hamtaBetyg(3e4); if (!hem.hidden && HEMMARKE && HEMMARKE !== 'start') visaHem(); });   // ny dag, nya förslag
 let ritaVagar = () => {};
 let titelInfo = null;   // titeln som visas: { k, t }
 function tryckBetyg(n) {

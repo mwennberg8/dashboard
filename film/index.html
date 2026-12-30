@@ -172,6 +172,17 @@ svg{width:20px;height:20px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-wi
 .hero>img,.hero>.ritad{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .hero>.ritad{font-size:0}
 .hero-t{position:absolute;inset:auto 0 0 0;padding:54px 18px 16px;color:#fff;background:linear-gradient(transparent,var(--bricka))}
+.karusell{margin:14px var(--kant) 0;border-radius:22px;overflow:hidden;box-shadow:var(--skugga);background:var(--kort)}
+.kbilder{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
+.kbilder::-webkit-scrollbar{display:none}
+.kbilder .hero{flex:0 0 100%;width:100%;margin:0;border-radius:0;box-shadow:none;scroll-snap-align:start;scroll-snap-stop:always}
+.hero.vantar{animation:puls 1.3s ease-in-out infinite alternate}
+.kbilder .hero:focus-visible{outline-offset:-4px;border-radius:22px}
+.prickar{display:flex;justify-content:center;margin-top:4px}
+.prickar button{width:30px;height:30px;display:flex;align-items:center;justify-content:center}
+.prickar button::before{content:"";width:8px;height:8px;border-radius:4px;background:var(--faint);opacity:.55;transition:width .2s}
+.prickar [aria-current]::before{width:22px;background:var(--acc-t);opacity:1}
+.hero-t i{display:inline-block;margin-bottom:7px;padding:3px 9px;border-radius:7px;background:var(--acc);color:var(--acc-ink);font-style:normal;font-size:12.5px;font-weight:720}
 .hero-t b{display:block;font-size:24px;line-height:1.14;font-weight:800;letter-spacing:-.015em}
 .hero-t span{display:block;margin-top:5px;font-size:14px;color:#f0e2df}
 
