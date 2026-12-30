@@ -104,10 +104,10 @@ svg{width:20px;height:20px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-wi
 .chip.vald{border-color:var(--acc-t);color:var(--ink);padding-right:11px}
 .chip.vald svg{width:15px;height:15px;color:var(--faint)}
 
-/* Startsidans enda rad: tjänsterna rullar, Sortera och Filter står kvar till höger. */
-.hemrad{display:flex;align-items:center;padding:12px var(--kant) 4px 0}
-.hemrad .chips{flex:0 1 auto;min-width:0;padding:0 18px 0 var(--kant);-webkit-mask:linear-gradient(90deg,#000 calc(100% - 20px),transparent);mask:linear-gradient(90deg,#000 calc(100% - 20px),transparent)}
-.hemval{flex:0 0 auto;display:flex;gap:8px;margin-left:6px}
+/* Startsidans enda rad: Filter och Sortera står kvar till vänster, tjänsterna rullar. */
+.hemrad{display:flex;align-items:center;padding:12px 0 4px var(--kant)}
+.hemrad .chips{flex:1 1 auto;min-width:0;padding:0 var(--kant) 0 12px;-webkit-mask:linear-gradient(90deg,transparent,#000 12px);mask:linear-gradient(90deg,transparent,#000 12px)}
+.hemval{flex:0 0 auto;display:flex;gap:8px}
 .hemval .chip{position:relative;width:42px;padding:0;justify-content:center}
 .hemval .chip svg{width:19px;height:19px;color:inherit}
 .hemval span{display:none}
