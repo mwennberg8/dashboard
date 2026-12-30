@@ -40,6 +40,7 @@ const IK = {
   stjarna:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3.6 2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg>',
   sort:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M4.5 15.5 8 19l3.5-3.5M16 19V5M12.5 8.5 16 5l3.5 3.5"/></svg>',
   filter:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>',
+  penna:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>',
   plus:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12M12 6v12"/></svg>',
   kryss:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>',
   ut:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 16 17 7M9 7h8v8"/></svg>',
@@ -1032,7 +1033,7 @@ function sparaPerson(form) {
   if (!id) { id = Math.random().toString(36).slice(2, 8).padEnd(6, '0'); andraSedda((l, nu) => { l['p.' + id] = [namn, nu]; }); }
   bytTill(id);
 }
-function bytTill(id) { valjJag(id); byterJag = false; SF.vem = ''; ritaVem(); toast(id ? 'Du är ' + namnPa(id) : 'Ingen är vald'); }
+function bytTill(id) { valjJag(id); byterJag = andrarBetyg = false; SF.vem = ''; ritaVem(); toast(id ? 'Du är ' + namnPa(id) : 'Ingen är vald'); }
 /* Allt som beror på vem man är och vad som är satt ritas om där det står. */
 function ritaVem() {
   if ($('mittbetyg') && titelInfo) $('mittbetyg').innerHTML = betygRad(titelInfo.k);
@@ -1043,19 +1044,28 @@ function ritaVem() {
   }
 }
 
-/* Betygsraden på titelsidan: mitt betyg, och under det vad de andra har satt. */
-const seddDag = (s) => (s.t ? new Date(s.t * 1000).toLocaleDateString('sv-SE', { day:'numeric', month:'long', year:'numeric' }) : '');
-function andraRader(k) {
-  const l = personer().filter((p) => p.id !== jagId()).map((p) => ({ namn:p.namn, s:betygAv(k, p.id) })), g = betygAv(k, UTANNAMN);
-  if (g) l.push({ namn:'Utan namn', s:g });
-  return l.length ? '<ul class="andras">' + l.map((x) => '<li><span><b>' + esc(x.namn) + '</b><small>' + (x.s ? 'Sett, betyg satt ' + seddDag(x.s) : 'Har inte sett den') + '</small></span>' + (x.s ? '<span class="btg">' + x.s.b + '</span>' : '') + '</li>').join('') + '</ul>' : '';
-}
+/* Betygen på titelsidan: en rad per person som har sett titeln, jag överst.
+   Skalan visas bara medan man sätter eller ändrar sitt betyg. */
+let andrarBetyg = false;
+const seddDag = (s) => { const d = new Date(s.t * 1000), o = { day:'numeric', month:'long' }; if (d.getFullYear() !== new Date().getFullYear()) o.year = 'numeric'; return s.t ? d.toLocaleDateString('sv-SE', o) : ''; };
+const betygPerson = (namn, klass, text, hoger) => '<li><span class="av' + klass + '" aria-hidden="true">' + esc(namn === 'Utan namn' ? '?' : [...namn][0].toUpperCase()) + '</span><span class="n"><b>' + esc(namn) + '</b><small>' + text + '</small></span>' + hoger + '</li>';
+const betygTal = (b, klass) => '<span class="tal' + klass + '" role="img" aria-label="Betyg ' + b + ' av 10">' + b + '</span>';
+const andraRader = (k) => andrasAv(k).map((x) => betygPerson(namnPa(x.id), '', 'Sett ' + seddDag(x), betygTal(x.b, ''))).join('');
 function betygRad(k) {
-  if (!jagId() || byterJag) return vemVal(byterJag && jagId()) + (jagId() ? '' : andraRader(k));
-  const s = mittAv(k);
-  return '<div class="mitth"><h3>Mitt betyg</h3><button class="lank" data-gor="bytjag" aria-label="Byt person, nu ' + esc(namnPa(jagId())) + '">' + esc(namnPa(jagId())) + ' · Byt</button></div><p>' + (s ? 'Du har sett den, betyg satt ' + seddDag(s) + '. ' + sparRad() : 'Du har inte sett den. Har du det? Sätt ett betyg.') + '</p><div class="skala" role="group" aria-label="Mitt betyg, från 1 till 10">'
-    + [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => '<button data-betyg="' + n + '" aria-pressed="' + !!(s && s.b === n) + '"' + (s && n < s.b ? ' class="under"' : '') + '>' + n + '</button>').join('') + '</div>'
-    + (s ? '<button class="lank" data-betyg="0">Ta bort betyget</button>' : '') + andraRader(k);
+  const andra = andraRader(k), lista = (l) => (l ? '<ul class="betygen">' + l + '</ul>' : '');
+  if (!jagId() || byterJag) return vemVal(byterJag && jagId()) + (jagId() ? '' : lista(andra));
+  const s = mittAv(k), jag = (text, hoger) => betygPerson(namnPa(jagId()), ' jag', text, hoger);
+  const min = andrarBetyg ? jag(s ? 'Välj ett nytt betyg' : 'Välj ditt betyg', '<button class="lank" data-gor="betygavbryt">Avbryt</button>')
+      + '<li class="valj"><div class="skala" role="group" aria-label="Ditt betyg, från 1 till 10">' + [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => '<button data-betyg="' + n + '" aria-pressed="' + !!(s && s.b === n) + '">' + n + '</button>').join('') + '</div>'
+      + (s ? '<button class="lank" data-betyg="0">Ta bort betyget</button>' : '') + '</li>'
+    : s ? jag('Sett ' + seddDag(s), '<button class="lank" data-gor="betygandra" aria-label="Ändra ditt betyg">' + IK.penna + 'Ändra</button>' + betygTal(s.b, ' jag'))
+    : jag('Har du sett den?', '<button class="knapp pri" data-gor="betygandra">Sätt betyg</button>');
+  return '<div class="betygh"><h3>Betyg</h3><button class="lank" data-gor="bytjag">Byt person</button></div>' + lista(min + andra) + (s ? '<p class="sparfel">' + sparRad() + '</p>' : '');
+}
+/* Öppnar och stänger skalan. Fokus följer med, annars tappar tangentbord och uppläsning bort sig. */
+function visaSkala(pa) {
+  andrarBetyg = pa; ritaVem();
+  const e = $('mittbetyg').querySelector(pa ? '.skala [aria-pressed=true], .skala button' : '[data-gor=betygandra]'); if (e) e.focus({ preventScroll:true });
 }
 /* Hämtar de andras betyg, och skickar det som inte gått fram: när listan öppnas, och
    när en titel öppnas eller appen tas fram igen om det var en stund sedan. */
@@ -1068,10 +1078,9 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) hamt
 let titelInfo = null;   // titeln som visas: { k, t }
 function tryckBetyg(n) {
   const { k, t } = titelInfo, fore = mittAv(k);
-  if (fore && fore.b === n) return;
+  if (fore && fore.b === n) { visaSkala(false); return; }
   sattBetyg(k, n); if (n) sparaInfo({ [k]:t });
-  ritaVem();   // startsidan ligger kvar i bakgrunden, och märket ska stämma när man går tillbaka
-  const kn = $('mittbetyg').querySelector('[data-betyg="' + (n || fore.b) + '"]'); if (kn) kn.focus({ preventScroll:true });
+  visaSkala(false);   // ritar också om märkena på startsidan, som ligger kvar i bakgrunden
   toast(!n ? 'Borttagen från Sedda' : fore ? 'Betyget är ändrat till ' + n : 'Betyg ' + n + '. Sparad bland Sedda');
 }
 
@@ -1131,7 +1140,7 @@ async function visaTitel(typ, id) {
   const lika = ((t.recommendations && t.recommendations.results) || []).slice(0, 12);
   const uppg = [[typ === 'movie' ? 'Regi' : 'Skapad av', regi], ['Med', roller], ['Originaltitel', orig !== titel ? orig : '']].filter((x) => x[1]);
   document.title = titel + ' – ' + APPNAMN;
-  titelInfo = { k:typ[0] + id, t:infoAv(t) }; byterJag = false;
+  titelInfo = { k:typ[0] + id, t:infoAv(t) }; byterJag = andrarBetyg = false;
   ovrig.innerHTML = '<div class="bak">' + ritad(t) + (t.backdrop_path ? '<img src="' + esc(bild(t.backdrop_path, 'w1280')) + '" alt="" style="position:absolute;inset:0">' : '') + knappar() + '</div>'
     + '<div class="sida"><h2 class="namn">' + esc(titel) + '</h2>'
     + '<p class="fakta"><span class="betyg" id="betyg">' + (harImdb() ? '' : tmdbBetyg()) + '</span>' + fakta.map((x) => '<span>' + esc(x) + '</span>').join('') + '</p>'
@@ -1340,7 +1349,8 @@ document.addEventListener('click', (ev) => {
   else if (d.gor === 'tjanster') ga('#tjanster');
   else if (d.gor === 'igen') { HEMMARKE = ''; visa_(); }
   else if (d.vem) bytTill(d.vem);
-  else if (d.gor === 'bytjag' || d.gor === 'vemavbryt') { byterJag = d.gor === 'bytjag'; ritaVem(); }
+  else if (d.gor === 'bytjag' || d.gor === 'vemavbryt') { byterJag = d.gor === 'bytjag'; andrarBetyg = false; ritaVem(); }
+  else if (d.gor === 'betygandra' || d.gor === 'betygavbryt') visaSkala(d.gor === 'betygandra');
   else if (d.gor === 'taover') { taOverBetyg(); toast('Betygen är dina nu'); ritaVem(); if (location.hash === '#sedda') visaSedda(); }
   else if (d.gor === 'bortperson') { const id = jagId(); andraSedda((l, nu) => { l['p.' + id] = ['', nu]; }); bytTill(''); }
   else if (d.gor === 'seddrensa') { SF = SEDDTOMT(); ritaSedda(); }
