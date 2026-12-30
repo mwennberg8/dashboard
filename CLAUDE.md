@@ -59,8 +59,8 @@ lokalt, `skarmbackup_<id>` i appen) skrivs en gång och aldrig över.
 streamingtjänsterna i Sverige. Öppnas från raden med appar i TV-popupen
 (`filmOppna` i `js/styrning.js`). Titlar och tjänster kommer från TMDB, priser
 från Movie of the Night och IMDb-betyg från OMDb. Nycklarna matas in i appen och delas via Homeys
-Logic-variabel `film_app_v1` – de får aldrig läggas i repot. Egna betyg (titel med
-betyg = sedd) ligger i `film_sedda_v1` och slås ihop titel för titel. Demoläge:
+Logic-variabel `film_app_v1` – de får aldrig läggas i repot. Egna betyg (betyg =
+sedd) sparas per person i `film_sedda_v2` och slås ihop rad för rad. Demoläge:
 `film/index.html?demo=1`.
 
 ## Göteborg: `gbg/gbg.html`
