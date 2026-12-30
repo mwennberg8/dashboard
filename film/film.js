@@ -315,7 +315,7 @@ function dom(e) {
 function logga(t) {
   const c = TJ[t.k], n = t.namn || tjNamn(t.k);
   const ini = esc(n.replace(/[^\p{L}\d+ ]/gu, '').split(' ').map((o) => o[0]).join('').slice(0, 2).toUpperCase());
-  return '<span class="logo" style="--f:' + (c ? c.f : '#5e6a80') + '" aria-hidden="true">'
+  return '<span class="logo" style="--f:' + (c ? c.f : '#7a5a5c') + '" aria-hidden="true">'
     + (t.logo ? '<img src="' + esc(bild(t.logo, 'w92')) + '" alt="" loading="lazy" data-reserv="' + ini + '">' : ini) + '</span>';
 }
 
