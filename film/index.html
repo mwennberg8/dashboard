@@ -196,21 +196,28 @@ svg{width:20px;height:20px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-wi
 .mittb{padding:15px;border-radius:18px;background:var(--kort);box-shadow:var(--skugga);margin-bottom:26px}
 .mittb h3{font-size:17px;font-weight:760}
 .mittb p{margin-top:3px;font-size:14.5px;color:var(--dim)}
-.skala{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;margin-top:12px}
-.skala button{height:46px;border-radius:10px;background:var(--line);font-size:16px;font-weight:720;font-variant-numeric:tabular-nums}
-.skala .under{background:color-mix(in srgb,var(--gold) 32%,transparent)}
+.betygh{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.betygh .lank{margin:-10px 0}
+.betygen{list-style:none;margin:6px 0 -6px}
+.betygen li{display:flex;align-items:center;gap:12px;min-height:64px;padding:8px 0}
+.betygen li+li:not(.valj){border-top:1px solid var(--line)}
+.betygen .n{flex:1;min-width:0}
+.betygen b{display:block;font-size:16px;font-weight:720;line-height:1.25;overflow-wrap:anywhere}
+.betygen small{display:block;font-size:13.5px;color:var(--dim)}
+.betygen .knapp{min-height:44px;padding:0 16px;box-shadow:none}
+.betygen .lank svg{width:16px;height:16px}
+.av{width:42px;height:42px;flex:0 0 auto;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--line);font-size:17px;font-weight:760}
+.av.jag{background:var(--acc);color:var(--acc-ink)}
+.tal{flex:0 0 auto;min-width:52px;height:46px;border-radius:13px;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--gold) 26%,transparent);font-size:21px;font-weight:800;font-variant-numeric:tabular-nums}
+.tal.jag{background:var(--gold);color:#2a1214}
+.betygen .valj{display:block;padding:0 0 6px}
+.skala{display:grid;grid-template-columns:repeat(5,1fr);gap:7px}
+.skala button{height:50px;border-radius:13px;background:var(--line);font-size:18px;font-weight:740;font-variant-numeric:tabular-nums}
 .skala [aria-pressed=true]{background:var(--gold);color:#2a1214}
-.mittb .lank{margin:6px 0 -8px}
-@media (max-width:379px){.skala{grid-template-columns:repeat(5,1fr);gap:6px}}
-.mitth{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.mittb .mitth .lank{margin:-10px 0;min-width:0;text-align:right}
-.andras{list-style:none;margin:14px -15px -15px;border-top:1px solid var(--line)}
-.andras li{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 15px}
-.andras li+li{border-top:1px solid var(--line)}
-.andras span:first-child{flex:1;min-width:0}
-.andras b{display:block;font-size:15px;font-weight:680;overflow-wrap:anywhere}
-.andras small{display:block;font-size:13px;color:var(--faint)}
-.btg{min-width:38px;height:34px;padding:0 9px;border-radius:9px;display:flex;align-items:center;justify-content:center;background:var(--line);font-size:16px;font-weight:760;font-variant-numeric:tabular-nums}
+.mittb .sparfel{margin-top:10px;font-size:13.5px}
+/* Att betyget är sparat behöver inte stå här, bara när det inte är det. */
+.sparfel:not(:has([data-lage=fel],[data-lage=ingen])){display:none}
+@media (max-width:359px){.betygen li{gap:9px}.betygen .lank svg{display:none}.av{width:36px;height:36px}.tal{min-width:44px}}
 .mittb .fval .chip,.kort .fval .chip{background:var(--line)}
 .mittb .fval .chip[aria-pressed=true],.kort .fval .chip[aria-pressed=true]{background:var(--acc)}
 .nyperson{margin-top:14px}
