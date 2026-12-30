@@ -4756,8 +4756,13 @@ body.vaggplatta .hus-tomte .tt-vink{animation:none}
 /* Ringen och volymen bredvid varandra, lika höga. v1049: samma fyra kolumner som
    raden under (.tvf-fyra), så att volymen ligger rakt över Av-knappen. */
 .tvf-topp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-.tvf-ring{position:relative;grid-column:1/4;justify-self:center;width:min(244px,100%);aspect-ratio:1;border-radius:50%;overflow:hidden;background:var(--zk-kort);
-  box-shadow:0 0 0 1px var(--line-soft),0 10px 26px -14px rgba(20,26,38,.45)}
+.tvf-ring{position:relative;grid-column:1/4;justify-self:center;width:min(244px,100%);aspect-ratio:1;border-radius:50%;overflow:hidden;background:var(--zk-kort)}
+/* v1052: volymen har samma kant och skugga som ringen, annars flöt den ihop med
+   bakgrunden. Mörkt läge behöver en djupare skugga för att det ska synas. Kroppen
+   går ut lite i sidled, så att den inte klipper skuggan och kanten rakt av. */
+.tvf-ring,.tvf-vol{box-shadow:0 0 0 1px var(--line-soft),0 10px 26px -12px rgba(8,11,17,.75)}
+:root[data-theme="light"] :is(.tvf-ring,.tvf-vol){box-shadow:0 0 0 1px var(--line-soft),0 10px 26px -14px rgba(20,26,38,.45)}
+#dlg.zkpop.nohead .dlg-body{margin-left:-14px;margin-right:-14px;padding-left:14px;padding-right:14px}
 .tvf-vol{display:flex;flex-direction:column;align-items:center;border-radius:30px;overflow:hidden}
 .tvf-vol>span{font-size:11.5px;font-weight:680;color:var(--dim)}
 /* v1049: rundad färg i hela knappen, och ingen krympning vid tryck. Den krympta
