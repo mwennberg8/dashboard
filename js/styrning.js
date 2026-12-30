@@ -676,26 +676,40 @@ function gtvKn(k,inne,titel,kl){
   return '<button class="gtv-k'+(kl?(' '+kl):'')+'" onclick="gtvKey(\''+k+'\')" '
     +'aria-label="'+esc(titel)+'" title="'+esc(titel)+'">'+inne+'</button>';
 }
-/* Appens märke: N för Netflix, trekant för YouTube, annars en neutral tv. */
+/* Appens märke: N för Netflix, trekant för YouTube, bokstäver för de andra kända
+   (GTV_MARKEN), annars en neutral tv. */
 function gtvMarke(app){
   if(app==='Netflix')return '<span class="tvf-mk n">N</span>';
   if(app==='YouTube')return '<span class="tvf-mk y"><i></i></span>';
+  var m=GTV_MARKEN[app];
+  if(m)return '<span class="tvf-mk t" style="background:'+m[1]+';color:'+m[2]+'">'+m[0]+'</span>';
   return '<span class="tvf-mk">'+icon('television')+'</span>';
 }
 /* v1045: RINGEN (Markus valde den bland tre förslag). Allt syns utan att man
-   skrollar: vad som visas och av-knappen överst, pilarna i en ring runt OK med
-   Bakåt och Hem i hörnen, sedan uppspelning, volym, Ambilight och apparna.
+   skrollar: pilarna i en ring runt OK, sedan uppspelning, volym, Ambilight och
+   apparna. v1048: luftigare. Appen som visas är popupens rubrik (den vanliga
+   rubriken göms med nohead i js/batteri.js, annars syns tv-ikonen två gånger),
+   Bakåt, Hem, Ljud och Av sitter i ringens fyra hörn, och raderna har inga rutor.
    Knapparna har kvar klasserna gtv-k/gtv-a, som ger tryckkvittot (FJK_SEL). */
 function gtvHTML(){
   if(!gtvFinns())return dRow('Google TV','enheten hittades inte')+filmKnapp();
   var tvD=DATA[TV_DEV],app=gtvPa()?gtvNuApp():'';
   var pa=!!tvD&&capOf(tvD,'onoff')===true;
   var h='<div class="tvf">';
-  h+='<div class="tvf-st tvf-kort">'+gtvMarke(app)
-    +'<div><b>'+esc(app||'Google TV')+'</b><small>'+(pa?'TV:n är på':'TV:n är av')+'</small></div>'
-    +'<button class="gtv-k tvf-av'+(pa?'':' slo')+'" onclick="tvAv(\''+TV_DEV+'\')" aria-label="Stäng av TV:n" title="Stäng av TV:n">'+icon('power')+'</button></div>';
+  h+='<div class="tvf-huv">'+gtvMarke(app)
+    +'<div><b>'+esc(app||'Google TV')+'</b><small>'+(pa?'TV:n är på':'TV:n är av')+'</small></div></div>';
+  /* LJUD, VOLYM OCH AV GAR TILL TV:N, inte till Google TV. Google TV har visserligen
+     volume_up och volume_down som capabilities, men de styr strommingsboxens
+     egen volym - inte hogtalarna. Ljudet sitter i TV:n, och det var darfor
+     knapparna inte gjorde nagot horbart.
+     v1046: ljudknappen visar inget läge. Den skickar samma IR-signal för av och
+     på, och Homey gissar bara läget – det blir fel så fort ljudet ändras med
+     TV:ns egen fjärr. */
   h+='<div class="tvf-yta">'
     +'<div class="tvf-horn">'+gtvKn('key_back',icon('arrow-left'),'Bakåt')+'Bakåt</div>'
+    +'<div class="tvf-horn hg">'+gtvKn('key_home',icon('house'),'Hem')+'Hem</div>'
+    +'<div class="tvf-horn ned"><button class="gtv-k" onclick="tvMute(\''+TV_DEV+'\')" aria-label="Ljud av eller på" title="Ljud av eller på">'+icon('speaker-x')+'</button>Ljud</div>'
+    +'<div class="tvf-horn ned hg"><button class="gtv-k tvf-av'+(pa?'':' slo')+'" onclick="tvAv(\''+TV_DEV+'\')" aria-label="Stäng av TV:n" title="Stäng av TV:n">'+icon('power')+'</button>Av</div>'
     +'<div class="tvf-ring">'
       +gtvKn('key_cursor_up',icon('caret-up'),'Upp','tvf-p u')
       +gtvKn('key_cursor_left',icon('caret-left'),'Vänster','tvf-p l')
@@ -703,24 +717,16 @@ function gtvHTML(){
       +gtvKn('key_cursor_right',icon('caret-right'),'Höger','tvf-p r')
       +gtvKn('key_cursor_down',icon('caret-down'),'Ner','tvf-p d')
     +'</div>'
-    +'<div class="tvf-horn">'+gtvKn('key_home',icon('house'),'Hem')+'Hem</div>'
     +'</div>';
-  h+='<div class="tvf-remsa tvf-kort">'
+  h+='<div class="tvf-rad">'
     +gtvKn('key_previous',icon('skip-back'),'Föregående')
     +gtvKn('key_play',icon('play-tri'),'Spela')
     +gtvKn('key_pause',icon('pause-bars'),'Paus')
     +gtvKn('key_next',icon('skip-fwd'),'Nästa')
     +'</div>';
-  /* VOLYM OCH AV GAR TILL TV:N, inte till Google TV. Google TV har visserligen
-     volume_up och volume_down som capabilities, men de styr strommingsboxens
-     egen volym - inte hogtalarna. Ljudet sitter i TV:n, och det var darfor
-     knapparna inte gjorde nagot horbart.
-     v1046: ljudknappen visar inget läge. Den skickar samma IR-signal för av och
-     på, och Homey gissar bara läget – det blir fel så fort ljudet ändras med
-     TV:ns egen fjärr. */
-  h+='<div class="tvf-remsa tvf-kort">'
+  h+='<div class="tvf-rad">'
     +'<button class="gtv-k" onclick="tvVol(\''+TV_DEV+'\',false)" aria-label="Sänk volymen" title="Sänk volymen"><span class="tvf-pm">−</span></button>'
-    +'<button class="gtv-k tvf-ljud" onclick="tvMute(\''+TV_DEV+'\')">'+icon('speaker-x')+'<span>Ljud av/på</span></button>'
+    +'<span>Volym</span>'
     +'<button class="gtv-k" onclick="tvVol(\''+TV_DEV+'\',true)" aria-label="Höj volymen" title="Höj volymen"><span class="tvf-pm">+</span></button>'
     +'</div>';
   /* Reglaget ar rumsvyns eget: samma grepp, samma skrivning, och det tander
@@ -730,7 +736,7 @@ function gtvHTML(){
     /* v1048: ljusikonen tänder och släcker (samma direkta växling som lamporna i
        rummen), och ljusstyrkan står kvar tills den tänds igen. */
     var dv=capOf(amb,'dim'),atand=capOf(amb,'onoff')===true,akn=(atand?'Släck ':'Tänd ')+rNamn(amb);
-    h+='<div class="tvf-ambi tvf-kort'+(atand?'':' slackt')+'">'
+    h+='<div class="tvf-ambi'+(atand?'':' slackt')+'">'
       +'<button class="gtv-k tvf-ljus" onclick="devTanda(\''+AMBI_DEV+'\')" aria-pressed="'+(atand?'true':'false')+'" aria-label="'+esc(akn)+'" title="'+esc(akn)+'">'+icon('sun-dim')+'</button>'
       +'<span>'+esc(rNamn(amb))+'</span>'
       +slxHTML(AMBI_DEV,(dv==null?50:dv*100),'devDim')

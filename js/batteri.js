@@ -1561,6 +1561,7 @@ function openDetailKarna(which){
     /* v713: samma innehåll som den gamla TV-rutans fjärrkontroll. */
     /* v980: nya ramen (fjärrkontrollen har inget huvudvärde). */
     _popupRebuild=function(){return popStil('violet')+gtvHTML();};
+    if(gtvFinns()){const _d=$('dlg');if(_d&&_d.classList)_d.classList.add('nohead');}   /* v1048: appen är rubriken */
     body=_popupRebuild();
   }else if(which==='hem'){title='Belysning';
     /* v972: belysningsrutan öppnar den här: Tänd/Släck allt, lamporna rum för

@@ -3838,6 +3838,9 @@ const GTV_APPNAMN={'com.netflix.ninja':'Netflix','com.google.android.youtube.tv'
   'se.tv4.tv4playtab':'TV4 Play','com.disney.disneyplus':'Disney+',
   'com.amazon.amazonvideo.livingroom':'Prime Video','com.spotify.tv.android':'Spotify',
   'se.svt.android.svtplay':'SVT Play'};
+/* v1048: märken för apparna utan egen ikon: text, bakgrund, textfärg. */
+const GTV_MARKEN={'SVT Play':['svt','#0b2a1c','#7be3a5'],'TV4 Play':['4','#d5001c','#fff'],
+  'Disney+':['D+','#0d2a6b','#fff'],'Prime Video':['pv','#0f6fc4','#fff'],'Spotify':['S','#1db954','#08240f']};
 /* AMBILIGHT i fjarrkontrollen. Den hor till tittandet, inte till rummet, och
    ar det man vill justera mitt i en film utan att leta upp vardagsrummet. */
 const AMBI_DEV='15fdcee6-0d9d-479c-8692-db892747899a';

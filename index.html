@@ -4733,17 +4733,17 @@ body.vaggplatta .hus-tomte .tt-vink{animation:none}
 /* v980: TV:ns fjärrkontroll och Förbrukning & historik i nya stilen. */
 #dlg.zkpop .gtv-k,#dlg.zkpop .gtv-a{background:var(--zk-kort);border-color:transparent;box-shadow:var(--zk-skugga);color:var(--ink)}
 /* v1045: RINGEN – tv-fjärren (gtvHTML i js/styrning.js). */
-.tvf{display:flex;flex-direction:column;gap:10px;padding-top:8px}
-.tvf-kort{background:var(--zk-kort);box-shadow:var(--zk-skugga);border-radius:18px}
+#dlg.zkpop.nohead .dlg-body{padding-top:0;max-height:calc(100vh - 130px)}
+.tvf{display:flex;flex-direction:column;gap:22px}
 #dlg.zkpop .tvf .gtv-k{background:none;border:0;box-shadow:none;height:auto}
 #dlg.zkpop .tvf .gtv-k .ic{width:22px;height:22px;flex:none}
-.tvf-st{display:flex;align-items:center;gap:11px;padding:8px 8px 8px 10px}
-.tvf-st>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
-.tvf-st b,.tvf-st small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.tvf-st b{font-size:15px;font-weight:760;letter-spacing:-.01em;color:var(--ink)}
-.tvf-st small{font-size:12px;font-weight:600;color:var(--dim)}
-#dlg.zkpop .tvf .tvf-av{flex:none;width:44px;height:44px;border-radius:50%;color:var(--hot-t);background:color-mix(in srgb,var(--hot) 15%,transparent)}
-#dlg.zkpop .tvf .tvf-av.slo{color:var(--faint);background:color-mix(in srgb,var(--ink) 7%,transparent)}
+.tvf-huv{display:flex;align-items:center;gap:12px;margin-right:44px;min-height:44px}
+.tvf-huv>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;line-height:1.2}
+.tvf-huv b,.tvf-huv small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tvf-huv b{font-size:19px;font-weight:780;letter-spacing:-.01em;color:var(--ink)}
+.tvf-huv small{font-size:12.5px;font-weight:600;color:var(--dim)}
+.tvf-huv .tvf-mk{width:44px;height:44px;border-radius:13px}
+.tvf-huv .tvf-mk.t{font-size:16px;letter-spacing:-.04em}
 .tvf-mk{width:36px;height:36px;border-radius:11px;display:flex;align-items:center;justify-content:center;flex:none;font-weight:900;font-size:19px;line-height:1;
   color:var(--acc);background:color-mix(in srgb,var(--acc) 16%,transparent)}
 .tvf-mk .ic{width:20px;height:20px}
@@ -4752,10 +4752,10 @@ body.vaggplatta .hus-tomte .tt-vink{animation:none}
 .tvf-mk.y i{width:0;height:0;border:7px solid transparent;border-left:12px solid #fff;border-right:0;margin-left:3px}
 .tvf-mk.f{background:var(--gold);color:#3b3010}
 .tvf-mk.s{background:var(--acc);color:var(--bg)}
-/* Ringen i mitten, Bakåt och Hem i de övre hörnen (de får gå in över ringens ruta,
-   men aldrig över själva cirkeln). */
+/* Ringen i mitten, en knapp i varje hörn (de får gå in över ringens ruta, men
+   aldrig över själva cirkeln). */
 .tvf-yta{position:relative;display:flex;justify-content:center}
-.tvf-ring{position:relative;width:min(230px,calc(100% - 84px));aspect-ratio:1;border-radius:50%;overflow:hidden;background:var(--zk-kort);
+.tvf-ring{position:relative;width:min(244px,calc(100% - 84px));aspect-ratio:1;border-radius:50%;overflow:hidden;background:var(--zk-kort);
   box-shadow:0 0 0 1px var(--line-soft),0 10px 26px -14px rgba(20,26,38,.45)}
 /* v1047: varje pil är en fjärdedel av ringen. Knappen är lika stor som ringen men
    klippt till sin tårtbit, så att både trycket och färgen följer segmentet. */
@@ -4772,14 +4772,16 @@ body.vaggplatta .hus-tomte .tt-vink{animation:none}
 .tvf-horn{position:absolute;top:0;left:0;z-index:1;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11.5px;font-weight:650;color:var(--dim)}
 /* Texten under knappen ska inte ta tryck från ringen bakom. */
 .tvf-horn{pointer-events:none}.tvf-horn .gtv-k{pointer-events:auto}
-.tvf-horn:last-child{left:auto;right:0}
+.tvf-horn.hg{left:auto;right:0}
+.tvf-horn.ned{top:auto;bottom:0}
 #dlg.zkpop .tvf .tvf-horn .gtv-k{flex:none;width:52px;height:52px;border-radius:50%;background:var(--zk-kort);box-shadow:var(--zk-skugga)}
-.tvf-remsa{display:flex;height:54px;overflow:hidden}
-#dlg.zkpop .tvf .tvf-remsa .gtv-k{position:relative;border-radius:0;font-size:14px;font-weight:720;gap:8px}
-.tvf-remsa .gtv-k+.gtv-k::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:1px;background:var(--line)}
-.tvf-remsa .tvf-pm{font-size:26px;font-weight:600;line-height:1}
-#dlg.zkpop .tvf .tvf-remsa .tvf-ljud{flex-grow:1.7;white-space:nowrap}
-.tvf-ambi{display:flex;align-items:center;gap:11px;padding:5px 14px 5px 6px}
+#dlg.zkpop .tvf .tvf-horn .tvf-av{color:var(--hot-t);background:color-mix(in srgb,var(--hot) 15%,transparent)}
+#dlg.zkpop .tvf .tvf-horn .tvf-av.slo{color:var(--faint);background:color-mix(in srgb,var(--ink) 7%,transparent)}
+.tvf-rad{display:flex;align-items:center;justify-content:space-between}
+.tvf-rad>span{font-size:14px;font-weight:720;color:var(--dim)}
+#dlg.zkpop .tvf .tvf-rad .gtv-k{flex:none;width:56px;height:56px;border-radius:50%;background:var(--zk-kort);box-shadow:var(--zk-skugga)}
+.tvf-pm{font-size:28px;font-weight:600;line-height:1}
+.tvf-ambi{display:flex;align-items:center;gap:11px}
 #dlg.zkpop .tvf .tvf-ljus{flex:none;width:44px;height:44px;border-radius:50%;background:var(--gold);color:#3b3010}
 #dlg.zkpop .tvf .slackt .tvf-ljus{background:color-mix(in srgb,var(--ink) 9%,transparent);color:var(--dim)}
 .tvf-ambi.slackt .slx{opacity:.45}
@@ -4787,8 +4789,13 @@ body.vaggplatta .hus-tomte .tt-vink{animation:none}
 .tvf-ambi .slx{flex:1 1 60px;min-width:60px;margin:3px 0}
 .tvf-ambi b{font-size:13px;font-weight:700;color:var(--dim);min-width:42px;text-align:right;font-variant-numeric:tabular-nums}
 .tvf-appar{display:grid;grid-template-columns:1fr 1fr 1fr 1.2fr;gap:7px}
-#dlg.zkpop .tvf-appar .gtv-a{display:flex;flex-direction:column;align-items:center;gap:6px;height:auto;padding:10px 0 9px;border-radius:16px;font-size:11px;letter-spacing:-.015em;font-weight:680}
-#dlg.zkpop .tvf-appar .gtv-a.nu{box-shadow:inset 0 0 0 2px var(--acc)}
+#dlg.zkpop .tvf-appar .gtv-a{display:flex;flex-direction:column;align-items:center;gap:7px;height:auto;padding:4px 0 5px;border:0;background:none;box-shadow:none;border-radius:16px;font-size:11.5px;letter-spacing:-.015em;font-weight:680}
+#dlg.zkpop .tvf-appar .tvf-mk{width:52px;height:52px;border-radius:16px;font-size:26px}
+#dlg.zkpop .tvf-appar .tvf-mk .ic{width:26px;height:26px}
+.tvf-appar .tvf-mk.y i{border-width:10px;border-left-width:17px;margin-left:4px}
+.tvf-appar .nu .tvf-mk{box-shadow:0 0 0 2px var(--panel-b),0 0 0 4px var(--acc)}
+/* Låga skärmar: lite tätare, så att inget hamnar utanför. */
+@media (max-height:790px){.tvf{gap:15px}}
 #dlg.zkpop .cmp-hero{background:var(--zk-kort);border-color:transparent;border-radius:16px;box-shadow:var(--zk-skugga)}
 #dlg.zkpop .cmp-hero-lbl{text-transform:none;letter-spacing:0;font-size:12px;font-weight:650}
 #dlg.zkpop .cmp-badge{background:color-mix(in srgb,var(--ink) 6%,transparent);border-color:transparent}
