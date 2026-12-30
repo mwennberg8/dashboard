@@ -263,7 +263,11 @@ function visaBjuden(h) {
     ovrig.innerHTML = '<div class="kort"><h3>' + rubrik + '</h3>' + text + '<div class="knappar">' + knappar + '</div></div>';
   };
   if (!l) { sida('Länken är inte komplett', '<p>En del av den saknas. Be om den en gång till, eller kopiera hela länken och öppna den i webbläsaren.</p>', '<button class="knapp" data-gor="bjudhem">Till startsidan</button>'); return; }
-  if (cred()) { sida('Länken är till någon annan', '<p>Den här enheten är redan kopplad till Homey och behöver ingen inbjudan. Skicka länken till den du vill bjuda in.</p>', '<button class="knapp pri" data-gor="bjudkopiera">Kopiera länken</button><button class="knapp" data-gor="bjudhem">Till Film &amp; Serier</button>'); return; }
+  if (cred() && AGARE) { sida('Öppna länken på personens enhet', '<p>Det här är din enhet. Skicka länken till den som ska ha den, eller lås den här enheten till personen.</p>', '<button class="knapp pri" data-gor="bjudkopiera">Kopiera länken</button><button class="knapp" data-gor="bjudfortsatt">Lås den här enheten</button><button class="knapp" data-gor="bjudhem">Avbryt</button>'); return; }
+  if (cred()) {
+    sida('Kopplar in dig', '<p>Det tar några sekunder.</p>', '');
+    kopplaPerson(l).then((fel) => { if (fel && location.hash === h) sida('Det gick inte', '<p>' + esc(fel) + '</p>', '<button class="knapp pri" data-gor="igen">Försök igen</button><button class="knapp" data-gor="bjudhem">Till startsidan</button>'); }); return;
+  }
   /* På iPhone har appen på hemskärmen ett eget minne. Läggs den dit från den här adressen
      följer koden med, men bara utan manifestet, som annars bestämmer startadressen. */
   const iOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -273,7 +277,10 @@ function visaBjuden(h) {
   }
   oppnaLank(l);
 }
-function oppnaLank(l) { sattGast(l); HEMMARKE = ''; location.replace('#'); if (forstaSynk) synka().then(efterSynk); }
+function oppnaLank(l) {
+  if (cred()) { kopplaPerson(l).then((fel) => { if (fel) toast(fel); }); return; }
+  sattGast(l); HEMMARKE = ''; location.replace('#'); if (forstaSynk) synka().then(efterSynk);
+}
 function startGast() {
   const k = (rubrik, text, knapp) => '<div class="kort"><h3>' + rubrik + '</h3><p>' + text + '</p>' + (knapp || '') + '</div>', igen = '<div class="knappar"><button class="knapp" data-gor="gastigen">Försök igen</button></div>';
   if (gast()) return GASTLAGE === 'okand' ? k('Länken fungerar inte', 'Be den som bjöd in dig om en ny länk.', igen)
@@ -285,27 +292,50 @@ const lankForm = () => '<form class="nyperson" data-lank="1"><label for="f-lank"
 function klistradLank(form) {
   const l = lasLank(form.querySelector('input').value), fel = form.querySelector('.fel');
   if (!l) { fel.textContent = 'Det är ingen inbjudan. Kopiera hela länken och prova igen.'; fel.hidden = false; return; }
-  oppnaLank(l); if (!hem.hidden) visaStart();
+  oppnaLank(l); if (!hem.hidden && gast()) visaStart();
 }
 
-/* Bjuda in, från en enhet som är inloggad på Homey. Koderna ligger i Homey:
-   'x7k2': [kod, ändrat, 1 = gäller, [sha256 av tidigare koder]] */
+/* Personliga länkar, för både familjen hemma och inbjudna. Koderna ligger i Homey:
+   'x7k2': [kod, ändrat, 1 = gäller, [sha256 av tidigare koder]]
+   'agare': [person, ändrat, 1]
+   Bara ägarens enheter får välja person och skicka länkar. En annan enhet blir den
+   person vars länk öppnas där, och är sedan låst till den. */
 const BJUDSPAR = 'film_inbjudan_v1';
+let AGARE = lsGet('film_agare', ''), FRITT = false, INBJLAST = false;
+const kanValja = () => DEMO || (!gast() && (!cred() || !!AGARE || FRITT));
+const agarNamn = () => (INBJ.agare && seddData()['p.' + INBJ.agare[0]] ? namnPa(INBJ.agare[0]) : 'den som sköter appen');
+function sattAgare(id) { AGARE = id; lsSet('film_agare', id); }
+/* Körs när länkarna har lästs från Homey. true om enheten just blev ägarens. */
+function kollaAgare() {
+  if (!INBJ.agare && jagId() && !INBJ[jagId()] && Q.get('vagg') !== '1') INBJ.agare = [jagId(), Math.floor(Date.now() / 1000), 1];
+  FRITT = !INBJ.agare && !personer().length;
+  if (!INBJ.agare || INBJ.agare[0] !== JAGVAL || AGARE === JAGVAL) return false;
+  sattAgare(JAGVAL); return true;
+}
+/* En länk öppnad på en enhet som är inloggad på Homey. '' om det gick, annars varför inte. */
+async function kopplaPerson(l) {
+  INBJLAST = false; await synka(); if (!INBJLAST) return 'Homey svarar inte. Försök igen om en stund.';
+  const id = Object.keys(INBJ).find((x) => INBJ[x][0] === l.k);
+  if (!id || !INBJ[id][2] || !seddData()['p.' + id]) return 'Länken gäller inte längre. Be ' + agarNamn() + ' om en ny.';
+  sattAgare(INBJ.agare && INBJ.agare[0] === id ? id : ''); byterJag = andrarBetyg = false; SF.vem = ''; valjJag(id); HEMMARKE = '';
+  const h = seddData()['j.' + id] ? '#' : '#tjanster'; if (location.hash === h) visa_(); else location.replace(h);
+  toast('Välkommen, ' + namnPa(id)); return '';
+}
 let INBJ = {}, BJUDADRESS = '', INBJKLAR = false, bjudFraga = '';
 const bjudLank = (id) => ADRESS + '#bjud/' + btoa(JSON.stringify({ a:BJUDADRESS, k:INBJ[id][0] })).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 function ritaBjud() {
   const e = $('bjudkort'); if (!e) return;
   /* Rita inte om medan någon skriver ett namn. */
   if (e.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return;
-  if (DEMO || !cred() || !BJUDADRESS || Q.get('vagg') === '1') { e.innerHTML = ''; return; }
-  const l = personer().filter((p) => INBJ[p.id]);
-  e.innerHTML = '<div class="kort"><h3>Bjud in någon</h3><p>För någon som inte bor här. De får en egen länk till Film &amp; Serier, med egna betyg och en egen lista. Ni ser varandras betyg. De når inget annat i hemmet.</p>'
-    + (l.length ? '<ul class="betygen">' + l.map((p) => { const pa = INBJ[p.id][2], fraga = bjudFraga === p.id;
-      return betygPerson(p.namn, '', fraga ? 'Stänga av länken? Betygen ligger kvar.' : pa ? 'Har en egen länk' : 'Länken är avstängd', '')
-        + '<li class="valj"><div class="knappar">' + (fraga ? '<button class="knapp pri" data-bjudav="' + esc(p.id) + '">Ja, stäng av</button><button class="knapp" data-gor="bjudavbryt">Avbryt</button>'
-          : pa ? '<button class="knapp pri" data-bjudskicka="' + esc(p.id) + '">Skicka länken</button><button class="knapp" data-bjudfraga="' + esc(p.id) + '">Stäng av</button>'
-          : '<button class="knapp" data-bjudny="' + esc(p.id) + '">Skapa en ny länk</button>') + '</div></li>'; }).join('') + '</ul>' : '')
-    + '<form class="nyperson" data-bjud="1"><label for="f-bjud">' + (l.length ? 'Bjud in en till' : 'Personens namn') + '</label><div><input class="t" id="f-bjud" maxlength="20" autocomplete="off" enterkeyhint="done"><button class="knapp">Skapa länk</button></div><p class="fel" role="alert" hidden></p></form></div>';
+  if (DEMO || !cred() || !AGARE || !BJUDADRESS) { e.innerHTML = ''; return; }
+  const l = personer(), agare = INBJ.agare && INBJ.agare[0];
+  e.innerHTML = '<div class="kort"><h3>Personer och länkar</h3><p>Bara du kan byta person. Alla andra öppnar sin egen länk, och då låses deras telefon till dem. Länken fungerar även för någon som inte bor här, och ger inte tillgång till något annat i hemmet.</p>'
+    + (l.length ? '<ul class="betygen">' + l.map((p) => { const x = INBJ[p.id], pa = x && x[2], fraga = bjudFraga === p.id, du = p.id === agare;
+      const knapp = pa ? '<button class="knapp pri" data-bjudskicka="' + esc(p.id) + '">Skicka länk</button>' : '<button class="knapp" data-bjudny="' + esc(p.id) + '">Skapa länk</button>';
+      return betygPerson(p.namn, du ? ' jag' : '', (fraga ? 'Stänga av länken? Betygen ligger kvar.' : du ? 'Du. Länken är till dina andra enheter' : pa ? 'Har en egen länk' : x ? 'Länken är avstängd' : 'Har ingen länk än') + '</small>'
+          + (pa && !fraga ? '<button class="lank" data-bjudfraga="' + esc(p.id) + '" aria-label="Stäng av länken till ' + esc(p.namn) + '">Stäng av</button>' : '') + '<small>', fraga ? '' : knapp)
+        + (fraga ? '<li class="valj"><div class="knappar"><button class="knapp pri" data-bjudav="' + esc(p.id) + '">Ja, stäng av</button><button class="knapp" data-gor="bjudavbryt">Avbryt</button></div></li>' : ''); }).join('') + '</ul>' : '')
+    + '<form class="nyperson" data-bjud="1"><label for="f-bjud">' + 'Lägg till en person' + '</label><div><input class="t" id="f-bjud" maxlength="20" autocomplete="off" enterkeyhint="done"><button class="knapp">Skapa länk</button></div><p class="fel" role="alert" hidden></p></form></div>';
 }
 async function sha256(t) { return [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map((x) => x.toString(16).padStart(2, '0')).join(''); }
 /* Sparar i Homey. Går det inte gäller inget, och då ska det inte heller se ut så. */
@@ -364,16 +394,17 @@ async function synkaNu() {
       return v ? homeyAnrop(bas, c, v.id, { method:'PUT', body:JSON.stringify({ value }) }) : homeyAnrop(bas, c, '', { method:'POST', body:JSON.stringify({ name:namn, type:'string', value }) }); };
     const [v, dar] = las(SPAR), [sv, sdar] = las(SEDDSPAR), gammal = franGammal(las(SEDDGAMMAL)[1]);
     let nytt = false, skriv = false;
-    const adr = Object.values(alla || {}).find((x) => x && x.name === 'film_adress_v1'), [bv, bdar] = las(BJUDSPAR);
-    BJUDADRESS = adr && /^https:\/\/[a-z0-9.-]+\.ts\.net(:\d+)?(\/[\w/-]*)?$/.test(adr.value) ? adr.value : '';
-    const nyInbj = Object.keys(INBJ).some((id) => !bdar[id] || INBJ[id][1] > bdar[id][1]);
-    for (const id of Object.keys(bdar)) if (Array.isArray(bdar[id]) && (!INBJ[id] || bdar[id][1] > INBJ[id][1])) INBJ[id] = bdar[id];
-    if (nyInbj) try { await spara(bv, BJUDSPAR, INBJ); INBJKLAR = true; } catch (e) {}
     /* Betygen har en egen variabel. Går den inte att spara ska nycklar och listor ändå synkas. */
     const [ihop, nyaBetyg] = slaIhop(SEDDA, slaIhop(sdar, gammal)[0]);
     if (nyaBetyg) { SEDDA = ihop; lsSet(SEDDSPAR, SEDDA); nytt = true; }
     const skickat = SEDDA; let gick = true;
     if (slaIhop(sdar, skickat)[1]) try { await spara(sv, SEDDSPAR, skickat); } catch (e) { gick = false; }
+    const adr = Object.values(alla || {}).find((x) => x && x.name === 'film_adress_v1'), [bv, bdar] = las(BJUDSPAR);
+    BJUDADRESS = adr && /^https:\/\/[a-z0-9.-]+\.ts\.net(:\d+)?(\/[\w/-]*)?$/.test(adr.value) ? adr.value : '';
+    const nyInbj = Object.keys(INBJ).some((id) => !bdar[id] || INBJ[id][1] > bdar[id][1]);
+    for (const id of Object.keys(bdar)) if (Array.isArray(bdar[id]) && (!INBJ[id] || bdar[id][1] > INBJ[id][1])) INBJ[id] = bdar[id];
+    INBJLAST = true; const hadeAgare = !!INBJ.agare; if (kollaAgare()) nytt = true;
+    if (nyInbj || (!hadeAgare && INBJ.agare)) try { await spara(bv, BJUDSPAR, INBJ); INBJKLAR = true; } catch (e) {}
     /* Kom ett nytt betyg medan det sparades är en ny synk redan på väg. */
     SPARLAGE = !gick ? 'fel' : slaIhop(skickat, SEDDA)[1] ? '' : 'homey';
     for (const f of Object.keys(FALT)) {
@@ -1139,7 +1170,7 @@ async function listKort(sort) {
 const listflikar = (sedda) => '<div class="seg listseg" role="group" aria-label="Vilken lista"><button data-lista="#minlista" aria-pressed="' + !sedda + '">Sparade</button><button data-lista="#sedda" aria-pressed="' + !!sedda + '">Sedda</button></div>';
 function gemensamt() {
   const n = gemensamma().length;
-  return n && jagId() ? '<div class="utannamn lost"><p>' + (n === 1 ? 'En titel är sparad' : n + ' titlar är sparade') + ' från när listan var gemensam. Är ' + (n === 1 ? 'den din?' : 'de dina?') + '</p><button class="knapp" data-gor="taoverlista">' + (n === 1 ? 'Ja, den är min' : 'Ja, de är mina') + '</button></div>' : '';
+  return n && jagId() && kanValja() ? '<div class="utannamn lost"><p>' + (n === 1 ? 'En titel är sparad' : n + ' titlar är sparade') + ' från när listan var gemensam. Är ' + (n === 1 ? 'den din?' : 'de dina?') + '</p><button class="knapp" data-gor="taoverlista">' + (n === 1 ? 'Ja, den är min' : 'Ja, de är mina') + '</button></div>' : '';
 }
 async function visaLista() {
   const jag = ++tur, l = listan(); topp('Min lista', true);
@@ -1237,6 +1268,8 @@ async function ritaSedda() {
 let byterJag = false;
 function vemVal(avbryt) {
   const jag = jagId();
+  if (!kanValja()) return Q.get('vagg') === '1' ? '<h3>Gemensam skärm</h3><p>Betyg och listor sköter var och en i sin egen telefon.</p>'
+    : '<h3>Inte kopplad till någon än</h3><p>Be ' + esc(agarNamn()) + ' om din egen länk och öppna den här, så får du egna betyg och en egen lista.</p>' + lankForm();
   return '<h3>Vem är du?</h3><p>Då får du egna betyg och en egen lista. De andra ser vilka betyg du har satt. Valet gäller den här enheten.</p>'
     + (personer().length ? '<div class="fval">' + personer().map((p) => '<button class="chip" data-vem="' + esc(p.id) + '" aria-pressed="' + (p.id === jag) + '">' + esc(p.namn) + '</button>').join('') + '</div>' : '')
     + '<form class="nyperson" data-person="ny"><label for="f-person">' + (personer().length ? 'Någon annan' : 'Ditt namn') + '</label><div><input class="t" id="f-person" maxlength="20" autocomplete="off" enterkeyhint="done"><button class="knapp pri">Lägg till</button></div><p class="fel" role="alert" hidden></p></form>'
@@ -1245,12 +1278,12 @@ function vemVal(avbryt) {
 /* Betyg från tiden innan det fanns personer. */
 function utanNamn() {
   const n = antalAv(UTANNAMN);
-  return n && jagId() ? '<div class="utannamn"><p>' + (n === 1 ? 'Ett betyg saknar' : n + ' betyg saknar') + ' namn. Är ' + (n === 1 ? 'det ditt?' : 'de dina?') + '</p><button class="knapp" data-gor="taover">' + (n === 1 ? 'Ja, det är mitt' : 'Ja, de är mina') + '</button></div>' : '';
+  return n && jagId() && kanValja() ? '<div class="utannamn"><p>' + (n === 1 ? 'Ett betyg saknar' : n + ' betyg saknar') + ' namn. Är ' + (n === 1 ? 'det ditt?' : 'de dina?') + '</p><button class="knapp" data-gor="taover">' + (n === 1 ? 'Ja, det är mitt' : 'Ja, de är mina') + '</button></div>' : '';
 }
 function vemKort() {
   const id = jagId();
-  return (gast() ? '<h3>Ditt namn</h3><p>De andra ser det vid dina betyg.</p>' : vemVal() + utanNamn()) + (id ? '<form class="nyperson" data-person="byt"><label for="f-namn">Ändra namnet ' + esc(namnPa(id)) + '</label><div><input class="t" id="f-namn" maxlength="20" autocomplete="off" value="' + esc(namnPa(id)) + '"><button class="knapp">Spara</button></div><p class="fel" role="alert" hidden></p></form>'
-    + (gast() || antalAv(id) || listan().length ? '' : '<button class="lank" data-gor="bortperson">Ta bort ' + esc(namnPa(id)) + '</button>') : '');
+  return (id && !kanValja() ? '<h3>Ditt namn</h3><p>De andra ser det vid dina betyg.</p>' : vemVal() + utanNamn()) + (id ? '<form class="nyperson" data-person="byt"><label for="f-namn">Ändra namnet ' + esc(namnPa(id)) + '</label><div><input class="t" id="f-namn" maxlength="20" autocomplete="off" value="' + esc(namnPa(id)) + '"><button class="knapp">Spara</button></div><p class="fel" role="alert" hidden></p></form>'
+    + (!kanValja() || id === AGARE || antalAv(id) || listan().length ? '' : '<button class="lank" data-gor="bortperson">Ta bort ' + esc(namnPa(id)) + '</button>') : '');
 }
 function sparaPerson(form) {
   const inp = form.querySelector('input'), namn = inp.value.trim().replace(/\s+/g, ' '), fel = form.querySelector('.fel'), byt = form.dataset.person === 'byt', jag = jagId();
@@ -1309,7 +1342,7 @@ function betygRad(k) {
       + (s ? '<button class="lank" data-betyg="0">Ta bort betyget</button>' : '') + '</li>'
     : s ? jag('Sett ' + seddDag(s), '<button class="rund" data-gor="betygandra" aria-label="Ändra ditt betyg">' + IK.penna + '</button>' + betygTal(s.b))
     : jag('Har du sett den?', '<button class="knapp pri" data-gor="betygandra">Sätt betyg</button>');
-  return '<div class="betygh"><h3>Betyg</h3>' + (gast() ? '' : '<button class="lank" data-gor="bytjag">Byt person</button>') + '</div>' + lista(min + andra) + (s ? '<p class="sparfel">' + sparRad() + '</p>' : '');
+  return '<div class="betygh"><h3>Betyg</h3>' + (kanValja() ? '<button class="lank" data-gor="bytjag">Byt person</button>' : '') + '</div>' + lista(min + andra) + (s ? '<p class="sparfel">' + sparRad() + '</p>' : '');
 }
 /* Öppnar och stänger skalan. Fokus följer med, annars tappar tangentbord och uppläsning bort sig. */
 function visaSkala(pa) {
@@ -1587,7 +1620,7 @@ document.addEventListener('click', (ev) => {
   else if (d.spara) {
     const har = listan().includes(d.spara), v = $('mittbetyg');
     if (!jagId()) {
-      if (v) { skaSparas = d.spara; v.scrollIntoView({ block:'center' }); toast('Välj vem du är, så sparas den i din lista'); }
+      if (v) { skaSparas = d.spara; v.scrollIntoView({ block:'center' }); toast(kanValja() ? 'Välj vem du är, så sparas den i din lista' : 'Enheten är inte kopplad till någon än'); }
       return;
     }
     spara(d.spara, !har);
