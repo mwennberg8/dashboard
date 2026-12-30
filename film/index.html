@@ -138,6 +138,8 @@ svg{width:20px;height:20px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-wi
   background:rgba(24,28,36,.9);color:#eceff4;font-size:12.5px;font-weight:700;white-space:nowrap}
 .sedd{position:absolute;top:6px;right:6px;height:26px;padding:0 8px 0 6px;border-radius:8px;display:flex;align-items:center;gap:4px;
   background:rgba(24,28,36,.9);color:#ebcb8b;font-size:13px;font-weight:760;font-variant-numeric:tabular-nums}
+.sedd.annan{color:#cdd6e2;padding-left:4px}
+.sedd.annan i{min-width:18px;height:18px;padding:0 3px;border-radius:5px;display:flex;align-items:center;justify-content:center;background:#566178;color:#fff;font-style:normal;font-size:11.5px}
 .sedd svg{width:13px;height:13px;stroke-width:3}
 .dom i{width:8px;height:8px;margin-left:5px;border-radius:50%;background:#9aa3b3;flex:0 0 auto}
 .dom.ingar{color:#c3dcae}.dom.gratis{color:#c3dcae}.dom.hyr{color:#f0c39b}.dom.hyr i{background:#d08770}
@@ -197,6 +199,27 @@ svg{width:20px;height:20px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-wi
 .skala [aria-pressed=true]{background:var(--gold);color:#242933}
 .mittb .lank{margin:6px 0 -8px}
 @media (max-width:379px){.skala{grid-template-columns:repeat(5,1fr);gap:6px}}
+.mitth{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.mittb .mitth .lank{margin:-10px 0;min-width:0;text-align:right}
+.andras{list-style:none;margin:14px -15px -15px;border-top:1px solid var(--line)}
+.andras li{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 15px}
+.andras li+li{border-top:1px solid var(--line)}
+.andras span:first-child{flex:1;min-width:0}
+.andras b{display:block;font-size:15px;font-weight:680;overflow-wrap:anywhere}
+.andras small{display:block;font-size:13px;color:var(--faint)}
+.btg{min-width:38px;height:34px;padding:0 9px;border-radius:9px;display:flex;align-items:center;justify-content:center;background:var(--line);font-size:16px;font-weight:760;font-variant-numeric:tabular-nums}
+.mittb .fval .chip,.kort .fval .chip{background:var(--line)}
+.mittb .fval .chip[aria-pressed=true],.kort .fval .chip[aria-pressed=true]{background:var(--ink)}
+.nyperson{margin-top:14px}
+.nyperson label{font-size:14px;font-weight:680;overflow-wrap:anywhere}
+.nyperson div{display:flex;gap:8px;margin-top:6px}
+.nyperson input.t{flex:1;min-width:0;height:48px;margin:0;padding:0 14px;border-radius:13px;border:1px solid var(--line);background:var(--bg);font-size:16px}
+.kort .nyperson input.t{margin:0}
+.nyperson .knapp{flex:0 0 auto}
+.kort .nyperson .knapp:not(.pri),.utannamn .knapp{background:var(--line);box-shadow:none}
+.utannamn{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;margin-top:16px;padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--gold) 20%,transparent)}
+.utannamn p{margin:0;font-size:14.5px;color:var(--ink)}
+#seddagare .utannamn{margin:4px var(--kant) 12px}
 .listseg{margin-bottom:6px}
 .antal{padding:4px var(--kant) 8px;font-size:14px;color:var(--faint)}
 .sparlage[data-lage=fel],.sparlage[data-lage=ingen]{color:var(--warm-t)}

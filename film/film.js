@@ -14,8 +14,8 @@
  *   OMDb (www.omdbapi.com): IMDb:s betyg. Valfri, egen nyckel, runt 1 000 frågor
  *     om dagen. Ett betyg sparas i 30 dygn. Utan nyckel gäller TMDB:s betyg.
  *
- * EGNA BETYG sparas på enheten och i Homeys Logic-variabel film_sedda_v1. En titel
- * med betyg räknas som sedd.
+ * EGNA BETYG sparas per person, på enheten och i Homeys Logic-variabel film_sedda_v2.
+ * Den som satt ett betyg har sett titeln.
  *
  * NYCKLAR OCH VAL sparas på enheten och i Homeys Logic-variabel film_app_v1, så
  * att telefonerna och väggplattan får samma. Nyckeln ska aldrig in i repot, som
@@ -100,25 +100,53 @@ const mitt = (f) => (DEMO ? (f in DEMOVAL ? DEMOVAL[f] : FALT[f]) : val(f));
 const mina = () => mitt('mina') || [];
 const listan = () => mitt('lista') || [];
 
-/* Egna betyg: { m603:[betyg, ändrat, sedd] }, tiderna i sekunder. Betyg 0 = borttaget,
-   och ligger kvar så att en annan skärm inte lägger tillbaka det. Slås ihop titel för
-   titel, till skillnad från fälten ovan: två telefoner kan sätta betyg samtidigt. */
-const SEDDSPAR = 'film_sedda_v1', DEMOSEDDA = {};
-let SEDDA = lsGet(SEDDSPAR, {}) || {};
-const seddAv = (k) => { const x = (DEMO ? DEMOSEDDA : SEDDA)[k]; return x && Number(x[0]) > 0 ? { b:Number(x[0]), t:Number(x[2]) || 0 } : null; };
-const seddaNycklar = () => Object.keys(DEMO ? DEMOSEDDA : SEDDA).filter(seddAv);
+/* Egna betyg, ett per person och titel. En platt lista, tiderna i sekunder:
+     'p.x7k2'    : [namn, ändrat]          personen, namn '' = borttagen
+     'm603.x7k2' : [betyg, ändrat, sedd]   betyg 0 = borttaget
+   Det borttagna ligger kvar så att en annan skärm inte lägger tillbaka det. Slås ihop
+   rad för rad, till skillnad från fälten ovan: två telefoner kan sätta betyg samtidigt.
+   Betygen från v1042–v1049 hade ingen person (film_sedda_v1, 'm603'). De läses in
+   som person 0 tills någon säger att de är deras. */
+const SEDDSPAR = 'film_sedda_v2', SEDDGAMMAL = 'film_sedda_v1', UTANNAMN = '0';
 /* [allt från båda, om b hade något nyare än a] */
 function slaIhop(a, b) {
   const ut = Object.assign({}, a); let nytt = false;
-  for (const k of Object.keys(b || {})) if (/^[mt]\d+$/.test(k) && Array.isArray(b[k]) && (!a[k] || b[k][1] > a[k][1])) { ut[k] = b[k]; nytt = true; }
+  for (const k of Object.keys(b || {})) if (/^(p|[mt]\d+)\.[a-z0-9]+$/.test(k) && Array.isArray(b[k]) && (!a[k] || b[k][1] > a[k][1])) { ut[k] = b[k]; nytt = true; }
   return [ut, nytt];
 }
-function sattBetyg(k, b) {
-  const nu = Math.floor(Date.now() / 1000), fore = seddAv(k);
+const franGammal = (o) => Object.fromEntries(Object.keys(o || {}).filter((k) => /^[mt]\d+$/.test(k)).map((k) => [k + '.' + UTANNAMN, o[k]]));
+const lasSedda = () => slaIhop(slaIhop({}, lsGet(SEDDSPAR, {}))[0], franGammal(lsGet(SEDDGAMMAL, {})))[0];
+let SEDDA = lasSedda();
+const DEMOSEDDA = { 'p.a':['Alex', 1], 'p.b':['Kim', 1], 'm11.b':[8, 1, 1798000000], 'm12.a':[7, 1, 1797900000], 'm12.b':[5, 1, 1797900000] };
+const seddData = () => (DEMO ? DEMOSEDDA : SEDDA);
+const personer = () => Object.keys(seddData()).filter((k) => k.startsWith('p.') && seddData()[k][0]).map((k) => ({ id:k.slice(2), namn:String(seddData()[k][0]) })).sort((a, b) => a.namn.localeCompare(b.namn, 'sv'));
+/* Vem som använder enheten. Väljs en gång, och gäller bara här. */
+let JAGVAL = lsGet('film_jag', ''), DEMOJAG = 'a';
+function jagId() { const id = DEMO ? DEMOJAG : JAGVAL, p = id && seddData()['p.' + id]; return p && p[0] ? id : ''; }
+const namnPa = (id) => { const p = seddData()['p.' + id]; return p && p[0] ? String(p[0]) : 'Utan namn'; };
+const betygAv = (k, id) => { const x = id && seddData()[k + '.' + id]; return x && Number(x[0]) > 0 ? { id, b:Number(x[0]), t:Number(x[2]) || 0 } : null; };
+const mittAv = (k) => betygAv(k, jagId());
+/* De andras betyg på en titel, det senaste först. */
+const andrasAv = (k) => [...personer().map((p) => p.id), UTANNAMN].filter((id) => id !== jagId()).map((id) => betygAv(k, id)).filter(Boolean).sort((a, b) => b.t - a.t);
+const seddaNycklar = () => [...new Set(Object.keys(seddData()).filter((k) => !k.startsWith('p.') && Number(seddData()[k][0]) > 0).map((k) => k.split('.')[0]))];
+const antalAv = (id) => seddaNycklar().filter((k) => betygAv(k, id)).length;
+/* Ändrar rader: f får listan och skriver i den. */
+function andraSedda(f) {
+  const nu = Math.floor(Date.now() / 1000);
+  if (DEMO) { f(DEMOSEDDA, nu); return; }
   /* Appen kan vara öppen både för sig och inne i Dashboard, med samma lagring. */
-  if (!DEMO) SEDDA = slaIhop(SEDDA, lsGet(SEDDSPAR, {}))[0];
-  (DEMO ? DEMOSEDDA : SEDDA)[k] = [b, nu, fore ? fore.t : nu];
-  if (!DEMO) { lsSet(SEDDSPAR, SEDDA); SPARLAGE = ''; ritaSparlage(); synkaSnart(); }
+  SEDDA = slaIhop(SEDDA, lsGet(SEDDSPAR, {}))[0]; f(SEDDA, nu);
+  lsSet(SEDDSPAR, SEDDA); SPARLAGE = ''; ritaSparlage(); synkaSnart();
+}
+function sattBetyg(k, b) {
+  const id = jagId(), fore = mittAv(k); if (!id) return;
+  andraSedda((l, nu) => { l[k + '.' + id] = [b, nu, fore ? fore.t : nu]; });
+}
+function valjJag(id) { if (DEMO) DEMOJAG = id; else { JAGVAL = id; lsSet('film_jag', id); } }
+/* Lägger betygen utan namn på den som använder enheten. */
+function taOverBetyg() {
+  const id = jagId(); if (!id) return;
+  andraSedda((l, nu) => { for (const k of seddaNycklar()) { const g = betygAv(k, UTANNAMN); if (!g) continue; if (!betygAv(k, id)) l[k + '.' + id] = [g.b, nu, g.t]; l[k + '.' + UTANNAMN] = [0, nu, g.t]; } });
 }
 
 /* ===================== Homey ===================== */
@@ -146,7 +174,7 @@ async function homeyAnrop(bas, c, vag, opt) {
     return await r.json();
   } finally { clearTimeout(tid); }
 }
-let synkTid = 0, synkPagar = null;
+let synkTid = 0, synkPagar = null, SYNKAD = 0;
 /* Var betygen finns just nu, utskrivet där de visas: '' = inte klart, 'homey',
    'ingen' = enheten saknar inloggning till Homey, 'fel' = Homey tog inte emot dem. */
 let SPARLAGE = '';
@@ -158,7 +186,7 @@ function synkaSnart() { clearTimeout(synkTid); synkTid = setTimeout(synka, 1200)
 function synka() {
   if (synkPagar) return synkPagar.then(synka);
   synkPagar = synkaNu().catch(() => false);
-  return synkPagar.finally(() => { synkPagar = null; ritaSparlage(); });
+  return synkPagar.finally(() => { synkPagar = null; SYNKAD = Date.now(); ritaSparlage(); });
 }
 async function synkaNu() {
   const c = cred(); if (!c || DEMO) { SPARLAGE = 'ingen'; return false; }
@@ -168,10 +196,10 @@ async function synkaNu() {
     const las = (namn) => { const v = Object.values(alla || {}).find((x) => x && x.name === namn); let d = {}; try { d = v ? JSON.parse(v.value) || {} : {}; } catch (e) {} return [v, d]; };
     const spara = (v, namn, d) => { const value = JSON.stringify(d);
       return v ? homeyAnrop(bas, c, v.id, { method:'PUT', body:JSON.stringify({ value }) }) : homeyAnrop(bas, c, '', { method:'POST', body:JSON.stringify({ name:namn, type:'string', value }) }); };
-    const [v, dar] = las(SPAR), [sv, sdar] = las(SEDDSPAR);
+    const [v, dar] = las(SPAR), [sv, sdar] = las(SEDDSPAR), gammal = franGammal(las(SEDDGAMMAL)[1]);
     let nytt = false, skriv = false;
     /* Betygen har en egen variabel. Går den inte att spara ska nycklar och listor ändå synkas. */
-    const [ihop, nyaBetyg] = slaIhop(SEDDA, sdar);
+    const [ihop, nyaBetyg] = slaIhop(SEDDA, slaIhop(sdar, gammal)[0]);
     if (nyaBetyg) { SEDDA = ihop; lsSet(SEDDSPAR, SEDDA); nytt = true; }
     const skickat = SEDDA; let gick = true;
     if (slaIhop(sdar, skickat)[1]) try { await spara(sv, SEDDSPAR, skickat); } catch (e) { gick = false; }
@@ -553,14 +581,20 @@ const arAv = (t) => String(t.release_date || t.first_air_date || '').slice(0, 4)
 const typAv = (t, reserv) => (t.media_type === 'tv' || t.media_type === 'movie' ? t.media_type : reserv);
 const adress = (typ, id) => '#' + (typ === 'tv' ? 'serie' : 'film') + '/' + id;
 const ritad = (t) => '<span class="ritad" style="--h:' + ((t.id * 47) % 360) + '">' + esc(titelAv(t)) + '</span>';
-function kort(t, typ, visaTmdb) {
+function kort(t, typ, visaTmdb, vem) {
   const imdbB = harImdb() ? imdbSparat(typ, t) : 0;
   const b = imdbB ? 'IMDb ' + betygText(imdbB) : visaTmdb && !sortImdb() && t.vote_count > 10 ? 'TMDB ' + betygText(t.vote_average) : '';
   return '<a class="tit" href="' + adress(typ, t.id) + '" style="text-decoration:none" data-dom="' + typ + '/' + t.id + '"><span class="affisch">'
     + ritad(t) + (t.poster_path ? '<img src="' + esc(bild(t.poster_path, 'w342')) + '" alt="" loading="lazy" style="position:relative">' : '')
-    + seddMarke(typ[0] + t.id) + '</span><b>' + esc(titelAv(t)) + '</b><small>' + [arAv(t), b].filter(Boolean).map(esc).join(' · ') + '</small></a>';
+    + seddMarke(typ[0] + t.id, vem) + '</span><b>' + esc(titelAv(t)) + '</b><small>' + [arAv(t), b].filter(Boolean).map(esc).join(' · ') + '</small></a>';
 }
-function seddMarke(k) { const s = seddAv(k); return s ? '<span class="sedd" aria-label="Sedd, mitt betyg ' + s.b + '">' + IK.bock + s.b + '</span>' : ''; }
+/* Bock = jag har sett den. Har bara någon annan sett den står den personens bokstav i
+   stället. vem = visa just den personens betyg. */
+function seddMarke(k, vem) {
+  const jag = jagId(), s = vem ? betygAv(k, vem) : mittAv(k) || andrasAv(k)[0]; if (!s) return '';
+  return s.id === jag ? '<span class="sedd" aria-label="Du har sett den, ditt betyg ' + s.b + '">' + IK.bock + s.b + '</span>'
+    : '<span class="sedd annan" aria-label="' + esc(namnPa(s.id)) + ' har sett den, betyg ' + s.b + '"><i>' + (s.id === UTANNAMN ? '?' : esc([...namnPa(s.id)][0].toUpperCase())) + '</i>' + s.b + '</span>';
+}
 const vantar = (n) => Array(n).fill('<span class="tit vantar" aria-hidden="true"><span class="affisch"></span></span>').join('');
 
 /* Märket på affischen hämtas först när den syns. Är en tjänst vald är urvalet
@@ -890,9 +924,9 @@ const SEDDINFO = 'film_seddinfo_v1', DEMOINFO = {};
 const infoAv = (t) => ({ id:t.id, title:titelAv(t), release_date:datumAv(t), poster_path:t.poster_path || '', genre_ids:t.genre_ids || (t.genres || []).map((g) => g.id), vote_average:t.vote_average || 0, vote_count:t.vote_count || 0, original_language:t.original_language || '' });
 function sparaInfo(nya) {
   if (DEMO) { Object.assign(DEMOINFO, nya); return; }
-  const l = lsGet(SEDDINFO, {}) || {};
+  const l = lsGet(SEDDINFO, {}) || {}, kvar = new Set(seddaNycklar());
   for (const k of Object.keys(nya)) l[k] = { d:dagNr(), t:nya[k] };
-  for (const k of Object.keys(l)) if (!seddAv(k)) delete l[k];
+  for (const k of Object.keys(l)) if (!kvar.has(k)) delete l[k];
   lsSet(SEDDINFO, l);
 }
 async function seddaTitlar() {
@@ -901,15 +935,24 @@ async function seddaTitlar() {
     const typ = k[0] === 't' ? 'tv' : 'movie', x = har[k];
     let t = x && dagNr() - x.d < 30 ? x.t : null;
     if (!t) try { t = nya[k] = infoAv(await tmdb(typ + '/' + k.slice(1), { language:'sv-SE' })); } catch (e) { t = x ? x.t : null; }
-    return { k, typ, t, s:seddAv(k) };
+    return { k, typ, t };
   }));
   if (Object.keys(nya).length) sparaInfo(nya);
   return l;
 }
-const SEDDSORT = () => [['', 'Senast sedda'], ['mitt', 'Mitt högsta betyg'], ['mittlagt', 'Mitt lägsta betyg'], ['betyg', harImdb() ? 'Högst på IMDb' : 'Högst på TMDB'], ...SORT.slice(2), ['titel', 'A till Ö']];
+const SEDDSORT = () => [['', 'Senast sedda'], ['mitt', 'Högst betyg'], ['mittlagt', 'Lägst betyg'], ['betyg', harImdb() ? 'Högst på IMDb' : 'Högst på TMDB'], ...SORT.slice(2), ['titel', 'A till Ö']];
 const SEDDTYP = [['', 'Film och serier'], ['movie', 'Filmer'], ['tv', 'Serier']];
 const SEDDBETYG = [['', 'Alla betyg'], ...[10, 9, 8, 7, 6, 5].map((n) => [String(n), n === 10 ? 'Betyg 10' : 'Betyg ' + n + ' och uppåt']), ['lagt', 'Betyg under 5']];
-const SEDDTOMT = () => ({ typ:'', genre:'', betyg:'', ar:'' });
+const SEDDVEM = () => { const jag = jagId(), andra = personer().filter((p) => p.id !== jag).map((p) => [p.id, p.namn + ' har sett']);
+  return jag ? [['', 'Jag har sett'], ...andra, ...(andra.length || antalAv(UTANNAMN) ? [['inte', 'Andra har sett, inte jag'], ['alla', 'Alla']] : [])] : [['', 'Alla'], ...andra]; };
+/* Betyget som gäller i listan, efter vem man valt. Null = titeln hör inte dit. */
+function seddS(k) {
+  const v = SF.vem, mitt = mittAv(k);
+  if (v === 'inte') return mitt ? null : andrasAv(k)[0] || null;
+  if (v === 'alla' || (!v && !jagId())) return mitt || andrasAv(k)[0] || null;
+  return v ? betygAv(k, v) : mitt;
+}
+const SEDDTOMT = () => ({ vem:'', typ:'', genre:'', betyg:'', ar:'' });
 let SF = SEDDTOMT(), SEDDORDN = '', seddLista = [], seddTur = 0;
 function seddPassar(x) {
   if (SF.typ && x.typ !== SF.typ) return false;
@@ -925,51 +968,110 @@ async function seddSortera(l) {
   if (s === 'titel') return l.sort((a, b) => titelAv(a.t).localeCompare(titelAv(b.t), 'sv'));
   return sortera(l, s);
 }
-const seddVal = (f, alla) => valChip('sedda:' + f, SF[f], alla, { typ:'Film eller serie', genre:'Genre', betyg:'Mitt betyg', ar:'Årtal' }[f]);
+const seddVal = (f, alla) => valChip('sedda:' + f, SF[f], alla, { vem:'Vem som har sett', typ:'Film eller serie', genre:'Genre', betyg:'Betyg', ar:'Årtal' }[f]);
 async function visaSedda() {
   const jag = ++tur, n = seddaNycklar().length; topp('Min lista', true);
   if (!n) { ovrig.innerHTML = listflikar(true) + '<div class="tom"><b>Inget sett än</b>Öppna en film eller serie du har sett och sätt ett betyg, så hamnar den här.</div>'; return; }
-  ovrig.innerHTML = listflikar(true) + '<div class="chips filterrad" id="seddval"></div><p class="antal"><span id="seddantal" role="status"></span>. ' + sparRad() + '</p><div id="seddrot"><div class="galler">' + vantar(Math.min(12, n)) + '</div></div>';
+  ovrig.innerHTML = listflikar(true) + '<div class="chips filterrad" id="seddval"></div><p class="antal"><span id="seddantal" role="status"></span>. ' + sparRad() + '</p><div id="seddagare">' + utanNamn() + '</div><div id="seddrot"><div class="galler">' + vantar(Math.min(12, n)) + '</div></div>';
   const l = await seddaTitlar(); if (jag !== tur) return;
   seddLista = l.filter((x) => x.t);
   if (!seddLista.length) { ovrig.innerHTML = listflikar(true) + felruta(new Fel('nat', 'Filmdatabasen svarar inte.'), true); return; }
   ritaSedda();
 }
 async function ritaSedda() {
-  const jag = tur, denna = ++seddTur, saknas = seddaNycklar().length - seddLista.length;
+  const jag = tur, denna = ++seddTur, saknas = seddaNycklar().length - seddLista.length, vem = SEDDVEM();
+  if (!vem.some((v) => v[0] === SF.vem)) SF.vem = '';
+  const bas = seddLista.map((x) => ({ ...x, s:seddS(x.k) })).filter((x) => x.s);
   /* Bara genrer som finns i listan går att välja. */
-  const genrer = [['', 'Alla genrer'], ...GENRER.filter((g) => seddLista.some((x) => harGenre(x, g[0]))).map((g) => [g[0], g[1]])];
+  const genrer = [['', 'Alla genrer'], ...GENRER.filter((g) => bas.some((x) => harGenre(x, g[0]))).map((g) => [g[0], g[1]])];
   if (!genrer.some((g) => g[0] === SF.genre)) SF.genre = '';
-  const pa = Object.values(SF).some(Boolean), x = $('seddval').scrollLeft;
-  $('seddval').innerHTML = sortVal('sedda', SEDDORDN, SEDDSORT()) + seddVal('typ', SEDDTYP) + seddVal('genre', genrer) + seddVal('betyg', SEDDBETYG) + seddVal('ar', ARVAL)
-    + (pa ? rensaChip('seddrensa') : '');
+  const pa = !!(SF.typ || SF.genre || SF.betyg || SF.ar), x = $('seddval').scrollLeft;
+  $('seddval').innerHTML = sortVal('sedda', SEDDORDN, SEDDSORT()) + (vem.length > 1 ? seddVal('vem', vem) : '') + seddVal('typ', SEDDTYP) + seddVal('genre', genrer) + seddVal('betyg', SEDDBETYG) + seddVal('ar', ARVAL)
+    + (pa || SF.vem ? rensaChip('seddrensa') : '');
   $('seddval').scrollLeft = x;
-  const urv = seddLista.filter(seddPassar), l = await seddSortera(urv); if (jag !== tur || denna !== seddTur) return;
-  $('seddantal').textContent = (pa ? urv.length + ' av ' + seddLista.length : String(seddLista.length)) + ((pa ? seddLista.length : urv.length) === 1 ? ' titel' : ' titlar') + (saknas > 0 ? ', ' + saknas + ' gick inte att hämta just nu' : '');
-  $('seddrot').innerHTML = l.length ? '<div class="galler">' + l.map((y) => kort(y.t, y.typ, SEDDORDN === 'betyg')).join('') + '</div>'
+  const urv = bas.filter(seddPassar), l = await seddSortera(urv); if (jag !== tur || denna !== seddTur) return;
+  $('seddantal').textContent = (pa ? urv.length + ' av ' : '') + bas.length + (bas.length === 1 ? ' titel' : ' titlar') + (saknas > 0 ? ', ' + saknas + ' gick inte att hämta just nu' : '');
+  $('seddrot').innerHTML = l.length ? '<div class="galler">' + l.map((y) => kort(y.t, y.typ, SEDDORDN === 'betyg', y.s.id)).join('') + '</div>'
+    : !bas.length ? '<div class="tom"><b>Inget här än</b>' + (SF.vem ? 'Ingen titel passar det valet.' : 'Öppna en film eller serie du har sett och sätt ett betyg. Vad de andra har sett väljer du ovanför.') + '</div>'
     : '<div class="tom"><b>Inget passar valen</b><div class="knappar"><button class="knapp" data-gor="seddrensa">Rensa valen</button></div></div>';
   bevaka($('seddrot'));
 }
 
-/* Betygsraden på titelsidan. */
-function betygRad(k) {
-  const s = seddAv(k), dag = s && new Date(s.t * 1000).toLocaleDateString('sv-SE', { day:'numeric', month:'long', year:'numeric' });
-  return '<h3>Mitt betyg</h3><p>' + (s ? 'Sedd, betyg satt ' + dag + '. ' + sparRad() : 'Har du sett den? Sätt ett betyg, så hamnar den bland Sedda.') + '</p><div class="skala" role="group" aria-label="Mitt betyg, från 1 till 10">'
-    + [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => '<button data-betyg="' + n + '" aria-pressed="' + !!(s && s.b === n) + '"' + (s && n < s.b ? ' class="under"' : '') + '>' + n + '</button>').join('') + '</div>'
-    + (s ? '<button class="lank" data-betyg="0">Ta bort betyget</button>' : '');
+/* ===================== Vem =====================
+   Valet av person. Visas på titelsidan första gången man ska sätta betyg, när man
+   trycker på Byt, och på sidan Tjänster. */
+let byterJag = false;
+function vemVal(avbryt) {
+  const jag = jagId();
+  return '<h3>Vem är du?</h3><p>Då får du egna betyg, och de andra ser vem som har satt vilket. Valet gäller den här enheten.</p>'
+    + (personer().length ? '<div class="fval">' + personer().map((p) => '<button class="chip" data-vem="' + esc(p.id) + '" aria-pressed="' + (p.id === jag) + '">' + esc(p.namn) + '</button>').join('') + '</div>' : '')
+    + '<form class="nyperson" data-person="ny"><label for="f-person">' + (personer().length ? 'Någon annan' : 'Ditt namn') + '</label><div><input class="t" id="f-person" maxlength="20" autocomplete="off" enterkeyhint="done"><button class="knapp pri">Lägg till</button></div><p class="fel" role="alert" hidden></p></form>'
+    + (avbryt ? '<button class="lank" data-gor="vemavbryt">Avbryt</button>' : '');
 }
-/* När listan öppnas: hämta betyg från andra skärmar, och skicka det som inte gått fram. */
+/* Betyg från tiden innan det fanns personer. */
+function utanNamn() {
+  const n = antalAv(UTANNAMN);
+  return n && jagId() ? '<div class="utannamn"><p>' + (n === 1 ? 'Ett betyg saknar' : n + ' betyg saknar') + ' namn. Är ' + (n === 1 ? 'det ditt?' : 'de dina?') + '</p><button class="knapp" data-gor="taover">' + (n === 1 ? 'Ja, det är mitt' : 'Ja, de är mina') + '</button></div>' : '';
+}
+function vemKort() {
+  const id = jagId();
+  return vemVal() + utanNamn() + (id ? '<form class="nyperson" data-person="byt"><label for="f-namn">Ändra namnet ' + esc(namnPa(id)) + '</label><div><input class="t" id="f-namn" maxlength="20" autocomplete="off" value="' + esc(namnPa(id)) + '"><button class="knapp">Spara</button></div><p class="fel" role="alert" hidden></p></form>'
+    + (antalAv(id) ? '' : '<button class="lank" data-gor="bortperson">Ta bort ' + esc(namnPa(id)) + '</button>') : '');
+}
+function sparaPerson(form) {
+  const inp = form.querySelector('input'), namn = inp.value.trim().replace(/\s+/g, ' '), fel = form.querySelector('.fel'), byt = form.dataset.person === 'byt', jag = jagId();
+  const visa = (t) => { fel.textContent = t; fel.hidden = false; inp.focus(); };
+  if (!namn) { visa('Skriv ett namn först.'); return; }
+  const finns = personer().find((p) => p.namn.toLowerCase() === namn.toLowerCase());
+  if (byt) {
+    if (finns && finns.id !== jag) { visa('Det finns redan någon som heter ' + finns.namn + '.'); return; }
+    andraSedda((l, nu) => { l['p.' + jag] = [namn, nu]; }); toast('Namnet är ändrat'); ritaVem(); return;
+  }
+  /* Finns namnet redan är det den personen, inte en till. */
+  let id = finns && finns.id;
+  if (!id) { id = Math.random().toString(36).slice(2, 8).padEnd(6, '0'); andraSedda((l, nu) => { l['p.' + id] = [namn, nu]; }); }
+  bytTill(id);
+}
+function bytTill(id) { valjJag(id); byterJag = false; SF.vem = ''; ritaVem(); toast(id ? 'Du är ' + namnPa(id) : 'Ingen är vald'); }
+/* Allt som beror på vem man är och vad som är satt ritas om där det står. */
+function ritaVem() {
+  if ($('mittbetyg') && titelInfo) $('mittbetyg').innerHTML = betygRad(titelInfo.k);
+  if ($('vemkort')) $('vemkort').innerHTML = vemKort();
+  for (const a of document.querySelectorAll('[data-dom] .affisch')) {
+    const [typ, id] = a.parentElement.dataset.dom.split('/'), m = a.querySelector('.sedd'); if (m) m.remove();
+    a.insertAdjacentHTML('beforeend', seddMarke(typ[0] + id));
+  }
+}
+
+/* Betygsraden på titelsidan: mitt betyg, och under det vad de andra har satt. */
+const seddDag = (s) => (s.t ? new Date(s.t * 1000).toLocaleDateString('sv-SE', { day:'numeric', month:'long', year:'numeric' }) : '');
+function andraRader(k) {
+  const l = personer().filter((p) => p.id !== jagId()).map((p) => ({ namn:p.namn, s:betygAv(k, p.id) })), g = betygAv(k, UTANNAMN);
+  if (g) l.push({ namn:'Utan namn', s:g });
+  return l.length ? '<ul class="andras">' + l.map((x) => '<li><span><b>' + esc(x.namn) + '</b><small>' + (x.s ? 'Sett, betyg satt ' + seddDag(x.s) : 'Har inte sett den') + '</small></span>' + (x.s ? '<span class="btg">' + x.s.b + '</span>' : '') + '</li>').join('') + '</ul>' : '';
+}
+function betygRad(k) {
+  if (!jagId() || byterJag) return vemVal(byterJag && jagId()) + (jagId() ? '' : andraRader(k));
+  const s = mittAv(k);
+  return '<div class="mitth"><h3>Mitt betyg</h3><button class="lank" data-gor="bytjag" aria-label="Byt person, nu ' + esc(namnPa(jagId())) + '">' + esc(namnPa(jagId())) + ' · Byt</button></div><p>' + (s ? 'Du har sett den, betyg satt ' + seddDag(s) + '. ' + sparRad() : 'Du har inte sett den. Har du det? Sätt ett betyg.') + '</p><div class="skala" role="group" aria-label="Mitt betyg, från 1 till 10">'
+    + [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => '<button data-betyg="' + n + '" aria-pressed="' + !!(s && s.b === n) + '"' + (s && n < s.b ? ' class="under"' : '') + '>' + n + '</button>').join('') + '</div>'
+    + (s ? '<button class="lank" data-betyg="0">Ta bort betyget</button>' : '') + andraRader(k);
+}
+/* Hämtar de andras betyg, och skickar det som inte gått fram: när listan öppnas, och
+   när en titel öppnas eller appen tas fram igen om det var en stund sedan. */
 let forstaSynk = false;
-function hamtaBetyg() { if (forstaSynk) synka().then((nytt) => { if (nytt && location.hash === '#sedda') visaSedda(); }); }
-let titelInfo = null;   // titeln som visas: { k, dom, t }
+function hamtaBetyg(minst = 0) {
+  if (!forstaSynk || Date.now() - SYNKAD < minst) return;
+  synka().then((nytt) => { if (nytt) { if (location.hash === '#sedda') visaSedda(); else if (!byterJag) ritaVem(); } });
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) hamtaBetyg(3e4); });
+let titelInfo = null;   // titeln som visas: { k, t }
 function tryckBetyg(n) {
-  const { k, dom, t } = titelInfo, fore = seddAv(k);
+  const { k, t } = titelInfo, fore = mittAv(k);
   if (fore && fore.b === n) return;
   sattBetyg(k, n); if (n) sparaInfo({ [k]:t });
-  $('mittbetyg').innerHTML = betygRad(k);
+  ritaVem();   // startsidan ligger kvar i bakgrunden, och märket ska stämma när man går tillbaka
   const kn = $('mittbetyg').querySelector('[data-betyg="' + (n || fore.b) + '"]'); if (kn) kn.focus({ preventScroll:true });
-  /* Startsidan ligger kvar i bakgrunden: märket på affischen ska stämma när man går tillbaka. */
-  for (const a of document.querySelectorAll('[data-dom="' + dom + '"] .affisch')) { const m = a.querySelector('.sedd'); if (m) m.remove(); a.insertAdjacentHTML('beforeend', seddMarke(k)); }
   toast(!n ? 'Borttagen från Sedda' : fore ? 'Betyget är ändrat till ' + n : 'Betyg ' + n + '. Sparad bland Sedda');
 }
 
@@ -1029,7 +1131,7 @@ async function visaTitel(typ, id) {
   const lika = ((t.recommendations && t.recommendations.results) || []).slice(0, 12);
   const uppg = [[typ === 'movie' ? 'Regi' : 'Skapad av', regi], ['Med', roller], ['Originaltitel', orig !== titel ? orig : '']].filter((x) => x[1]);
   document.title = titel + ' – ' + APPNAMN;
-  titelInfo = { k:typ[0] + id, dom:typ + '/' + id, t:infoAv(t) };
+  titelInfo = { k:typ[0] + id, t:infoAv(t) }; byterJag = false;
   ovrig.innerHTML = '<div class="bak">' + ritad(t) + (t.backdrop_path ? '<img src="' + esc(bild(t.backdrop_path, 'w1280')) + '" alt="" style="position:absolute;inset:0">' : '') + knappar() + '</div>'
     + '<div class="sida"><h2 class="namn">' + esc(titel) + '</h2>'
     + '<p class="fakta"><span class="betyg" id="betyg">' + (harImdb() ? '' : tmdbBetyg()) + '</span>' + fakta.map((x) => '<span>' + esc(x) + '</span>').join('') + '</p>'
@@ -1079,7 +1181,7 @@ function visaStart() {
 async function visaTjanster() {
   const jag = ++tur; topp('Tjänster', true);
   const harNyckel = DEMO || val('nyckel');
-  ovrig.innerHTML = temaKort() + '<div id="tjval"></div><div id="nycklar"></div><div id="installkort"></div>';
+  ovrig.innerHTML = temaKort() + '<div class="kort" id="vemkort">' + vemKort() + '</div><div id="tjval"></div><div id="nycklar"></div><div id="installkort"></div>';
   ritaInstall();
   $('nycklar').innerHTML = DEMO ? '<div class="kort"><h3>Demo</h3><p>Titlarna är påhittade. Koppla till filmdatabasen för att se vad som finns på riktigt.</p><div class="knappar"><button class="knapp pri" data-gor="demoslut">Avsluta demon</button></div></div>'
     : '<div class="kort"><h3>Priser och direktlänkar</h3><p>Valfritt. Med en gratis nyckel från <a class="lank" style="min-height:0" target="_blank" rel="noopener" href="https://developers.movieofthenight.com">Movie of the Night</a> visas priset för att hyra och köpa, och knapparna öppnar rätt titel direkt. Det gäller bland annat Apple TV, Prime Video, Netflix, Disney+, HBO Max och SkyShowtime.</p>'
@@ -1134,7 +1236,7 @@ function visa_() {
   $('topp').hidden = false; hem.hidden = !hemma; ovrig.hidden = hemma;
   if (hemma) ovrig.innerHTML = '';
   if (!hemma && !DEMO && !val('nyckel') && h !== '#tjanster') { location.replace('#'); return; }
-  if (m) visaTitel(m[1] === 'serie' ? 'tv' : 'movie', +m[2]);
+  if (m) { visaTitel(m[1] === 'serie' ? 'tv' : 'movie', +m[2]); hamtaBetyg(3e4); }
   else if (a) visaAlla(a[1]); else if (h === '#minlista') visaLista(); else if (h === '#sedda') { visaSedda(); hamtaBetyg(); } else if (h === '#tjanster') visaTjanster(); else if (h === '#sokning') visaSok();
   else visaHem();
   scrollTo(0, hemma ? hemScroll : 0);
@@ -1237,6 +1339,10 @@ document.addEventListener('click', (ev) => {
   else if (d.gor === 'lista') ga('#minlista');
   else if (d.gor === 'tjanster') ga('#tjanster');
   else if (d.gor === 'igen') { HEMMARKE = ''; visa_(); }
+  else if (d.vem) bytTill(d.vem);
+  else if (d.gor === 'bytjag' || d.gor === 'vemavbryt') { byterJag = d.gor === 'bytjag'; ritaVem(); }
+  else if (d.gor === 'taover') { taOverBetyg(); toast('Betygen är dina nu'); ritaVem(); if (location.hash === '#sedda') visaSedda(); }
+  else if (d.gor === 'bortperson') { const id = jagId(); andraSedda((l, nu) => { l['p.' + id] = ['', nu]; }); bytTill(''); }
   else if (d.gor === 'seddrensa') { SF = SEDDTOMT(); ritaSedda(); }
   else if (d.gor === 'installera') installera();
   else if (d.gor === 'installdolj') { lsSet('film_install_dolj', 1); ritaInstall(); }
@@ -1260,7 +1366,7 @@ document.addEventListener('change', (ev) => {
 });
 document.addEventListener('submit', (ev) => {
   ev.preventDefault();
-  if (ev.target.dataset.nyckel) sparaNyckel(ev.target); else $('sok').blur();
+  if (ev.target.dataset.nyckel) sparaNyckel(ev.target); else if (ev.target.dataset.person) sparaPerson(ev.target); else $('sok').blur();
 });
 $('sok').addEventListener('input', () => {
   const q = $('sok').value.trim(); $('sokrensa').hidden = !q; clearTimeout(sokTid);
@@ -1345,4 +1451,4 @@ function demoPriser(typ, id) {
 /* ===================== Start ===================== */
 try { history.scrollRestoration = 'manual'; } catch (e) {}
 visa_();
-synka().then((nytt) => { forstaSynk = true; if (nytt) { UTBUD = val('nyckel') ? UTBUD : null; HEMMARKE = ''; if (!hem.hidden || location.hash === '#tjanster' || location.hash === '#sedda') visa_(); } });
+synka().then((nytt) => { forstaSynk = true; if (nytt) { UTBUD = val('nyckel') ? UTBUD : null; HEMMARKE = ''; if (!hem.hidden || location.hash === '#tjanster' || location.hash === '#sedda') visa_(); else ritaVem(); } });
