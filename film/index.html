@@ -32,7 +32,7 @@ temaSatt();
   --ink:#fbf1ef; --dim:#dfcbc8; --faint:#ab918e;
   --bg:#1b0c0e; --kort:#2c1619; --falt:#261215; --line:rgba(255,225,220,.13);
   --acc:#d9333a; --acc-ink:#ffffff; --acc-t:#ff8f8a; --bricka:rgba(24,9,11,.9);
-  --ok:#a3be8c; --ok-t:#b5cf9f; --warm:#d08770; --warm-t:#e0a17a; --gold:#ebcb8b; --hot:#ff9c8f;
+  --ok:#a3be8c; --ok-t:#b5cf9f; --warm:#d08770; --warm-t:#e0a17a; --gold:#ebcb8b; --guld:#ebbf5c; --hot:#ff9c8f;
   --pa-ok:#263021;
   --skugga:0 10px 26px -16px rgba(0,0,0,.7);
   --sans:"Inter Tight","Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
@@ -43,7 +43,7 @@ temaSatt();
   --ink:#2a1214; --dim:#5b3c3e; --faint:#7d5f61;
   --bg:#f6eeec; --kort:#ffffff; --falt:#ffffff; --line:rgba(70,20,24,.13);
   --acc:#c2242c; --acc-t:#b01f27; --bricka:rgba(30,11,13,.9);
-  --ok:#7a9a5c; --ok-t:#4f6f38; --warm:#cf7551; --warm-t:#a94f2e; --gold:#ca9a3e; --hot:#a5333e;
+  --ok:#7a9a5c; --ok-t:#4f6f38; --warm:#cf7551; --warm-t:#a94f2e; --gold:#ca9a3e; --guld:#e9a820; --hot:#a5333e;
   --pa-ok:#ffffff;
   --skugga:0 10px 24px -16px rgba(60,20,24,.4);
 }
@@ -205,19 +205,22 @@ svg{width:20px;height:20px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-wi
 .betygen b{display:block;font-size:16px;font-weight:720;line-height:1.25;overflow-wrap:anywhere}
 .betygen small{display:block;font-size:13.5px;color:var(--dim)}
 .betygen .knapp{min-height:44px;padding:0 16px;box-shadow:none}
-.betygen .lank svg{width:16px;height:16px}
 .av{width:42px;height:42px;flex:0 0 auto;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--line);font-size:17px;font-weight:760}
 .av.jag{background:var(--acc);color:var(--acc-ink)}
-.tal{flex:0 0 auto;min-width:52px;height:46px;border-radius:13px;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--gold) 26%,transparent);font-size:21px;font-weight:800;font-variant-numeric:tabular-nums}
-.tal.jag{background:var(--gold);color:#2a1214}
+.tal{flex:0 0 auto;display:inline-flex;align-items:baseline;gap:4px;font-variant-numeric:tabular-nums}
+.tal svg{width:21px;height:21px;align-self:center;margin-right:2px;fill:var(--guld);stroke:var(--guld);stroke-width:1.4}
+.tal strong{font-size:32px;line-height:1;font-weight:830;letter-spacing:-.03em}
+.tal i{font-style:normal;font-size:14px;font-weight:620;color:var(--faint)}
+.betygen .rund{margin:0 -6px 0 0;color:var(--faint)}
+.betygen .rund svg{width:18px;height:18px}
 .betygen .valj{display:block;padding:0 0 6px}
 .skala{display:grid;grid-template-columns:repeat(5,1fr);gap:7px}
 .skala button{height:50px;border-radius:13px;background:var(--line);font-size:18px;font-weight:740;font-variant-numeric:tabular-nums}
-.skala [aria-pressed=true]{background:var(--gold);color:#2a1214}
+.skala [aria-pressed=true]{background:var(--guld);color:#2a1214}
 .mittb .sparfel{margin-top:10px;font-size:13.5px}
 /* Att betyget är sparat behöver inte stå här, bara när det inte är det. */
 .sparfel:not(:has([data-lage=fel],[data-lage=ingen])){display:none}
-@media (max-width:359px){.betygen li{gap:9px}.betygen .lank svg{display:none}.av{width:36px;height:36px}.tal{min-width:44px}}
+@media (max-width:359px){.betygen li{gap:9px}.av{width:36px;height:36px}.tal i{display:none}}
 .mittb .fval .chip,.kort .fval .chip{background:var(--line)}
 .mittb .fval .chip[aria-pressed=true],.kort .fval .chip[aria-pressed=true]{background:var(--acc)}
 .nyperson{margin-top:14px}

@@ -1075,8 +1075,8 @@ function ritaVem() {
 let andrarBetyg = false;
 const seddDag = (s) => { const d = new Date(s.t * 1000), o = { day:'numeric', month:'long' }; if (d.getFullYear() !== new Date().getFullYear()) o.year = 'numeric'; return s.t ? d.toLocaleDateString('sv-SE', o) : ''; };
 const betygPerson = (namn, klass, text, hoger) => '<li><span class="av' + klass + '" aria-hidden="true">' + esc(namn === 'Utan namn' ? '?' : [...namn][0].toUpperCase()) + '</span><span class="n"><b>' + esc(namn) + '</b><small>' + text + '</small></span>' + hoger + '</li>';
-const betygTal = (b, klass) => '<span class="tal' + klass + '" role="img" aria-label="Betyg ' + b + ' av 10">' + b + '</span>';
-const andraRader = (k) => andrasAv(k).map((x) => betygPerson(namnPa(x.id), '', 'Sett ' + seddDag(x), betygTal(x.b, ''))).join('');
+const betygTal = (b) => '<span class="tal" role="img" aria-label="Betyg ' + b + ' av 10">' + IK.stjarna + '<strong>' + b + '</strong><i>/10</i></span>';
+const andraRader = (k) => andrasAv(k).map((x) => betygPerson(namnPa(x.id), '', 'Sett ' + seddDag(x), betygTal(x.b))).join('');
 function betygRad(k) {
   const andra = andraRader(k), lista = (l) => (l ? '<ul class="betygen">' + l + '</ul>' : '');
   if (!jagId() || byterJag) return vemVal(byterJag && jagId()) + (jagId() ? '' : lista(andra));
@@ -1084,7 +1084,7 @@ function betygRad(k) {
   const min = andrarBetyg ? jag(s ? 'Välj ett nytt betyg' : 'Välj ditt betyg', '<button class="lank" data-gor="betygavbryt">Avbryt</button>')
       + '<li class="valj"><div class="skala" role="group" aria-label="Ditt betyg, från 1 till 10">' + [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => '<button data-betyg="' + n + '" aria-pressed="' + !!(s && s.b === n) + '">' + n + '</button>').join('') + '</div>'
       + (s ? '<button class="lank" data-betyg="0">Ta bort betyget</button>' : '') + '</li>'
-    : s ? jag('Sett ' + seddDag(s), '<button class="lank" data-gor="betygandra" aria-label="Ändra ditt betyg">' + IK.penna + 'Ändra</button>' + betygTal(s.b, ' jag'))
+    : s ? jag('Sett ' + seddDag(s), '<button class="rund" data-gor="betygandra" aria-label="Ändra ditt betyg">' + IK.penna + '</button>' + betygTal(s.b))
     : jag('Har du sett den?', '<button class="knapp pri" data-gor="betygandra">Sätt betyg</button>');
   return '<div class="betygh"><h3>Betyg</h3><button class="lank" data-gor="bytjag">Byt person</button></div>' + lista(min + andra) + (s ? '<p class="sparfel">' + sparRad() + '</p>' : '');
 }
