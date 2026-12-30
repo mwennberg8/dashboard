@@ -146,8 +146,11 @@ function sattBetyg(k, b) {
   const id = jagId(), fore = mittAv(k); if (!id) return;
   andraSedda((l, nu) => { l[k + '.' + id] = [b, nu, fore ? fore.t : nu]; });
 }
-/* Det en person har sparat för att se, det senaste först. */
-const sparadeAv = (id) => (id ? Object.keys(seddData()).filter((k) => /^s[mt]\d/.test(k) && k.endsWith('.' + id) && Number(seddData()[k][0]) > 0)
+/* Det en person har sparat för att se, det senaste först. Ett betyg som är nyare än
+   sparandet flyttar titeln till Sedda. Tas betyget bort är den sparad igen, och det
+   går att spara en sedd titel på nytt för att se om den. */
+const arSparad = (k) => { const s = seddData()[k], b = seddData()[k.slice(1)]; return Number(s[0]) > 0 && !(b && Number(b[0]) > 0 && b[1] >= s[1]); };
+const sparadeAv = (id) => (id ? Object.keys(seddData()).filter((k) => /^s[mt]\d/.test(k) && k.endsWith('.' + id) && arSparad(k))
   .sort((a, b) => seddData()[b][2] - seddData()[a][2]).map((k) => k.slice(1).split('.')[0]) : []);
 const listan = () => sparadeAv(jagId());
 /* Vilka tjänster man har. Utan person ändras de gemensamma. */
@@ -157,12 +160,12 @@ function sattMina(l) {
   andraSedda((alla, nu) => { const r = alla['j.' + id]; alla['j.' + id] = [l, Math.max(nu, r ? r[1] + 1 : 0)]; });
 }
 const dina = () => (jagId() ? 'dina' : 'era');
-function spara(k, pa) { const id = jagId(); if (id) andraSedda((l, nu) => { l['s' + k + '.' + id] = [pa ? 1 : 0, nu, nu]; }); }
+function spara(k, pa) { const id = jagId(); if (id) andraSedda((l, nu) => { const b = l[k + '.' + id]; l['s' + k + '.' + id] = [pa ? 1 : 0, Math.max(nu, b ? b[1] + 1 : 0), nu]; }); }
 /* Det som sparades medan listan var gemensam ligger kvar tills någon säger att det är deras. */
 const gemensamma = () => (mitt('lista') || []).filter((k) => /^[mt]\d+$/.test(k));
 function taOverLista() {
   const id = jagId(), g = gemensamma(), har = listan(); if (!id) return;
-  andraSedda((l, nu) => { g.forEach((k, i) => { if (!har.includes(k)) l['s' + k + '.' + id] = [1, nu, nu - 1 - i]; }); });
+  andraSedda((l, nu) => { g.forEach((k, i) => { if (!har.includes(k) && !betygAv(k, id)) l['s' + k + '.' + id] = [1, nu, nu - 1 - i]; }); });
   satt('lista', []);
 }
 function valjJag(id) { if (DEMO) DEMOJAG = id; else { JAGVAL = id; lsSet('film_jag', id); } }
@@ -1324,11 +1327,11 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) retur
 let ritaVagar = () => {};
 let titelInfo = null;   // titeln som visas: { k, t }
 function tryckBetyg(n) {
-  const { k, t } = titelInfo, fore = mittAv(k);
+  const { k, t } = titelInfo, fore = mittAv(k), sparad = listan().includes(k);
   if (fore && fore.b === n) { visaSkala(false); return; }
   sattBetyg(k, n); if (n) sparaInfo({ [k]:t });
   visaSkala(false);   // ritar också om märkena på startsidan, som ligger kvar i bakgrunden
-  toast(!n ? 'Borttagen från Sedda' : fore ? 'Betyget är ändrat till ' + n : 'Betyg ' + n + '. Sparad bland Sedda');
+  toast(!n ? (listan().includes(k) ? 'Tillbaka i Sparade' : 'Borttagen från Sedda') : sparad ? 'Betyg ' + n + '. Flyttad från Sparade till Sedda' : fore ? 'Betyget är ändrat till ' + n : 'Betyg ' + n + '. Sparad bland Sedda');
 }
 
 /* ===================== Titelsidan ===================== */
