@@ -1446,7 +1446,8 @@ function battSimulera(nuPct,nuH,kwh){
   var lageVid=function(mid){
     if(planSeg){var ms=d0+mid*3600000;
       for(var i=0;i<planSeg.length;i++){var sg=planSeg[i];
-        if(ms>=sg.t0&&ms<sg.t1)return sg.l==='ladda'?'ladda':(sg.l==='spara'?'spara':'normal');}
+        if(ms>=sg.t0&&ms<sg.t1){var sl=sg.r||sg.l;   /* v1065: r = planens val även när raden heter Tomt */
+          return sl==='ladda'?'ladda':(sl==='spara'?'spara':'normal');}}
       /* Mellan nu och planens första timme (sekunderna före): läget nu. */
       if(ms<planSeg[0].t0)return lageNu;
     }
