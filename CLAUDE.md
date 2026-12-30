@@ -60,7 +60,7 @@ streamingtjänsterna i Sverige. Öppnas från raden med appar i TV-popupen
 (`filmOppna` i `js/styrning.js`). Titlar och tjänster kommer från TMDB, priser
 från Movie of the Night och IMDb-betyg från OMDb. Nycklarna matas in i appen och delas via Homeys
 Logic-variabel `film_app_v1` – de får aldrig läggas i repot. Egna betyg (betyg =
-sedd) och listan Sparade sparas per person i `film_sedda_v2` och slås ihop rad för rad. Demoläge:
+sedd), listan Sparade och valda tjänster sparas per person i `film_sedda_v2` och slås ihop rad för rad. Demoläge:
 `film/index.html?demo=1`. Appen har egna färger (Biosalong, sedan v1051) och
 följer inte dashboardens.
 
