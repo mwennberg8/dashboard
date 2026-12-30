@@ -840,8 +840,8 @@ async function ritaHem() {
   const m = mina();
   let h = (DEMO ? '<p class="demo">Demo med påhittade titlar. <a class="lank" style="min-height:0" href="#tjanster">Välj tjänster</a></p>' : '')
     + '<div class="seg" role="group" aria-label="Film eller serie"><button data-typ="movie" aria-pressed="' + (TYP === 'movie') + '">Filmer</button><button data-typ="tv" aria-pressed="' + (TYP === 'tv') + '">Serier</button></div>'
-    + '<div class="hemrad"><div class="chips">' + chip('allt', 'Allt')
-    + m.filter((k) => UTBUD[k]).map((k) => chip(k, tjNamn(k), logga({ k, logo:UTBUD[k].logo }))).join('') + '</div>' + hemKnappar() + '</div>';
+    + '<div class="hemrad">' + hemKnappar() + '<div class="chips">' + chip('allt', 'Allt')
+    + m.filter((k) => UTBUD[k]).map((k) => chip(k, tjNamn(k), logga({ k, logo:UTBUD[k].logo }))).join('') + '</div></div>';
   /* Utan valda tjänster går det inte att säga vad som ingår. */
   if (!m.length && !DEMO) h += '<p class="demo">Välj ' + dina() + ' tjänster, så syns det vad som ingår. <a class="lank" style="min-height:0" href="#tjanster">Välj tjänster</a></p>';
   h += valdaRad();
@@ -1062,7 +1062,7 @@ function visaAlla(k) {
 const valda = () => [...(KALLA === 'hyr' ? ['Hyr & Köp'] : []), ...aktiva(TYP).map((x) => x[2])];
 function hemKnappar() {
   const n = valda().length;
-  return '<div class="hemval">' + sortVal('hem', F.sort) + '<button class="chip' + (n ? ' vald' : '') + '" data-gor="filter" aria-label="Filter' + (n ? ', ' + n + ' val gjorda' : '') + '">' + IK.filter + '<span>Filter</span>' + (n ? '<em>' + n + '</em>' : '') + '</button></div>';
+  return '<div class="hemval"><button class="chip' + (n ? ' vald' : '') + '" data-gor="filter" aria-label="Filter' + (n ? ', ' + n + ' val gjorda' : '') + '">' + IK.filter + '<span>Filter</span>' + (n ? '<em>' + n + '</em>' : '') + '</button>' + sortVal('hem', F.sort) + '</div>';
 }
 function valdaRad() {
   const l = [...valda(), ...(F.sort ? [SORT.find((x) => x[0] === F.sort)[1]] : [])];
