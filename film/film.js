@@ -14,7 +14,7 @@
  *   OMDb (www.omdbapi.com): IMDb:s betyg. Valfri, egen nyckel, runt 1 000 frågor
  *     om dagen. Ett betyg sparas i 30 dygn. Utan nyckel gäller TMDB:s betyg.
  *
- * EGNA BETYG sparas per person, på enheten och i Homeys Logic-variabel film_sedda_v2.
+ * EGNA BETYG OCH SPARADE TITLAR sparas per person, på enheten och i Homeys Logic-variabel film_sedda_v2.
  * Den som satt ett betyg har sett titeln.
  *
  * NYCKLAR OCH VAL sparas på enheten och i Homeys Logic-variabel film_app_v1, så
@@ -88,6 +88,7 @@ function tjanstNyckel(p) {
 /* Varje fält har en egen tidsstämpel, och det senast ändrade vinner. Annars hade
    en ny film i listan på telefonen slängt tjänsterna någon valt på plattan. */
 const SPAR = 'film_app_v1';
+/* lista = den gamla gemensamma listan (till v1053). Nu har var och en sin, se nedan. */
 const FALT = { nyckel:'', prisnyckel:'', imdbnyckel:'', mina:null, lista:[] };
 let S = lsGet(SPAR, {}) || {};
 const val = (f) => (S[f] && S[f].v !== undefined ? S[f].v : FALT[f]);
@@ -99,11 +100,11 @@ let DEMO = Q.get('demo') === '1';
 const DEMOVAL = { mina:null, lista:[] };
 const mitt = (f) => (DEMO ? (f in DEMOVAL ? DEMOVAL[f] : FALT[f]) : val(f));
 const mina = () => mitt('mina') || [];
-const listan = () => mitt('lista') || [];
 
-/* Egna betyg, ett per person och titel. En platt lista, tiderna i sekunder:
+/* Egna betyg och sparade titlar, per person. En platt lista, tiderna i sekunder:
      'p.x7k2'    : [namn, ändrat]          personen, namn '' = borttagen
      'm603.x7k2' : [betyg, ändrat, sedd]   betyg 0 = borttaget
+     'sm603.x7k2': [1, ändrat, sparad]     i personens lista Sparade, 0 = borttagen
    Det borttagna ligger kvar så att en annan skärm inte lägger tillbaka det. Slås ihop
    rad för rad, till skillnad från fälten ovan: två telefoner kan sätta betyg samtidigt.
    Betygen från v1042–v1049 hade ingen person (film_sedda_v1, 'm603'). De läses in
@@ -112,7 +113,7 @@ const SEDDSPAR = 'film_sedda_v2', SEDDGAMMAL = 'film_sedda_v1', UTANNAMN = '0';
 /* [allt från båda, om b hade något nyare än a] */
 function slaIhop(a, b) {
   const ut = Object.assign({}, a); let nytt = false;
-  for (const k of Object.keys(b || {})) if (/^(p|[mt]\d+)\.[a-z0-9]+$/.test(k) && Array.isArray(b[k]) && (!a[k] || b[k][1] > a[k][1])) { ut[k] = b[k]; nytt = true; }
+  for (const k of Object.keys(b || {})) if (/^(p|s?[mt]\d+)\.[a-z0-9]+$/.test(k) && Array.isArray(b[k]) && (!a[k] || b[k][1] > a[k][1])) { ut[k] = b[k]; nytt = true; }
   return [ut, nytt];
 }
 const franGammal = (o) => Object.fromEntries(Object.keys(o || {}).filter((k) => /^[mt]\d+$/.test(k)).map((k) => [k + '.' + UTANNAMN, o[k]]));
@@ -129,7 +130,7 @@ const betygAv = (k, id) => { const x = id && seddData()[k + '.' + id]; return x 
 const mittAv = (k) => betygAv(k, jagId());
 /* De andras betyg på en titel, det senaste först. */
 const andrasAv = (k) => [...personer().map((p) => p.id), UTANNAMN].filter((id) => id !== jagId()).map((id) => betygAv(k, id)).filter(Boolean).sort((a, b) => b.t - a.t);
-const seddaNycklar = () => [...new Set(Object.keys(seddData()).filter((k) => !k.startsWith('p.') && Number(seddData()[k][0]) > 0).map((k) => k.split('.')[0]))];
+const seddaNycklar = () => [...new Set(Object.keys(seddData()).filter((k) => /^[mt]\d/.test(k) && Number(seddData()[k][0]) > 0).map((k) => k.split('.')[0]))];
 const antalAv = (id) => seddaNycklar().filter((k) => betygAv(k, id)).length;
 /* Ändrar rader: f får listan och skriver i den. */
 function andraSedda(f) {
@@ -142,6 +143,18 @@ function andraSedda(f) {
 function sattBetyg(k, b) {
   const id = jagId(), fore = mittAv(k); if (!id) return;
   andraSedda((l, nu) => { l[k + '.' + id] = [b, nu, fore ? fore.t : nu]; });
+}
+/* Det en person har sparat för att se, det senaste först. */
+const sparadeAv = (id) => (id ? Object.keys(seddData()).filter((k) => /^s[mt]\d/.test(k) && k.endsWith('.' + id) && Number(seddData()[k][0]) > 0)
+  .sort((a, b) => seddData()[b][2] - seddData()[a][2]).map((k) => k.slice(1).split('.')[0]) : []);
+const listan = () => sparadeAv(jagId());
+function spara(k, pa) { const id = jagId(); if (id) andraSedda((l, nu) => { l['s' + k + '.' + id] = [pa ? 1 : 0, nu, nu]; }); }
+/* Det som sparades medan listan var gemensam ligger kvar tills någon säger att det är deras. */
+const gemensamma = () => (mitt('lista') || []).filter((k) => /^[mt]\d+$/.test(k));
+function taOverLista() {
+  const id = jagId(), g = gemensamma(), har = listan(); if (!id) return;
+  andraSedda((l, nu) => { g.forEach((k, i) => { if (!har.includes(k)) l['s' + k + '.' + id] = [1, nu, nu - 1 - i]; }); });
+  satt('lista', []);
 }
 function valjJag(id) { if (DEMO) DEMOJAG = id; else { JAGVAL = id; lsSet('film_jag', id); } }
 /* Lägger betygen utan namn på den som använder enheten. */
@@ -909,10 +922,15 @@ async function listKort(sort) {
 }
 /* Bakom bokmärket: det man sparat för att se, och det man har sett. */
 const listflikar = (sedda) => '<div class="seg listseg" role="group" aria-label="Vilken lista"><button data-lista="#minlista" aria-pressed="' + !sedda + '">Sparade</button><button data-lista="#sedda" aria-pressed="' + !!sedda + '">Sedda</button></div>';
+function gemensamt() {
+  const n = gemensamma().length;
+  return n && jagId() ? '<div class="utannamn lost"><p>' + (n === 1 ? 'En titel är sparad' : n + ' titlar är sparade') + ' från när listan var gemensam. Är ' + (n === 1 ? 'den din?' : 'de dina?') + '</p><button class="knapp" data-gor="taoverlista">' + (n === 1 ? 'Ja, den är min' : 'Ja, de är mina') + '</button></div>' : '';
+}
 async function visaLista() {
-  const jag = ++tur; topp('Min lista', true);
-  if (!listan().length) { ovrig.innerHTML = listflikar() + '<div class="tom"><b>Listan är tom</b>Tryck på bokmärket på en film eller serie för att spara den här.</div>'; return; }
-  ovrig.innerHTML = listflikar() + (listan().length > 1 ? sortRad('lista', LISTSORT, LISTVAL) : '') + '<div class="galler" id="alla">' + vantar(Math.min(12, listan().length)) + '</div>';
+  const jag = ++tur, l = listan(); topp('Min lista', true);
+  if (!jagId()) { ovrig.innerHTML = listflikar() + '<section class="kort">' + vemVal() + '</section>'; return; }
+  if (!l.length) { ovrig.innerHTML = listflikar() + gemensamt() + '<div class="tom"><b>Din lista är tom</b>Tryck på bokmärket på en film eller serie för att spara den här.</div>'; return; }
+  ovrig.innerHTML = listflikar() + gemensamt() + (l.length > 1 ? sortRad('lista', LISTSORT, LISTVAL) : '') + '<div class="galler" id="alla">' + vantar(Math.min(12, l.length)) + '</div>';
   const h = await listKort(LISTSORT); if (jag !== tur) return;
   if (!h) { ovrig.innerHTML = felruta(new Fel('nat', 'Filmdatabasen svarar inte.'), true); return; }
   $('alla').innerHTML = h; bevaka($('alla'));
@@ -1004,7 +1022,7 @@ async function ritaSedda() {
 let byterJag = false;
 function vemVal(avbryt) {
   const jag = jagId();
-  return '<h3>Vem är du?</h3><p>Då får du egna betyg, och de andra ser vem som har satt vilket. Valet gäller den här enheten.</p>'
+  return '<h3>Vem är du?</h3><p>Då får du egna betyg och en egen lista. De andra ser vilka betyg du har satt. Valet gäller den här enheten.</p>'
     + (personer().length ? '<div class="fval">' + personer().map((p) => '<button class="chip" data-vem="' + esc(p.id) + '" aria-pressed="' + (p.id === jag) + '">' + esc(p.namn) + '</button>').join('') + '</div>' : '')
     + '<form class="nyperson" data-person="ny"><label for="f-person">' + (personer().length ? 'Någon annan' : 'Ditt namn') + '</label><div><input class="t" id="f-person" maxlength="20" autocomplete="off" enterkeyhint="done"><button class="knapp pri">Lägg till</button></div><p class="fel" role="alert" hidden></p></form>'
     + (avbryt ? '<button class="lank" data-gor="vemavbryt">Avbryt</button>' : '');
@@ -1017,7 +1035,7 @@ function utanNamn() {
 function vemKort() {
   const id = jagId();
   return vemVal() + utanNamn() + (id ? '<form class="nyperson" data-person="byt"><label for="f-namn">Ändra namnet ' + esc(namnPa(id)) + '</label><div><input class="t" id="f-namn" maxlength="20" autocomplete="off" value="' + esc(namnPa(id)) + '"><button class="knapp">Spara</button></div><p class="fel" role="alert" hidden></p></form>'
-    + (antalAv(id) ? '' : '<button class="lank" data-gor="bortperson">Ta bort ' + esc(namnPa(id)) + '</button>') : '');
+    + (antalAv(id) || listan().length ? '' : '<button class="lank" data-gor="bortperson">Ta bort ' + esc(namnPa(id)) + '</button>') : '');
 }
 function sparaPerson(form) {
   const inp = form.querySelector('input'), namn = inp.value.trim().replace(/\s+/g, ' '), fel = form.querySelector('.fel'), byt = form.dataset.person === 'byt', jag = jagId();
@@ -1033,11 +1051,19 @@ function sparaPerson(form) {
   if (!id) { id = Math.random().toString(36).slice(2, 8).padEnd(6, '0'); andraSedda((l, nu) => { l['p.' + id] = [namn, nu]; }); }
   bytTill(id);
 }
-function bytTill(id) { valjJag(id); byterJag = andrarBetyg = false; SF.vem = ''; ritaVem(); toast(id ? 'Du är ' + namnPa(id) : 'Ingen är vald'); }
+/* Titeln man ville spara innan enheten visste vem man är. */
+let skaSparas = '';
+function bytTill(id) {
+  valjJag(id); byterJag = andrarBetyg = false; SF.vem = '';
+  const k = id && skaSparas; skaSparas = ''; if (k) spara(k, true);
+  ritaVem(); if (location.hash === '#minlista') visaLista();
+  toast(!id ? 'Ingen är vald' : k ? 'Sparad i listan för ' + namnPa(id) : 'Du är ' + namnPa(id));
+}
 /* Allt som beror på vem man är och vad som är satt ritas om där det står. */
 function ritaVem() {
   if ($('mittbetyg') && titelInfo) $('mittbetyg').innerHTML = betygRad(titelInfo.k);
   if ($('vemkort')) $('vemkort').innerHTML = vemKort();
+  for (const e of document.querySelectorAll('[data-spara]')) e.setAttribute('aria-pressed', listan().includes(e.dataset.spara));
   for (const a of document.querySelectorAll('[data-dom] .affisch')) {
     const [typ, id] = a.parentElement.dataset.dom.split('/'), m = a.querySelector('.sedd'); if (m) m.remove();
     a.insertAdjacentHTML('beforeend', seddMarke(typ[0] + id));
@@ -1072,7 +1098,7 @@ function visaSkala(pa) {
 let forstaSynk = false;
 function hamtaBetyg(minst = 0) {
   if (!forstaSynk || Date.now() - SYNKAD < minst) return;
-  synka().then((nytt) => { if (nytt) { if (location.hash === '#sedda') visaSedda(); else if (!byterJag) ritaVem(); } });
+  synka().then((nytt) => { if (nytt) { if (location.hash === '#sedda') visaSedda(); else if (location.hash === '#minlista') { if (jagId()) visaLista(); } else if (!byterJag) ritaVem(); } });
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) hamtaBetyg(3e4); });
 let titelInfo = null;   // titeln som visas: { k, t }
@@ -1140,7 +1166,7 @@ async function visaTitel(typ, id) {
   const lika = ((t.recommendations && t.recommendations.results) || []).slice(0, 12);
   const uppg = [[typ === 'movie' ? 'Regi' : 'Skapad av', regi], ['Med', roller], ['Originaltitel', orig !== titel ? orig : '']].filter((x) => x[1]);
   document.title = titel + ' – ' + APPNAMN;
-  titelInfo = { k:typ[0] + id, t:infoAv(t) }; byterJag = andrarBetyg = false;
+  titelInfo = { k:typ[0] + id, t:infoAv(t) }; byterJag = andrarBetyg = false; skaSparas = '';
   ovrig.innerHTML = '<div class="bak">' + ritad(t) + (t.backdrop_path ? '<img src="' + esc(bild(t.backdrop_path, 'w1280')) + '" alt="" style="position:absolute;inset:0">' : '') + knappar() + '</div>'
     + '<div class="sida"><h2 class="namn">' + esc(titel) + '</h2>'
     + '<p class="fakta"><span class="betyg" id="betyg">' + (harImdb() ? '' : tmdbBetyg()) + '</span>' + fakta.map((x) => '<span>' + esc(x) + '</span>').join('') + '</p>'
@@ -1246,7 +1272,7 @@ function visa_() {
   if (hemma) ovrig.innerHTML = '';
   if (!hemma && !DEMO && !val('nyckel') && h !== '#tjanster') { location.replace('#'); return; }
   if (m) { visaTitel(m[1] === 'serie' ? 'tv' : 'movie', +m[2]); hamtaBetyg(3e4); }
-  else if (a) visaAlla(a[1]); else if (h === '#minlista') visaLista(); else if (h === '#sedda') { visaSedda(); hamtaBetyg(); } else if (h === '#tjanster') visaTjanster(); else if (h === '#sokning') visaSok();
+  else if (a) visaAlla(a[1]); else if (h === '#minlista') { visaLista(); hamtaBetyg(3e4); } else if (h === '#sedda') { visaSedda(); hamtaBetyg(); } else if (h === '#tjanster') visaTjanster(); else if (h === '#sokning') visaSok();
   else visaHem();
   scrollTo(0, hemma ? hemScroll : 0);
   SENAST = hemma ? '' : h; if (hemma) stegIn = 0;
@@ -1323,8 +1349,12 @@ document.addEventListener('click', (ev) => {
   else if (d.kalla) { KALLA = d.kalla; const x = hem.querySelector('.chips').scrollLeft; visaHem(); requestAnimationFrame(() => { const c = hem.querySelector('.chips'); if (c) c.scrollLeft = x; }); }
   else if (d.alla) ga('#alla/' + d.alla);
   else if (d.spara) {
-    const l = listan(), har = l.includes(d.spara);
-    satt('lista', har ? l.filter((x) => x !== d.spara) : [d.spara, ...l].slice(0, 100));
+    const har = listan().includes(d.spara), v = $('mittbetyg');
+    if (!jagId()) {
+      if (v) { skaSparas = d.spara; v.scrollIntoView({ block:'center' }); toast('Välj vem du är, så sparas den i din lista'); }
+      return;
+    }
+    spara(d.spara, !har);
     b.setAttribute('aria-pressed', !har); toast(har ? 'Borttagen från min lista' : 'Sparad i min lista');
   } else if (d.betyg) tryckBetyg(Number(d.betyg));
   else if (d.lista) { if (d.lista !== location.hash) location.replace(d.lista); }   // byter flik utan nytt steg bakåt
@@ -1351,6 +1381,7 @@ document.addEventListener('click', (ev) => {
   else if (d.vem) bytTill(d.vem);
   else if (d.gor === 'bytjag' || d.gor === 'vemavbryt') { byterJag = d.gor === 'bytjag'; andrarBetyg = false; ritaVem(); }
   else if (d.gor === 'betygandra' || d.gor === 'betygavbryt') visaSkala(d.gor === 'betygandra');
+  else if (d.gor === 'taoverlista') { taOverLista(); toast('Listan är din nu'); visaLista(); }
   else if (d.gor === 'taover') { taOverBetyg(); toast('Betygen är dina nu'); ritaVem(); if (location.hash === '#sedda') visaSedda(); }
   else if (d.gor === 'bortperson') { const id = jagId(); andraSedda((l, nu) => { l['p.' + id] = ['', nu]; }); bytTill(''); }
   else if (d.gor === 'seddrensa') { SF = SEDDTOMT(); ritaSedda(); }
@@ -1461,4 +1492,4 @@ function demoPriser(typ, id) {
 /* ===================== Start ===================== */
 try { history.scrollRestoration = 'manual'; } catch (e) {}
 visa_();
-synka().then((nytt) => { forstaSynk = true; if (nytt) { UTBUD = val('nyckel') ? UTBUD : null; HEMMARKE = ''; if (!hem.hidden || location.hash === '#tjanster' || location.hash === '#sedda') visa_(); else ritaVem(); } });
+synka().then((nytt) => { forstaSynk = true; if (nytt) { UTBUD = val('nyckel') ? UTBUD : null; HEMMARKE = ''; if (!hem.hidden || location.hash === '#tjanster' || location.hash === '#minlista' || location.hash === '#sedda') visa_(); else ritaVem(); } });
