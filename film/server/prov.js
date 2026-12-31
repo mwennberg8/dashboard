@@ -8,7 +8,8 @@ const vars = {};
 const satt = (namn, o) => { const v = Object.values(vars).find((x) => x.name === namn), id = v ? v.id : crypto.randomUUID(); vars[id] = { id, name:namn, type:'string', value:typeof o === 'string' ? o : JSON.stringify(o) }; };
 const las = (namn) => { const v = Object.values(vars).find((x) => x.name === namn); return v && (v.value[0] === '{' ? JSON.parse(v.value) : v.value); };
 satt('film_app_v1', { nyckel:{ v:'provnyckel', t:1 }, mina:{ v:['netflix'], t:1 }, lista:{ v:['m1'], t:1 } });
-satt('film_sedda_v2', { 'p.aa':['Alex', 5], 'p.gg':['Gäst', 5], 'p.xx':['Stängd', 5], 'm603.aa':[8, 5, 5], 'sm9.aa':[1, 5, 5], 'j.aa':[['svt'], 5], 'm1.0':[3, 1, 1] });
+satt('film_sedda_v2', { 'p.aa':['Alex', 5], 'p.gg':['Gäst', 5], 'p.xx':['Stängd', 5], 'm603.aa':[8, 5, 5], 'sm9.aa':[1, 5, 5], 'j.aa':[['svt'], 5], 'm1.0':[3, 1, 1],
+  'rm30.aa':[[['gg', 5, 'Se den'], ['xx', 5, 'hemlig hälsning']], 5], 'rm31.aa':[[['xx', 5, 'hemlig hälsning']], 5], 'bm32.aa':[5, 5] });
 if (!KVAR) satt('film_inbjudan_v1', { gg:[KOD, 5, 1], xx:[AV, 5, 0] });
 /* Den låtsade Homey: samma svar som /api/manager/logic/variable, med CORS för appens prov. */
 http.createServer((q, s) => {
@@ -50,6 +51,13 @@ if (!KVAR) (async () => {
   prov('raderna kom till Homey och de andras är orörda', h['m13.gg'][0] === 9 && h['sm14.gg'][0] === 1 && h['m603.aa'][0] === 8 && h['sm9.aa'][0] === 1 && h['m1.0'][0] === 3);
   prov('adressen kom till Homey', las('film_adress_v1') === 'https://prov.example.ts.net:8443/film');
   prov('film_app_v1 är orörd', las('film_app_v1').lista.v[0] === 'm1');
+  /* Tips. */
+  r = await synk(KOD, { 'rm40.gg':[[['aa', nu, 'Den här!']], nu], 'bm30.gg':[nu, nu], 'rm41.aa':[[['gg', nu, 'x']], nu], 'rm42.gg':[[['aa', nu, 'x'.repeat(141)]], nu], 'rm43.gg':[[['<b>', nu, 'x']], nu], 'rm44.gg':[Array(21).fill(['aa', nu, '']), nu], 'rm45.gg':[[['aa', nu + 9e6, 'x', 'skräp']], nu], 'bm46.gg':['x', nu] });
+  prov('tips till en själv syns, men inte vilka fler som fick det', JSON.stringify(r.rader['rm30.aa'][0]) === '[["gg",5,"Se den"]]');
+  prov('andras tips och stängda tips syns inte', !r.rader['rm31.aa'] && !r.rader['bm32.aa'] && !JSON.stringify(r).includes('hemlig') && !fs.readFileSync(path.join(M, 'in/fran_homey.json'), 'utf8').includes('hemlig'));
+  prov('egna tips tas emot, ogiltiga och andras nekas', r.rader['rm40.gg'][0][0][2] === 'Den här!' && r.rader['bm30.gg'][0] === nu && !r.rader['rm41.aa'] && !r.rader['rm42.gg'] && !r.rader['rm43.gg'] && !r.rader['rm44.gg'] && !r.rader['bm46.gg'] && r.rader['rm45.gg'][0][0].length === 3 && r.rader['rm45.gg'][0][0][1] <= nu + 5);
+  await vanta(800); h = las('film_sedda_v2');
+  prov('tipset kom till Homey, och hemmets tips är orörda', h['rm40.gg'][0][0][0] === 'aa' && h['rm30.aa'][0].length === 2 && h['rm31.aa']);
   /* Ett betyg som sätts hemma syns, och en övertagen öppen del kan inte skriva åt andra. */
   h['m20.aa'] = [6, nu, nu]; satt('film_sedda_v2', h); await vanta(1000);
   prov('nytt betyg hemma når den inbjudna', (await synk(KOD, {})).rader['m20.aa'][0] === 6);

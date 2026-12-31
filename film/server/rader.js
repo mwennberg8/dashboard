@@ -1,8 +1,8 @@
 'use strict';
 /* Raderna i film_sedda_v2 (se film/film.js) och vad en inbjuden får skriva.
    Används av både gast.js, som tar emot, och brygga.js, som inte litar på gast.js. */
-const RAD = /^(p|j|s?[mt]\d{1,9})\.([a-z0-9]{1,12})$/;
-const MAX_RADER = 20000;
+const RAD = /^(p|j|[srb]?[mt]\d{1,9})\.([a-z0-9]{1,12})$/;
+const MAX_RADER = 20000, MAX_TIPS = 20, MAX_HALSNING = 140;
 const heltal = (x) => Number.isSafeInteger(x) && x >= 0;
 
 /* En giltig rad, omskriven så att inget annat än det väntade följer med, eller null. */
@@ -16,6 +16,13 @@ function rad(nyckel, v, nu) {
   if (m[1] === 'j') {
     return Array.isArray(v[0]) && v[0].length <= 100 && v[0].every((x) => typeof x === 'string' && /^[\w:.+-]{1,40}$/.test(x)) ? [v[0].slice(), t] : null;
   }
+  /* Ett tips: vem som får det, när det skickades och en hälsning. */
+  if (m[1][0] === 'r') {
+    if (!Array.isArray(v[0]) || v[0].length > MAX_TIPS || !v[0].every((x) => Array.isArray(x) && typeof x[0] === 'string' && /^[a-z0-9]{1,12}$/.test(x[0]) && heltal(x[1]) && typeof x[2] === 'string' && x[2].length <= MAX_HALSNING)) return null;
+    return [v[0].map((x) => [x[0], Math.min(x[1], nu), x[2]]), t];
+  }
+  /* Mottagaren har stängt tipset: tiden då det gjordes. */
+  if (m[1][0] === 'b') return heltal(v[0]) ? [Math.min(v[0], nu), t] : null;
   if (!heltal(v[0]) || v[0] > (m[1][0] === 's' ? 1 : 10) || !heltal(v[2])) return null;
   return [v[0], t, Math.min(v[2], nu)];
 }
@@ -35,4 +42,14 @@ function nyare(a, b) {
   for (const k of Object.keys(b)) if (!a[k] || (b[k][1] > a[k][1] && JSON.stringify(b[k][0]) !== JSON.stringify(a[k][0]))) ut[k] = b[k];
   return ut;
 }
-module.exports = { RAD, egna, nyare };
+/* Raden som någon av personerna i vilka får se den, eller null. Namn och betyg får alla se.
+   Sparade, tjänster och stängda tips är personens egna. Av andras tips syns bara de
+   som är till en själv, inte vilka fler som fick dem. */
+function synlig(k, v, vilka) {
+  const m = RAD.exec(k); if (!m || !Array.isArray(v)) return null;
+  if (/^[pmt]/.test(k) || vilka.includes(m[2])) return v;
+  if (k[0] !== 'r' || !Array.isArray(v[0])) return null;
+  const till = v[0].filter((x) => Array.isArray(x) && vilka.includes(x[0]));
+  return till.length ? [till, v[1]] : null;
+}
+module.exports = { RAD, egna, nyare, synlig };
