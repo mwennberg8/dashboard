@@ -24,7 +24,7 @@
 'use strict';
 /* Appens egen version. Höjs vid varje ändring i film/, i stället för dashboardens
    APP_VERSION. Visas längst ner på sidan Tjänster. */
-const FILM_VERSION = 'v1.3.1';
+const FILM_VERSION = 'v1.3.2';
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
 const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
@@ -1011,35 +1011,49 @@ async function hero() {
   const bilden = (x, i, kopia) => '<a class="hero" data-hero="' + typ[0] + x.t.id + '" href="' + adress(typ, x.t.id) + '"' + (kopia ? ' aria-hidden="true" tabindex="-1"' : '') + '>' + ritad(x.t)
     + (x.t.backdrop_path ? '<img src="' + esc(bild(x.t.backdrop_path, 'w1280')) + '" alt=""' + (i ? ' loading="lazy"' : '') + '>' : '')
     + '<span class="hero-t"><i>' + FORSLAG[x.k][0] + '</i><b>' + esc(titelAv(x.t)) + '</b><span>' + esc(varText(x.t, x.d)) + '</span></span>' + seddMarke(typ[0] + x.t.id) + '</a>';
-  /* En kopia i var ände gör att det går att svepa runt i båda riktningarna. */
-  const n = valda.length, flera = n > 1;
+  /* Kopior på båda sidor, minst femton bilder var, gör att man inte når änden ens med många snabba svep. */
+  const n = valda.length, flera = n > 1, varv = flera ? Math.ceil(15 / n) : 0;
   HEROVISAR = valda.map((x) => typ[0] + x.t.id);
-  plats.innerHTML = '<div class="karusell" role="group" aria-label="Dagens förslag"><div class="kbilder">' + (flera ? bilden(valda[n - 1], 1, true) : '') + valda.map((x, i) => bilden(x, i)).join('') + (flera ? bilden(valda[0], 1, true) : '') + '</div></div>'
+  plats.innerHTML = '<div class="karusell" role="group" aria-label="Dagens förslag"><div class="kbilder">' + Array.from({ length:2 * varv + 1 }, (_, v) => valda.map((x, i) => bilden(x, v === varv ? i : 1, v !== varv)).join('')).join('') + '</div></div>'
     + (flera ? '<div class="prickar">' + valda.map((x, i) => '<button data-bild="' + i + '" aria-label="Förslag ' + (i + 1) + ' av ' + n + ', ' + esc(titelAv(x.t)) + '"></button>').join('') + '</div>' : '');
-  if (flera) karusell(plats, n);
+  if (flera) karusell(plats, n, varv * n);
 }
 let karTid = 0;
-function karusell(plats, n) {
+/* bas = platsen för det första förslaget. Före och efter det egna varvet ligger bara kopior. */
+function karusell(plats, n, bas) {
   const b = plats.querySelector('.kbilder'), prickar = [...plats.querySelectorAll('.prickar button')], lugn = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
-  let nu = 0, vila = 0, stannat = 0, bredd = 0;
+  let nu = 0, vila = 0, stannat = 0, bredd = 0, finger = false;
+  /* Bredden är sällan ett helt antal pixlar. Avrundad växer felet för varje bild. */
+  const matt = () => b.getBoundingClientRect().width, har = () => Math.round(b.scrollLeft / bredd);
   const visa = () => prickar.forEach((p, i) => { if (i === nu) p.setAttribute('aria-current', 'true'); else p.removeAttribute('aria-current'); });
-  const till = (plats_, mjukt) => b.scrollTo({ left:plats_ * b.clientWidth, behavior:mjukt && !lugn() ? 'smooth' : 'instant' });
+  const till = (plats_, mjukt) => b.scrollTo({ left:plats_ * bredd, behavior:mjukt && !lugn() ? 'smooth' : 'instant' });
+  /* Från en kopia till samma bild i det egna varvet. Det syns inte. */
+  const hem_ = () => { const i = har(); if (bredd && (i < bas || i >= bas + n)) till(bas + (i % n + n) % n); };
+  const framme = () => { if (!finger && bredd && Math.abs(b.scrollLeft - har() * bredd) < 2) hem_(); };
+  /* Telefoner som säger till när rullningen är klar slipper gissa. En gissning mitt i ett svep äter upp det. */
+  const saget = 'onscrollend' in b, landa = () => { if (saget) return; clearTimeout(stannat); stannat = setTimeout(framme, 120); };
+  if (saget) b.addEventListener('scrollend', framme);
   /* Även när startsidan visas igen: en gömd ruta glömmer hur långt den var rullad. */
-  new ResizeObserver(() => { if (b.clientWidth !== bredd) { bredd = b.clientWidth; if (bredd) till(nu + 1); } }).observe(b);
+  new ResizeObserver(() => { const w = matt(); if (w !== bredd) { bredd = w; if (bredd) till(bas + nu); } }).observe(b);
   b.addEventListener('scroll', () => {
-    if (!b.clientWidth || b.clientWidth !== bredd) return;
-    const i = Math.round(b.scrollLeft / bredd), ny = (i - 1 + n) % n; if (ny !== nu) { nu = ny; visa(); }
-    clearTimeout(stannat); stannat = setTimeout(() => { if (b.clientWidth && (i === 0 || i === n + 1) && Math.abs(b.scrollLeft - i * bredd) < 2) till(nu + 1); }, 90);
+    if (!bredd || matt() !== bredd) return;
+    const ny = har() % n; if (ny !== nu) { nu = ny; visa(); }
+    landa();
   }, { passive:true });
+  b.addEventListener('touchstart', () => { finger = true; if (har() < 1 || har() > 2 * bas + n - 2) hem_(); }, { passive:true });
+  for (const h of ['touchend', 'touchcancel']) b.addEventListener(h, (e) => { finger = e.touches.length > 0; landa(); }, { passive:true });
+  /* De andra bilderna hämtas när den första är klar, så att ingen är tom när man sveper fram den. */
+  const forst = b.children[bas].querySelector('img'), resten = () => { for (const x of b.querySelectorAll('img[loading]')) x.loading = 'eager'; };
+  if (!forst || forst.complete) resten(); else for (const h of ['load', 'error']) forst.addEventListener(h, resten, { once:true });
   /* Den som bläddrar själv får vara i fred en stund. */
   for (const h of ['pointerdown', 'touchmove', 'wheel', 'keydown']) plats.addEventListener(h, () => { vila = Date.now() + 15000; }, { passive:true });
-  plats.onclick = (e) => { const p = e.target.closest('[data-bild]'); if (p) till(+p.dataset.bild + 1, true); };
+  plats.onclick = (e) => { const p = e.target.closest('[data-bild]'); if (p) till(bas + +p.dataset.bild, true); };
   visa(); clearInterval(karTid);
   karTid = setInterval(() => {
     if (!b.isConnected) { clearInterval(karTid); return; }
     const r = b.getBoundingClientRect();
-    if (document.hidden || !b.clientWidth || r.bottom < 80 || r.top > innerHeight || Date.now() < vila || lugn() || plats.matches(':hover') && matchMedia('(hover: hover)').matches || plats.querySelector(':focus-visible')) return;
-    till(nu + 2, true);
+    if (document.hidden || finger || !bredd || !b.clientWidth || r.bottom < 80 || r.top > innerHeight || Date.now() < vila || lugn() || plats.matches(':hover') && matchMedia('(hover: hover)').matches || plats.querySelector(':focus-visible')) return;
+    till(har() + 1, true);
   }, 6500);
 }
 
