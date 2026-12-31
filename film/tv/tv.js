@@ -143,7 +143,7 @@ function tvStall(e) {
 /* ===================== Fjärrkontrollen =====================
    Pilarna går till närmaste sak åt det hållet. Karusellen är en enda sak: vänster och
    höger byter bild, OK öppnar den. */
-const TVRAD = 264;           // hur långt ner raden man står i ligger på startsidan
+const TVRAD = 256;           // hur långt ner raden man står i ligger på startsidan
 const TVMINNE = {};          // vad som var markerat på varje sida
 let tvRort = false, tvSida = null, tvSenast = null, tvPlats = null;
 const tvRot = () => document.querySelector('dialog[open]') || document.querySelector('.wrap');
@@ -180,7 +180,7 @@ function tvMarkera(e, mjukt) {
   if (rad) rad.scrollBy({ left:r.left + r.width / 2 - (rad.getBoundingClientRect().left + rad.clientWidth / 2), behavior });
   if (e.closest('dialog')) ruta.scrollIntoView({ block:'nearest' });
   else if (hem.contains(e) && hem.querySelector('#heroplats')) { const k = e.closest('.sek'); scrollTo({ top:k ? k.getBoundingClientRect().top + scrollY - TVRAD : 0, behavior }); }
-  else if (!e.closest('.fot')) scrollTo({ top:r.bottom + scrollY <= innerHeight - 8 ? 0 : scrollY + (hog ? r.top - 40 : r.top + r.height / 2 - innerHeight / 2), behavior });
+  else if (!e.closest('.fot')) scrollTo({ top:r.bottom + scrollY <= innerHeight - 40 ? 0 : scrollY + (hog ? r.top - 40 : r.top + r.height / 2 - innerHeight / 2), behavior });
   tvPlats = { x:r.left + r.width / 2, y:r.top + r.height / 2 };
 }
 /* Sidan har ritats om: håll markeringen kvar på samma sak, eller den närmaste. */
