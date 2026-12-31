@@ -66,7 +66,8 @@ document.addEventListener('click', (e) => {
 const TVMINNE = {};          // vad som var markerat på varje sida
 let tvRort = false, tvSida = null, tvSenast = null, tvPlats = null;
 const tvRot = () => document.querySelector('dialog[open]') || document.querySelector('.wrap');
-const tvSynlig = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden'; };
+/* Det som ligger i en hopfälld ruta har en plats på sidan fast det inte syns. */
+const tvSynlig = (e) => { if (e.closest('details:not([open])') && !e.matches('summary')) return false; const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden'; };
 function tvAlla() {
   return [...tvRot().querySelectorAll('.karusell,a[href],button,select,summary')].filter((e) => !e.disabled && !e.closest('.prickar') && !(e.closest('.karusell') && !e.matches('.karusell')) && tvSynlig(e));
 }
