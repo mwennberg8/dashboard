@@ -24,7 +24,7 @@
 'use strict';
 /* Appens egen version. Höjs vid varje ändring i film/, i stället för dashboardens
    APP_VERSION. Visas längst ner på sidan Tjänster. */
-const FILM_VERSION = 'v1.3.0';
+const FILM_VERSION = 'v1.3.1';
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
 const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
@@ -846,7 +846,7 @@ function kort(t, typ, visaTmdb, vem) {
     + ritad(t) + (t.poster_path ? '<img src="' + esc(bild(t.poster_path, 'w342')) + '" alt="" loading="lazy" style="position:relative">' : '')
     + seddMarke(typ[0] + t.id, vem) + '</span><b>' + esc(titelAv(t)) + '</b><small>' + [arAv(t), b].filter(Boolean).map(esc).join(' · ') + '</small></a>';
 }
-/* Allas betyg på affischen, mitt först. vem = den personens först, i listan Sedda. */
+/* Allas betyg på affischen och i karusellen, mitt först. vem = den personens först, i listan Sedda. */
 function seddMarke(k, vem) {
   const mitt = mittAv(k), l = [...(mitt ? [mitt] : []), ...andrasAv(k)]; if (!l.length) return '';
   if (vem) l.sort((a, b) => (b.id === vem) - (a.id === vem));
@@ -1008,9 +1008,9 @@ async function hero() {
   for (const k of [...FORSLAGORDNING, 'popular', 'sevart', 'nya', 'popular', 'sevart']) { if (valda.length >= 5 || !kvar()) break; const x = await nasta(k); if (x) valda.push(x); }
   if (!kvar()) return;
   if (!valda.length) { plats.innerHTML = ''; return; }
-  const bilden = (x, i, kopia) => '<a class="hero" href="' + adress(typ, x.t.id) + '"' + (kopia ? ' aria-hidden="true" tabindex="-1"' : '') + '>' + ritad(x.t)
+  const bilden = (x, i, kopia) => '<a class="hero" data-hero="' + typ[0] + x.t.id + '" href="' + adress(typ, x.t.id) + '"' + (kopia ? ' aria-hidden="true" tabindex="-1"' : '') + '>' + ritad(x.t)
     + (x.t.backdrop_path ? '<img src="' + esc(bild(x.t.backdrop_path, 'w1280')) + '" alt=""' + (i ? ' loading="lazy"' : '') + '>' : '')
-    + '<span class="hero-t"><i>' + FORSLAG[x.k][0] + '</i><b>' + esc(titelAv(x.t)) + '</b><span>' + esc(varText(x.t, x.d)) + '</span></span></a>';
+    + '<span class="hero-t"><i>' + FORSLAG[x.k][0] + '</i><b>' + esc(titelAv(x.t)) + '</b><span>' + esc(varText(x.t, x.d)) + '</span></span>' + seddMarke(typ[0] + x.t.id) + '</a>';
   /* En kopia i var ände gör att det går att svepa runt i båda riktningarna. */
   const n = valda.length, flera = n > 1;
   HEROVISAR = valda.map((x) => typ[0] + x.t.id);
@@ -1767,6 +1767,7 @@ function ritaVem() {
     const [typ, id] = a.parentElement.dataset.dom.split('/'), m = a.querySelector('.sedd'); if (m) m.remove();
     a.insertAdjacentHTML('beforeend', seddMarke(typ[0] + id));
   }
+  for (const a of document.querySelectorAll('[data-hero]')) { const m = a.querySelector('.sedd'); if (m) m.remove(); a.insertAdjacentHTML('beforeend', seddMarke(a.dataset.hero)); }
 }
 
 /* Betygen på titelsidan: en rad per person som har sett titeln, jag överst.
