@@ -4,6 +4,13 @@
 betygsättning, sparade, tips, sökfält och Svajpa. `tv.js` tar hand om fjärrkontrollen och kopplingen,
 `tv.css` om utseendet och `qr.js` är [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) (MIT).
 
+## Sidan
+
+- **Menyn** (`tvMeny`) står till vänster på alla sidor utom titelsidan. Den nås med vänster från det som är längst till vänster.
+- **Scenen** (`tvScen`) är bilden och texten överst på startsidan. Den visar dagens förslag (`tvForslag`), och sedan den
+  titel man står på i raderna. Raden man står i ligger alltid på höjden `TVRAD`.
+- `tvGa` väljer nästa sak med pilarna. Meny, sida och knapparna i filtrets kant är egna zoner.
+
 ## Appen
 
 `app/` är en liten Android-app som visar sidan i helskärm. Sidan ligger på webben, så appen behöver
