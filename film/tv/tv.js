@@ -39,8 +39,18 @@ function tvGlom() {
   GAST = { av:1 }; lsSet(GASTSPAR, GAST); GASTLAGE = ''; for (const f of ['nyckel', 'prisnyckel', 'imdbnyckel']) delete S[f];
   lsSet(SPAR, S); MINNE.clear(); UTBUD = null; HEMMARKE = ''; stegIn = 0; if (location.hash) location.replace('#'); else visa_();
 }
+/* Hur långt in menyn börjar. Hur mycket som skärs bort skiljer sig mellan tv-apparater, så det
+   ställs in på tv:n, och menyn flyttar sig medan man trycker. */
+const TVIN = { fran:0, till:15, vanlig:5 };   // steg om 4 px
+const tvInne = () => { const n = lsGet('film_tvkant', TVIN.vanlig); return Number.isInteger(n) && n >= TVIN.fran && n <= TVIN.till ? n : TVIN.vanlig; };
+function tvKant(d) {
+  if (d) lsSet('film_tvkant', Math.max(TVIN.fran, Math.min(TVIN.till, tvInne() + d)));
+  document.documentElement.style.setProperty('--in', tvInne() * 4 + 'px');
+  const e = $('tvinne'); if (e) e.textContent = tvInne();
+}
 function tvKort() {
-  return gast() ? '<div class="kort"><h3>Den här tv:n</h3><p>Tv:n är kopplad som en egen användare. Den visar allas betyg men sätter inga egna.</p><div class="knappar"><button class="knapp" data-gor="tvkopplafran">Koppla från tv:n</button></div></div>' : '';
+  return '<div class="kort"><h3>Menyns avstånd till kanten</h3><p>Menyn till vänster flyttar sig medan du trycker.</p><div class="knappar tvkant"><button class="knapp" data-gor="tvut">Närmare kanten</button><b id="tvinne">' + tvInne() + '</b><button class="knapp" data-gor="tvin">Längre in</button></div></div>'
+    + (gast() ? '<div class="kort"><h3>Den här tv:n</h3><p>Tv:n är kopplad som en egen användare. Den visar allas betyg men sätter inga egna.</p><div class="knappar"><button class="knapp" data-gor="tvkopplafran">Koppla från tv:n</button></div></div>' : '');
 }
 
 /* ===================== Öppna tjänsten =====================
@@ -68,7 +78,7 @@ const TVMENY = [
   ['#slumpa', 'Slumpa', 'tarning'], ['#sokning', 'Filter', 'filter'], ['#sedda', 'Allas betyg', 'stjarna'], ['#tjanster', 'Tjänster', 'installningar']];
 const tvMenyn = () => document.getElementById('tvmeny');
 function tvMeny() {
-  let m = tvMenyn(); if (!m) { m = document.createElement('nav'); m.id = 'tvmeny'; m.setAttribute('aria-label', 'Meny'); document.querySelector('.wrap').prepend(m); }
+  let m = tvMenyn(); if (!m) { m = document.createElement('nav'); m.id = 'tvmeny'; m.setAttribute('aria-label', 'Meny'); document.querySelector('.wrap').prepend(m); tvKant(); }
   m.hidden = !(DEMO || val('nyckel')); if (m.hidden) return;
   if (!m.firstChild) m.innerHTML = '<img src="ikon-192.png" alt="">' + TVMENY.map((x) => '<button data-tvmeny="' + x[0] + '">' + (IK[x[2]] || x[2]) + '<span>' + x[1] + '</span></button>').join('');
   const h = location.hash === '#slumpfilter' ? '#slumpa' : location.hash, nu = TVMENY.some((x) => x[0] === h) ? h : TYP;

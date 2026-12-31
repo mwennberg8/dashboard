@@ -24,7 +24,7 @@
 'use strict';
 /* Appens egen version. Höjs vid varje ändring i film/, i stället för dashboardens
    APP_VERSION. Visas längst ner på sidan Tjänster. */
-const FILM_VERSION = 'v1.7.5';
+const FILM_VERSION = 'v1.7.6';
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
 const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
@@ -2441,6 +2441,7 @@ document.addEventListener('click', (ev) => {
   else if (d.gor === 'flertj') { $('flertj').hidden = false; b.remove(); }
   else if (d.gor === 'tvkoppla') kopplaTv(b);
   else if (d.gor === 'tvkopplafran') tvGlom();
+  else if (d.gor === 'tvut' || d.gor === 'tvin') tvKant(d.gor === 'tvin' ? 1 : -1);
   else if (d.bjudskicka) skickaLank(d.bjudskicka);
   else if (d.bjudfraga || d.gor === 'bjudavbryt') { bjudFraga = d.bjudfraga || ''; ritaBjud(); }
   else if (d.bjudny) bjudAndra(b, () => nyLank(d.bjudny), 'Den nya länken är klar att skicka');
