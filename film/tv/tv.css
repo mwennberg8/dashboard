@@ -1,7 +1,7 @@
 /* Film & Serier på tv, se tv.js. Sidan är 960 x 540 på en vanlig tv, och menyn börjar
-   16 px in: tv:n i Gottskär skär bort lite av kanten, men mer luft än så såg för indraget ut. Allt som går att trycka på blir ljust
+   --in från kanten, eftersom många tv-apparater skär bort lite av bilden. Det ställs in under Tjänster (tvKant). Allt som går att trycka på blir ljust
    när det är markerat, och inget är mindre än 14 px: det ska gå att läsa från soffan. */
-html.tv{--kant:40px;--meny:66px;--skugga:none;scroll-padding:0}
+html.tv{--in:20px;--kant:40px;--meny:calc(50px + var(--in));--skugga:none;scroll-padding:0}
 html.tv[data-theme]{--skugga:none}
 html.tv[data-theme=dark]{--bg:#14090b;--kort:#29161a;--line:rgba(255,225,220,.12);--dim:#e3d2cf;--faint:#b8a19e}
 .tv body{padding-bottom:36px;cursor:none}
@@ -29,13 +29,13 @@ html.tv[data-theme=dark]{--bg:#14090b;--kort:#29161a;--line:rgba(255,225,220,.12
 .tv .tit.tvf{outline:none;transform:scale(1.09)}
 .tv .tit.tvf .affisch{outline:3px solid var(--ink);outline-offset:0;box-shadow:0 14px 34px rgba(0,0,0,.65)}
 /* Menyn: ikoner, och namnen när man går dit */
-#tvmeny{position:fixed;z-index:9;top:0;bottom:0;left:0;width:64px;display:flex;flex-direction:column;justify-content:center;gap:6px;padding:0 4px 0 16px;overflow:hidden;transition:width .18s ease-out}
-#tvmeny img{position:absolute;top:28px;left:20px;width:36px;height:36px;border-radius:10px}
+#tvmeny{position:fixed;z-index:9;top:0;bottom:0;left:0;width:calc(48px + var(--in));display:flex;flex-direction:column;justify-content:center;gap:6px;padding:0 4px 0 var(--in);overflow:hidden;transition:width .18s ease-out}
+#tvmeny img{position:absolute;top:28px;left:calc(4px + var(--in));width:36px;height:36px;border-radius:10px}
 #tvmeny button{position:relative;display:flex;align-items:center;gap:16px;width:100%;height:46px;padding:0 11px;border-radius:14px;font-size:16px;font-weight:700;color:var(--faint);white-space:nowrap;text-align:left}
 #tvmeny svg{width:22px;height:22px}
 #tvmeny span{opacity:0;transition:opacity .15s}
 #tvmeny [aria-current]{color:var(--ink);background:var(--line)}
-#tvmeny:has(.tvf){width:212px;padding-right:12px;background:var(--bg);box-shadow:0 0 0 1px var(--line),30px 0 80px 20px rgba(0,0,0,.6)}
+#tvmeny:has(.tvf){width:calc(196px + var(--in));padding-right:12px;background:var(--bg);box-shadow:0 0 0 1px var(--line),30px 0 80px 20px rgba(0,0,0,.6)}
 #tvmeny:has(.tvf) span{opacity:1}
 #tvmeny .tvf{background:var(--ink);color:var(--bg);outline:none}
 .tv .wrap:has(.bak) #tvmeny{display:none}
@@ -194,6 +194,10 @@ html.tv[data-theme=dark]{--bg:#14090b;--kort:#29161a;--line:rgba(255,225,220,.12
 .tv #tjval .val.tvf b,.tv #tjval .val.tvf small{color:var(--bg)}
 .tv #tjval .val.tvf .logo{opacity:1}
 .tv #tjval .lank.tvf{outline-offset:4px;border-radius:10px}
+/* Menyns avstånd till kanten */
+.tv .kort .knapp:not(.pri,.tvf){background:var(--line)}
+.tv .tvkant{align-items:center;margin-top:14px}
+.tv .tvkant b{min-width:34px;text-align:center;font-size:17px;font-variant-numeric:tabular-nums}
 /* Koppla tv:n */
 .tvkoppla{display:flex;align-items:center;gap:56px;padding:20px var(--kant)}
 .tvkoppla>div:first-child{flex:1}
