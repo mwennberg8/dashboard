@@ -67,6 +67,11 @@ för någon utanför hemmet (sedan v1058): deras telefon går via minidatorn, se
 `node film/server/prov.js`. Appen har egna färger (Biosalong, sedan v1051) och
 följer inte dashboardens.
 
+**Egen version:** höj `FILM_VERSION` i `film/film.js` (`v1.0.0` → `v1.1.0`) vid
+varje ändring i `film/`, och låt `APP_VERSION` vara. Rör ändringen också `js/`
+eller `index.html` (till exempel knappen i TV-popupen) höjs båda. Versionerna
+till och med v1073 delade nummer med dashboarden.
+
 ## Göteborg: `gbg/gbg.html`
 
 En fil. Höj `APP_VERSION` (`v1.81.0` → `v1.82.0`) vid varje ändring.
@@ -97,6 +102,7 @@ En rad som börjar med versionen och sammanfattar vad som ändrats och varför:
 
 - `v765: …` för Gottskär
 - `gbg v1.82.0: …` för Göteborg
+- `film v1.1.0: …` för Film & Serier
 
 Arbeta på en egen gren om inget annat sägs. Pusha till `main` när ägaren ber om
 att ändringen ska bli live.
