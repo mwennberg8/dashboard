@@ -12,7 +12,8 @@ html.tv[data-theme=dark]{--bg:#14090b;--kort:#29161a;--line:rgba(255,225,220,.12
 .tv .topp-rad{min-height:40px}
 .tv .wrap:has(#vy>div:not([hidden]) #heroplats) .topp{display:none}
 .tv .bak .rund,.tv .prickar button{pointer-events:none}
-.tv .bak .rund,.tv .installrad,.tv .prisnot,.tv .sparlage,.tv #kalla{display:none}
+.tv .bak .rund,.tv .installrad,.tv .prisnot,.tv .sparlage{display:none}
+.tv .kalla{font-size:14px;max-width:760px}
 /* Det som är markerat */
 .tv :focus-visible,.tv .sort:focus-within:has(:focus-visible){outline:none}
 .tv .tvf{outline:3px solid var(--ink);outline-offset:3px;position:relative;z-index:2}
