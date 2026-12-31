@@ -3,7 +3,7 @@
 Hemmets dashboard för Homey – energi, väder och styrning. Ren HTML, CSS och JS
 utan byggsteg, publicerad med GitHub Pages från `main`
 (mwennberg8.github.io/dashboard). En push till `main` är live inom en minut;
-öppna dashboarder laddar om sig själva.
+öppna dashboarder laddar om sig själva när ingen använder dem.
 
 Två hus:
 
