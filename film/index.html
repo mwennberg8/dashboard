@@ -186,6 +186,34 @@ svg{width:20px;height:20px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-wi
 .hero-t b{display:block;font-size:24px;line-height:1.14;font-weight:800;letter-spacing:-.015em}
 .hero-t span{display:block;margin-top:5px;font-size:14px;color:#f0e2df}
 
+/* Vad ska vi se? Raden på startsidan och sidan bakom den */
+.slrad{display:flex;align-items:center;gap:13px;width:calc(100% - 2*var(--kant));min-height:62px;margin:12px var(--kant) 0;padding:10px 14px 10px 16px;border-radius:18px;background:var(--kort);box-shadow:var(--skugga);text-align:left;color:var(--faint)}
+.slrad:active{transform:scale(.99)}
+.slrad svg:first-child{width:26px;height:26px;color:var(--acc-t)}
+.slrad span{flex:1;min-width:0;color:var(--ink)}
+.slrad b{display:block;font-size:16px;font-weight:740;line-height:1.25}
+.slrad small{display:block;font-size:13.5px;color:var(--dim)}
+.slump{padding:4px var(--kant) 24px;max-width:760px}
+.slump h2{font-size:16px;font-weight:760}
+.slump .pers{padding-left:7px}
+.pers i{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-style:normal;font-size:13px;font-weight:760}
+.pers[aria-pressed=false] i{opacity:.55}
+.pers[aria-pressed=true] i{box-shadow:0 0 0 2px var(--acc-ink)}
+.slinfo{margin-top:12px;font-size:13.5px;color:var(--dim)}
+.slump>.knapp{width:100%;margin-top:16px}
+.slump>[aria-busy]{opacity:.6}
+.slk{display:flex;gap:14px;margin-top:14px;padding:10px;border-radius:20px;background:var(--kort);box-shadow:var(--skugga);text-decoration:none}
+.slk .affisch{flex:0 0 104px;width:104px;border-radius:13px;box-shadow:none;background:var(--line)}
+.slk.vantar{min-height:176px}
+.slt{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;padding:4px 4px 4px 0}
+.slt b{font-size:18px;font-weight:780;line-height:1.2;letter-spacing:-.01em;overflow-wrap:anywhere}
+.slt small{margin-top:3px;font-size:13.5px;color:var(--dim)}
+.slv{display:flex;align-items:center;gap:8px;margin-top:9px;font-size:14px;font-weight:680}
+.slv.ingar,.slv.gratis{color:var(--ok-t)}.slv.hyr,.slv.kop{color:var(--warm-t)}
+.slv .logo{width:24px;height:24px;border-radius:6px;font-size:10px}
+.slt em{margin-top:auto;padding-top:9px;font-style:normal;font-size:13.5px;line-height:1.35;color:var(--dim)}
+.dold{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
 /* Titelsidan */
 .bak{position:relative;aspect-ratio:16/9;max-height:52vh;width:100%;background:var(--kort);overflow:hidden}
 .bak img{width:100%;height:100%;object-fit:cover;display:block}
