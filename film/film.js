@@ -22,6 +22,9 @@
  * är öppet.
  */
 'use strict';
+/* Appens egen version. Höjs vid varje ändring i film/, i stället för dashboardens
+   APP_VERSION. Visas längst ner på sidan Tjänster. */
+const FILM_VERSION = 'v1.0.0';
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
 const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
@@ -1785,11 +1788,11 @@ function visa_() {
 let stegIn = 0;
 addEventListener('hashchange', () => visa_());
 function bakat() { if (stegIn > 0) { stegIn--; history.back(); } else location.hash = ''; }
-/* TMDB kräver att källan anges i appen. Den står bara på sidan Tjänster. */
+/* TMDB kräver att källan anges i appen. Den står bara på sidan Tjänster, med appens version under. */
 function kalla() {
-  $('kalla').hidden = DEMO || location.hash !== '#tjanster';
-  $('kalla').innerHTML = $('kalla').hidden ? '' : '<img src="https://www.themoviedb.org/assets/2/v4/logos/v2/blue_short-8e7b30f73a4020692ccca9c88bafe5dcb6f8a62a4c6bc55cd9ba82bb2cd95f6c.svg" alt="TMDB" data-bort>'
-    + 'Titlar och bilder kommer från TMDB, tjänsterna från JustWatch' + (val('prisnyckel') ? ', priserna från Movie of the Night' : '') + (val('imdbnyckel') ? ', IMDb-betygen från OMDb' : '') + '. This product uses the TMDB API but is not endorsed or certified by TMDB.';
+  $('kalla').hidden = location.hash !== '#tjanster';
+  $('kalla').innerHTML = $('kalla').hidden ? '' : (DEMO ? '' : '<img src="https://www.themoviedb.org/assets/2/v4/logos/v2/blue_short-8e7b30f73a4020692ccca9c88bafe5dcb6f8a62a4c6bc55cd9ba82bb2cd95f6c.svg" alt="TMDB" data-bort>'
+    + 'Titlar och bilder kommer från TMDB, tjänsterna från JustWatch' + (val('prisnyckel') ? ', priserna från Movie of the Night' : '') + (val('imdbnyckel') ? ', IMDb-betygen från OMDb' : '') + '. This product uses the TMDB API but is not endorsed or certified by TMDB.<br>') + APPNAMN.replace('&', '&amp;') + ' ' + FILM_VERSION;
 }
 
 /* ===================== Utseende =====================
