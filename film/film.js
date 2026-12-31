@@ -42,6 +42,7 @@ const IK = {
   filter:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>',
   penna:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>',
   plus:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12M12 6v12"/></svg>',
+  tarning:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8.8 8.8h.01M15.2 8.8h.01M12 12h.01M8.8 15.2h.01M15.2 15.2h.01" stroke-width="2.6"/></svg>',
   kryss:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>',
   ut:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 16 17 7M9 7h8v8"/></svg>',
   spela:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5Z"/></svg>',
@@ -918,7 +919,8 @@ async function ritaHem() {
     galleri($('filtrerat'), TYP, KALLA, filterPar(TYP), { salla:filterSalla(TYP), antal:$('antal'), betyg:F.sort === 'betyg' });
     return;
   }
-  h += '<div id="heroplats"><div class="hero vantar" aria-hidden="true"></div></div>';
+  h += '<div id="heroplats"><div class="hero vantar" aria-hidden="true"></div></div>'
+    + '<button class="slrad" data-gor="slumpsida">' + IK.tarning + '<span><b>Vad ska vi se?</b><small>Slumpa fram något som passar er</small></span>' + IK.fram + '</button>';
   for (const [k, namn] of RADER[TYP]) h += '<section class="sek" id="s-' + k + '"><div class="sek-h"><h2>' + namn + '</h2><button data-alla="' + k + '" aria-label="Visa alla: ' + namn + '">Visa alla</button></div><div class="rad" data-krav="' + esc(KALLA) + '" id="r-' + k + '">' + vantar(6) + '</div></section>';
   hem.innerHTML = h; hero();
   /* Raderna får komma klart även om man under tiden öppnat en titel, men inte om startsidan ritats om. */
@@ -953,6 +955,8 @@ function dagensOrdning(l, extra) {
   const slump = () => { x = (Math.imul(x ^ (x >>> 15), 2246822519) + 1831565813) >>> 0; return (x ^ (x >>> 13)) >>> 0; };
   return l.map((t) => [slump(), t]).sort((a, b) => a[0] - b[0]).map((y) => y[1]);
 }
+/* Var en titel går att se, i ord. */
+const varText = (t, d) => (!d ? arAv(t) : { ingar:'Ingår i ', gratis:'Gratis på ', andra:'Finns på ' }[d.typ] ? { ingar:'Ingår i ', gratis:'Gratis på ', andra:'Finns på ' }[d.typ] + d.t.namn : { hyr:'Går att hyra', kop:'Går att köpa' }[d.typ] || arAv(t));
 let HEROVISAR = [];
 /* Startsidan ligger kvar medan man är inne på en titel. Har man satt betyg på ett av
    förslagen, eller kom betyget från en annan enhet, ska det bort även då. */
@@ -982,10 +986,9 @@ async function hero() {
   for (const k of [...FORSLAGORDNING, 'popular', 'sevart', 'nya', 'popular', 'sevart']) { if (valda.length >= 5 || !kvar()) break; const x = await nasta(k); if (x) valda.push(x); }
   if (!kvar()) return;
   if (!valda.length) { plats.innerHTML = ''; return; }
-  const under = ({ t, d }) => (!d ? arAv(t) : { ingar:'Ingår i ', gratis:'Gratis på ', andra:'Finns på ' }[d.typ] ? { ingar:'Ingår i ', gratis:'Gratis på ', andra:'Finns på ' }[d.typ] + d.t.namn : { hyr:'Går att hyra', kop:'Går att köpa' }[d.typ] || arAv(t));
   const bilden = (x, i, kopia) => '<a class="hero" href="' + adress(typ, x.t.id) + '"' + (kopia ? ' aria-hidden="true" tabindex="-1"' : '') + '>' + ritad(x.t)
     + (x.t.backdrop_path ? '<img src="' + esc(bild(x.t.backdrop_path, 'w1280')) + '" alt=""' + (i ? ' loading="lazy"' : '') + '>' : '')
-    + '<span class="hero-t"><i>' + FORSLAG[x.k][0] + '</i><b>' + esc(titelAv(x.t)) + '</b><span>' + esc(under(x)) + '</span></span></a>';
+    + '<span class="hero-t"><i>' + FORSLAG[x.k][0] + '</i><b>' + esc(titelAv(x.t)) + '</b><span>' + esc(varText(x.t, x.d)) + '</span></span></a>';
   /* En kopia i var ände gör att det går att svepa runt i båda riktningarna. */
   const n = valda.length, flera = n > 1;
   HEROVISAR = valda.map((x) => typ[0] + x.t.id);
@@ -1017,6 +1020,150 @@ function karusell(plats, n) {
     till(nu + 2, true);
   }, 6500);
 }
+
+/* ===================== Slumpa förslag =====================
+   Man väljer vilka som tittar. Förslagen räknas fram ur vad just de har sett och vilka
+   betyg de satte, och är aldrig något som någon av dem redan har sett:
+     1. TMDB:s rekommendationer utifrån titlar de gillade (7 och uppåt), några lottas ut varje gång.
+     2. Välsedda titlar i de genrer de brukar ge högst betyg, nya och gamla för sig.
+     3. Varje kandidat får poäng per person. Den som gillar den minst väger extra, så att
+        det blir något för alla, och en del slump så att det inte blir samma varje gång.
+   Tre visas: om det går en ny, en äldre och en till. */
+const SLUMP = { typ:'movie', kalla:'', laddar:false, fel:null, fram:null, demo:null };
+const SLVISADE = new Set(); let slTur = 0;
+const TITTARSPAR = 'film_tittar';
+/* De som var valda sist på enheten, från början den som använder den. */
+function tittar() {
+  const finns = personer().map((p) => p.id), sist = DEMO ? SLUMP.demo : lsGet(TITTARSPAR, null);
+  const l = (Array.isArray(sist) ? sist : [jagId()]).filter((id) => finns.includes(id));
+  return l.length ? l : finns.includes(jagId()) ? [jagId()] : finns.slice(0, 1);
+}
+function sattTittar(l) { if (DEMO) SLUMP.demo = l; else lsSet(TITTARSPAR, l); }
+const slKalla = () => (SLUMP.kalla === 'allt' || !mina().length ? 'allt' : 'mina');
+/* Genrerna heter olika för film och serier hos TMDB. Med de egna namnen duger filmbetygen även till serier. */
+const genreNamn = (typ, ids) => GENRER.filter((g) => gId(g, typ) && (ids || []).includes(gId(g, typ))).map((g) => g[0]);
+/* Vad en person tycker om: egna betyg, och per genre hur mycket över eller under det vanliga de ligger. */
+function smakAv(id, titlar) {
+  const l = titlar.map((x) => ({ ...x, b:(betygAv(x.k, id) || {}).b })).filter((x) => x.b);
+  const vanligt = (l.reduce((a, x) => a + x.b, 0) + 6 * 4) / (l.length + 4), genre = {};
+  for (const x of l) for (const g of genreNamn(x.typ, x.t.genre_ids)) { const y = genre[g] || (genre[g] = [0, 0]); y[0] += x.b - vanligt; y[1]++; }
+  const antal = {}; for (const g of Object.keys(genre)) { antal[g] = genre[g][1]; genre[g] = genre[g][0] / (genre[g][1] + 3); }
+  return { id, l, genre, antal };
+}
+function lotta(l, n, vikt) {
+  const kvar = l.slice(), ut = [];
+  while (kvar.length && ut.length < n) {
+    let x = Math.random() * kvar.reduce((a, y) => a + vikt(y), 0), i = 0;
+    while (i < kvar.length - 1 && (x -= vikt(kvar[i])) > 0) i++;
+    ut.push(kvar.splice(i, 1)[0]);
+  }
+  return ut;
+}
+const snitt = (l) => (l.length ? l.reduce((a, x) => a + x, 0) / l.length : 0);
+const alderAv = (t) => new Date().getFullYear() - Number(arAv(t));
+async function slumpaFram(ids, typ, krav) {
+  const titlar = (await seddaTitlar()).filter((x) => x.t), smak = ids.map((id) => smakAv(id, titlar)), tv = typ === 'tv';
+  const kand = new Map(), sedd = (t) => ids.some((id) => betygAv(typ[0] + t.id, id));
+  const med = (t, lank) => {
+    if (!t || !t.id || !arAv(t) || datumAv(t) > idag() || sedd(t) || SLVISADE.has(typ[0] + t.id) || (!t.poster_path && !DEMO) || !(t.vote_count >= 40) || t.vote_average < 5.8) return;
+    const x = kand.get(t.id) || { t, lankar:[] }; kand.set(t.id, x); if (lank) x.lankar.push(lank);
+  };
+  /* 1. Titlar någon gillade, men inte sådana som en annan av dem tyckte illa om. */
+  const fron = new Map();
+  for (const s of smak) for (const x of lotta(s.l.filter((y) => y.typ === typ && y.b >= 7 && !ids.some((id) => (betygAv(y.k, id) || { b:10 }).b <= 4)), Math.max(3, Math.ceil(8 / ids.length)), (y) => (y.b - 6) ** 2)) fron.set(x.k, x);
+  const svar = [];
+  const rek = [...fron.values()].map(async (x) => {
+    const j = await tmdb(typ + '/' + x.t.id + '/recommendations', { language:'sv-SE' }); svar.push(1);
+    for (const t of j.results || []) med(t, x);
+  });
+  /* 2. Genrerna som gruppen tycker mest om tillsammans. */
+  const gemensam = (g) => snitt(smak.map((s) => s.genre[g] || 0)), basta = GENRER.filter((g) => gId(g, typ) && gemensam(g[0]) > 0).sort((a, b) => gemensam(b[0]) - gemensam(a[0])).slice(0, 4);
+  const dag = tv ? 'first_air_date' : 'primary_release_date', g = basta.length ? { with_genres:basta.map((x) => gId(x, typ)).join('|') } : {};
+  const leta = async (par, sidor) => {
+    const p = { sort_by:'popularity.desc', ...g, ...par }, n = 1 + Math.floor(Math.random() * sidor);
+    let j = await upptack(typ, krav, p, n); if (!(j.results || []).length && n > 1) j = await upptack(typ, krav, p, 1);
+    svar.push(1); for (const t of j.results || []) med(t);
+  };
+  const lagst = (a, b) => (tv ? b : a);
+  const fragor = [...rek,
+    leta({ [dag + '.gte']:forDagar(3 * 365), [dag + '.lte']:idag(), 'vote_average.gte':6.4, 'vote_count.gte':lagst(150, 50) }, 3),
+    leta({ [dag + '.gte']:forDagar(10 * 365), [dag + '.lte']:forDagar(3 * 365), 'vote_average.gte':6.8, 'vote_count.gte':lagst(600, 150) }, 4),
+    leta({ [dag + '.lte']:forDagar(10 * 365), 'vote_average.gte':7, 'vote_count.gte':lagst(1000, 200) }, 6)];
+  const fel = (await Promise.allSettled(fragor)).find((x) => x.status === 'rejected');
+  if (!svar.length && fel) throw fel.reason;
+  /* 3. Poäng. */
+  const poang = (x) => {
+    const gn = genreNamn(typ, x.t.genre_ids), per = smak.map((s) => snitt(gn.map((y) => s.genre[y] || 0)) + Math.min(1.2, x.lankar.reduce((a, y) => { const b = betygAv(y.k, s.id); return a + (b ? (b.b - 6) / 4 : 0); }, 0)));
+    const v = x.t.vote_count, kvalitet = (x.t.vote_average * v + 6.5 * 300) / (v + 300) - 6.5;
+    return (per.length ? .6 * snitt(per) + .4 * Math.min(...per) : 0) + .45 * kvalitet + .7 * Math.random();
+  };
+  const l = [...kand.values()].map((x) => ({ ...x, p:poang(x) })).sort((a, b) => b.p - a.p);
+  /* Går den att se? Kollas bara så långt ner i listan som behövs. */
+  const valda = [], arter = [(t) => alderAv(t) <= 3, (t) => alderAv(t) >= 10, () => true], bra = [];
+  const ga = (x) => { if (x && !valda.includes(x)) valda.push(x); };
+  for (let i = 0; i < l.length && i < 90; i += 15) {
+    await Promise.all(l.slice(i, i + 15).map(async (x) => {
+      try { const e = erbjudanden(await tmdb(typ + '/' + x.t.id + '/watch/providers')); if (uppfyller(krav, e) && (e.mina.length || e.gratis.length || e.andra.length || e.hyr.length || e.kop.length)) { x.d = domFor(krav, e); bra.push(x); } } catch (e) {}
+    }));
+    if (arter.every((f) => bra.some((x) => f(x.t))) && bra.length >= 3) break;
+  }
+  bra.sort((a, b) => b.p - a.p);
+  /* Helst inte två som bygger på samma titel. */
+  const samma = (x) => x.lankar.length && valda.some((y) => y.lankar.length && y.lankar[0].k === x.lankar[0].k);
+  for (const f of arter) ga(bra.find((x) => f(x.t) && !valda.includes(x) && !samma(x)) || bra.find((x) => f(x.t) && !valda.includes(x)));
+  while (valda.length < 3 && bra.some((x) => !valda.includes(x))) ga(bra.find((x) => !valda.includes(x)));
+  return valda.map((x) => ({ typ, t:x.t, d:x.d, varfor:varforText(x, smak, typ) }));
+}
+/* Varför den föreslås. Bara sådant som faktiskt gav poäng. */
+function varforText(x, smak, typ) {
+  const vem = (id) => (id === jagId() ? 'du' : namnPa(id)), delar = [], tagna = new Set();
+  for (const s of smak) {
+    const y = x.lankar.map((z) => ({ z, b:betygAv(z.k, s.id) })).filter((z) => z.b && z.b.b >= 7).sort((a, b) => b.b.b - a.b.b)[0];
+    if (!y) continue;
+    const f = delar.find((q) => q.k === y.z.k); if (f) f.vem.push([vem(s.id), y.b.b]); else delar.push({ k:y.z.k, namn:titelAv(y.z.t), vem:[[vem(s.id), y.b.b]] });
+  }
+  if (delar.length) return 'Liknar ' + delar.slice(0, 2).map((q) => q.namn + ', som ' + q.vem.map((v) => v[0] + ' gav ' + v[1]).join(' och ')).join(', och ');
+  const g = genreNamn(typ, x.t.genre_ids).filter((y) => snitt(smak.map((s) => s.genre[y] || 0)) > .15 && smak.some((s) => s.antal[y] >= 3)).slice(0, 2).map((y) => GENRER.find((z) => z[0] === y)[1].toLowerCase());
+  return g.length ? g.join(' och ').replace(/^./, (c) => c.toUpperCase()) + ' brukar ' + (smak.length > 1 ? 'ni' : smak[0].id === jagId() ? 'du' : namnPa(smak[0].id)) + ' ge höga betyg' : 'Omtyckt av många';
+}
+function visaSlumpa() { ++tur; topp('Vad ska vi se?', true); ritaSlumpa(); }
+function ritaSlumpa() {
+  if (location.hash !== '#slumpa') return;
+  const p = personer(), valda = tittar(), jag = jagId(), krav = slKalla(), fa = valda.filter((id) => antalAv(id) < 5);
+  p.sort((a, b) => (b.id === jag) - (a.id === jag));
+  const chip = (attr, v, namn, pa) => '<button class="chip" data-' + attr + '="' + v + '" aria-pressed="' + pa + '">' + namn + '</button>';
+  const f = document.activeElement, fokus = f && ovrig.contains(f) && f.dataset ? ['tittar', 'sltyp', 'slkalla', 'gor'].filter((k) => f.dataset[k]).map((k) => '[data-' + k + '="' + f.dataset[k] + '"]')[0] : '';
+  const kortet = ({ typ, t, d, varfor }) => {
+    const b = harImdb() ? imdbSparat(typ, t) : 0;
+    return '<a class="slk" href="' + adress(typ, t.id) + '"><span class="affisch">' + ritad(t) + (t.poster_path ? '<img src="' + esc(bild(t.poster_path, 'w342')) + '" alt="" style="position:relative">' : '') + '</span><span class="slt"><b>' + esc(titelAv(t)) + '</b><small>'
+      + esc([arAv(t), genreNamn(typ, t.genre_ids).slice(0, 2).map((g) => GENRER.find((y) => y[0] === g)[1]).join(', '), b ? 'IMDb ' + betygText(b) : 'TMDB ' + betygText(t.vote_average)].filter(Boolean).join(' · ')) + '</small>'
+      + '<span class="slv ' + (d ? d.typ : '') + '">' + (d && d.t ? logga(d.t) : '') + esc(varText(t, d)) + '</span><em>' + esc(varfor) + '</em></span></a>';
+  };
+  const namnlista = (l) => l.map((id) => (id === jag ? 'dig' : esc(namnPa(id)))).join(', ').replace(/, ([^,]*)$/, ' och $1');
+  ovrig.innerHTML = '<div class="slump">'
+    + (p.length ? '<h2>Vilka tittar?</h2><div class="fval">' + p.map((x) => '<button class="chip pers" data-tittar="' + esc(x.id) + '" aria-pressed="' + valda.includes(x.id) + '"><i style="background:' + fargAv(x.id) + '">' + bokstav(x.id) + '</i>' + esc(x.namn) + '</button>').join('') + '</div>' : '')
+    + '<div class="fval">' + chip('sltyp', 'movie', 'Filmer', SLUMP.typ === 'movie') + chip('sltyp', 'tv', 'Serier', SLUMP.typ === 'tv') + '</div>'
+    + (mina().length ? '<div class="fval">' + chip('slkalla', 'mina', 'Ingår i ' + dina() + ' tjänster', krav === 'mina') + chip('slkalla', 'allt', 'Allt, även hyra', krav === 'allt') + '</div>' : '')
+    + (fa.length ? '<p class="slinfo">Fler betyg från ' + namnlista(fa) + ' ger bättre förslag.</p>' : '')
+    + '<button class="knapp pri" data-gor="slumpa"' + (SLUMP.laddar ? ' aria-busy="true"' : '') + '>' + IK.tarning + (SLUMP.fram ? 'Slumpa igen' : 'Slumpa fram förslag') + '</button>'
+    + '<div role="status" id="slsvar">' + (SLUMP.laddar ? Array(3).fill('<span class="slk vantar" aria-hidden="true"><span class="affisch"></span><span class="slt"></span></span>').join('') + '<span class="dold">Letar förslag</span>'
+      : SLUMP.fel ? felruta(SLUMP.fel) : !SLUMP.fram ? '' : SLUMP.fram.length ? SLUMP.fram.map(kortet).join('')
+      : '<div class="tom"><b>Inga fler förslag</b>' + (krav === 'mina' ? 'Prova Allt, även hyra, eller slumpa igen för att börja om.' : 'Slumpa igen för att börja om.') + '</div>') + '</div></div>';
+  const e = fokus && ovrig.querySelector(fokus); if (e) e.focus({ preventScroll:true });
+}
+async function slumpa() {
+  const jag = ++slTur, typ = SLUMP.typ, krav = slKalla(), ids = tittar();
+  Object.assign(SLUMP, { laddar:true, fel:null }); ritaSlumpa();
+  let fram = null, fel = null;
+  try { await utbud(); fram = await slumpaFram(ids, typ, krav); } catch (e) { fel = e; }
+  if (jag !== slTur) return;
+  /* Tog det slut börjar nästa tryck om från början. */
+  if (fram) { if (fram.length) for (const x of fram) SLVISADE.add(typ[0] + x.t.id); else SLVISADE.clear(); }
+  Object.assign(SLUMP, { laddar:false, fel, fram }); ritaSlumpa();
+  if (fram && harImdb()) Promise.all(fram.map((x) => imdb(x.typ, x.t))).then(() => { if (jag === slTur) ritaSlumpa(); }, () => {});
+}
+/* Ett nytt val gäller nästa gång man slumpar. De gamla förslagen passar inte längre och tas bort. */
+function slumpVal(f) { f(); slTur++; Object.assign(SLUMP, { laddar:false, fel:null, fram:null }); ritaSlumpa(); }
 
 /* ===================== Sök och filtrera =====================
    Bakom förstoringsglaset. Utan text visas filtren för utbudet. När man skriver
@@ -1439,7 +1586,7 @@ document.addEventListener('keydown', (e) => {
 let forstaSynk = false;
 function hamtaBetyg(minst = 0) {
   if (!forstaSynk || Date.now() - SYNKAD < minst) return;
-  synka().then((nytt) => { if (nytt) { if (location.hash === '#sedda') visaSedda(); else if (location.hash === '#minlista') { if (jagId()) visaLista(); } else if (!byterJag) ritaVem(); } });
+  synka().then((nytt) => { if (nytt) { if (location.hash === '#slumpa') ritaSlumpa(); if (location.hash === '#sedda') visaSedda(); else if (location.hash === '#minlista') { if (jagId()) visaLista(); } else if (!byterJag) ritaVem(); } });
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) return; hamtaBetyg(3e4); if (!hem.hidden && HEMMARKE && HEMMARKE !== 'start') visaHem(); });   // ny dag, nya förslag
 let ritaVagar = () => {};
@@ -1619,7 +1766,7 @@ async function sparaNyckel(form) {
 let SENAST = '';
 function visa_() {
   const h = location.hash, m = /^#(film|serie)\/(\d+)$/.exec(h), a = /^#alla\/(\w+)$/.exec(h);
-  const hemma = !m && !a && h !== '#minlista' && h !== '#sedda' && h !== '#tjanster' && h !== '#sokning';
+  const hemma = !m && !a && h !== '#minlista' && h !== '#sedda' && h !== '#tjanster' && h !== '#sokning' && h !== '#slumpa';
   if (SENAST === '' && !hem.hidden) hemScroll = scrollY;
   if (h.startsWith('#bjud/')) { visaBjuden(h); return; }
   document.title = APPNAMN;
@@ -1627,7 +1774,7 @@ function visa_() {
   if (hemma) ovrig.innerHTML = '';
   if (!hemma && !DEMO && !val('nyckel') && h !== '#tjanster') { location.replace('#'); return; }
   if (m) { visaTitel(m[1] === 'serie' ? 'tv' : 'movie', +m[2]); hamtaBetyg(3e4); }
-  else if (a) visaAlla(a[1]); else if (h === '#minlista') { visaLista(); hamtaBetyg(3e4); } else if (h === '#sedda') { visaSedda(); hamtaBetyg(); } else if (h === '#tjanster') visaTjanster(); else if (h === '#sokning') visaSok();
+  else if (a) visaAlla(a[1]); else if (h === '#minlista') { visaLista(); hamtaBetyg(3e4); } else if (h === '#sedda') { visaSedda(); hamtaBetyg(); } else if (h === '#tjanster') visaTjanster(); else if (h === '#sokning') visaSok(); else if (h === '#slumpa') { visaSlumpa(); hamtaBetyg(3e4); }
   else visaHem();
   scrollTo(0, hemma ? hemScroll : 0);
   SENAST = hemma ? '' : h; if (hemma) stegIn = 0;
@@ -1728,6 +1875,11 @@ document.addEventListener('click', (ev) => {
   else if (d.gor === 'filterklar') { hemScroll = 0; bakat(); }
   else if (d.gor === 'filterrensa') { F = TOMT(); visaFilter(); }
   else if (d.gor === 'bak') bakat();
+  else if (d.gor === 'slumpsida') ga('#slumpa');
+  else if (d.gor === 'slumpa') slumpa();
+  else if (d.tittar) { const l = tittar(), ny = l.includes(d.tittar) ? l.filter((x) => x !== d.tittar) : [...l, d.tittar]; if (ny.length) slumpVal(() => sattTittar(ny)); else toast('Minst en behöver titta'); }
+  else if (d.sltyp) slumpVal(() => { SLUMP.typ = d.sltyp; });
+  else if (d.slkalla) slumpVal(() => { SLUMP.kalla = d.slkalla; });
   else if (d.gor === 'dashboard') tillDashboard();
   else if (d.gor === 'lista') ga('#minlista');
   else if (d.gor === 'tjanster') ga('#tjanster');
@@ -1854,6 +2006,6 @@ function demoPriser(typ, id) {
 /* ===================== Start ===================== */
 try { history.scrollRestoration = 'manual'; } catch (e) {}
 /* Startsidan och listorna ritas om när något nytt kom, en öppen titel bara delvis. */
-function efterSynk(nytt) { forstaSynk = true; if (nytt) { UTBUD = val('nyckel') ? UTBUD : null; HEMMARKE = ''; if (!hem.hidden || location.hash === '#tjanster' || location.hash === '#minlista' || location.hash === '#sedda') visa_(); else ritaVem(); } }
+function efterSynk(nytt) { forstaSynk = true; if (nytt) { UTBUD = val('nyckel') ? UTBUD : null; HEMMARKE = ''; if (!hem.hidden || location.hash === '#tjanster' || location.hash === '#minlista' || location.hash === '#sedda' || location.hash === '#slumpa') visa_(); else ritaVem(); } }
 visa_();
 synka().then(efterSynk);
