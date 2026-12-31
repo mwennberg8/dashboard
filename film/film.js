@@ -24,7 +24,7 @@
 'use strict';
 /* Appens egen version. Höjs vid varje ändring i film/, i stället för dashboardens
    APP_VERSION. Visas längst ner på sidan Tjänster. */
-const FILM_VERSION = 'v1.2.0';
+const FILM_VERSION = 'v1.2.1';
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
 const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
@@ -1150,8 +1150,14 @@ async function tipsBild({ typ, k, t, bak }) {
   g.fillStyle = vit; g.font = font(800, stl); rader.forEach((x, i) => g.fillText(x, B / 2, py + ph + 40 + stl * (i + 1)));
   const b = harImdb() ? imdbSparat(typ, t) : 0, m = mittAv(k);
   g.globalAlpha = .85; g.font = font(600, 40); g.fillText([arAv(t), typ === 'tv' ? 'Serie' : 'Film', b ? 'IMDb ' + betygText(b) : ''].filter(Boolean).join('  ·  '), B / 2, py + ph + 40 + stl * rader.length + 66); g.globalAlpha = 1;
-  g.fillStyle = '#c2242c'; ruta(70, H - 190, B - 140, 120, 36); g.fill();
-  g.fillStyle = vit; g.font = font(800, 46); g.textBaseline = 'middle'; g.fillText(m ? '★  ' + namnPa(jagId()) + ' gav ' + m.b + ' av 10' : 'Tips från ' + namnPa(jagId()), B / 2, H - 128);
+  /* Bara text längst ner, ingen platta: en bild går inte att trycka på, så den får inte se ut som en knapp. */
+  if (m) {
+    const delar = [['★ ', 76, '#f5b93a', 1], [String(m.b), 92, vit, 1], [' av 10', 46, vit, .8]], bredd = delar.map(([x, s]) => { g.font = font(800, s); return g.measureText(x).width; });
+    let x = (B - bredd.reduce((a, y) => a + y, 0)) / 2; g.textAlign = 'left';
+    delar.forEach(([ord, s, farg, a], i) => { g.font = font(800, s); g.fillStyle = farg; g.globalAlpha = a; g.fillText(ord, x, H - 142); x += bredd[i]; });
+    g.textAlign = 'center';
+  }
+  g.globalAlpha = m ? .85 : 1; g.fillStyle = vit; g.font = font(600, m ? 40 : 50); g.fillText((m ? 'Betyg från ' : 'Tips från ') + namnPa(jagId()), B / 2, m ? H - 76 : H - 110); g.globalAlpha = 1;
   const blob = await new Promise((ja) => c.toBlob(ja, 'image/jpeg', .9));
   return blob && new File([blob], (titelAv(t).normalize('NFD').replace(/[^\w ]/g, '').trim().replace(/ +/g, '-').toLowerCase() || 'tips') + '.jpg', { type:'image/jpeg' });
 }
