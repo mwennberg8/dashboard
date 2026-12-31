@@ -654,7 +654,10 @@ const betygText = (n) => Number(n).toLocaleString('sv-SE', { minimumFractionDigi
 /* ===================== Rader och affischer ===================== */
 let TYP = lsGet('film_typ', 'movie') === 'tv' ? 'tv' : 'movie';
 const APPNAMN = 'Film & Serier';
-let KALLA = 'allt';      // 'allt', 'mina' (det som ingår), 'hyr' (hyra och köpa) eller en tjänstenyckel
+/* 'allt', 'mina' (det som ingår), 'hyr' (hyra och köpa) eller en tjänstenyckel. Valet i raden är kvar
+   nästa gång på enheten. Finns tjänsten inte längre bland ens egna visas Allt, se ritaHem. */
+let KALLA = DEMO ? 'allt' : String(lsGet('film_kalla', 'allt') || 'allt');
+function sattKalla(k) { KALLA = k; if (!DEMO) lsSet('film_kalla', k); }
 const idag = () => new Date().toLocaleDateString('sv-SE');
 const forDagar = (n) => new Date(Date.now() - n * DYGN).toLocaleDateString('sv-SE');
 const RADER = {
@@ -2097,8 +2100,8 @@ document.addEventListener('click', (ev) => {
   const b = ev.target.closest('button'); if (!b) return;
   const d = b.dataset, ga = (h) => { stegIn++; location.hash = h; };
   if (d.typ) { TYP = d.typ; lsSet('film_typ', TYP); if (paSok()) visaFilter(); else visaHem(); }
-  else if (d.kalla && paSok()) { KALLA = d.kalla; for (const x of ovrig.querySelectorAll('[data-kalla]')) x.setAttribute('aria-pressed', x.dataset.kalla === KALLA); raknaFilter(); }
-  else if (d.kalla) { KALLA = d.kalla; behallRad(); }
+  else if (d.kalla && paSok()) { sattKalla(d.kalla); for (const x of ovrig.querySelectorAll('[data-kalla]')) x.setAttribute('aria-pressed', x.dataset.kalla === KALLA); raknaFilter(); }
+  else if (d.kalla) { sattKalla(d.kalla); behallRad(); }
   else if (d.alla) ga('#alla/' + d.alla);
   else if (d.spara) {
     const har = listan().includes(d.spara), v = $('mittbetyg');
@@ -2123,7 +2126,7 @@ document.addEventListener('click', (ev) => {
   }
   else if (d.gor === 'sokfrensa') { SOKF = SOKTOMT(); sokNu(SOKT); }
   else if (d.gor === 'allarensa') { const k = location.hash.slice(6), v = ALLAVAL[TYP + k]; v.genre = v.betyg = ''; visaAlla(k); }
-  else if (d.gor === 'hemrensa') { F = TOMT(); if (KALLA === 'hyr') KALLA = 'allt'; visaHem(); }
+  else if (d.gor === 'hemrensa') { F = TOMT(); if (KALLA === 'hyr') sattKalla('allt'); visaHem(); }
   else if (d.gor === 'filterklar') { hemScroll = 0; bakat(); }
   else if (d.gor === 'filterrensa') { F = TOMT(); visaFilter(); }
   else if (d.gor === 'bak') bakat();
