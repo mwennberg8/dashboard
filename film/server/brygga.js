@@ -8,7 +8,7 @@
 
    Använder Homey CLI:ns inloggning, som backupen. Skriver bara de två variablerna ovan. */
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
-const { RAD, egna, nyare } = require('./rader.js');
+const { RAD, egna, nyare, synlig } = require('./rader.js');
 
 const IN = process.env.FILM_IN || '/in', UT = process.env.FILM_UT || '/ut', ADRESS = process.env.FILM_ADRESS || '';
 const HOMEY_ID = process.env.HOMEY_ID || '65ae5b626f8c3918be8a18e2';
@@ -62,9 +62,10 @@ async function varvet() {
     if (n) { Object.assign(sedda, nya); await skrivVar('film_sedda_v2', JSON.stringify(sedda)); logga(n + ' rader till Homey'); }
   }
 
-  /* Den öppna delen får inte mer än den behöver: de andras betyg och namn, men inte deras listor och tjänster. */
+  /* Den öppna delen får inte mer än den behöver: de andras betyg och namn och tipsen till
+     de inbjudna, men inte de andras listor och tjänster. */
   const rader = {};
-  for (const k of Object.keys(sedda)) { const m = RAD.exec(k); if (m && m[2] !== '0' && (/^[pmt]/.test(k) || oppna.includes(m[2]))) rader[k] = sedda[k]; }
+  for (const k of Object.keys(sedda)) { const m = RAD.exec(k); const v = m && m[2] !== '0' ? synlig(k, sedda[k], oppna) : null; if (v) rader[k] = v; }
   const v = (f) => (app[f] && app[f].v) || '';
   const text = JSON.stringify(oppna.length ? { inbjudna, rader, falt:{ nyckel:v('nyckel'), prisnyckel:v('prisnyckel'), imdbnyckel:v('imdbnyckel') }, mina:v('mina') || [] } : { inbjudna, rader:{}, falt:{}, mina:[] });
   if (text !== senast) { const f = path.join(IN, 'fran_homey.json'); fs.writeFileSync(f + '.ny', text, { mode:0o640 }); fs.renameSync(f + '.ny', f); senast = text; }

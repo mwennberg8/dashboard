@@ -203,14 +203,22 @@ svg{width:20px;height:20px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-wi
 .slrad b{display:block;font-size:16px;font-weight:740;line-height:1.25}
 .slrad small{display:block;font-size:13.5px;color:var(--dim)}
 .slump{padding:4px var(--kant) 24px;max-width:760px}
-.slump h2{font-size:16px;font-weight:760}
-.slump .pers{padding-left:7px}
-.pers i{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-style:normal;font-size:13px;font-weight:760}
-.pers[aria-pressed=false] i{opacity:.55}
-.pers[aria-pressed=true] i{box-shadow:0 0 0 2px var(--acc-ink)}
-.slump .chip.vald{max-width:100%}
-.slinfo{margin-top:12px;font-size:13.5px;color:var(--dim)}
-.slump>.knapp{width:100%;margin-top:16px}
+.slump h2{font-size:14px;font-weight:680;color:var(--dim)}
+.slval{display:flex;align-items:flex-start;gap:12px;margin-top:6px}
+/* Marginalerna ger plats åt ringen, som annars klipps när raden rullar. */
+.sltitt{flex:1;min-width:0;display:flex;gap:16px;overflow-x:auto;scrollbar-width:none;margin:0 0 0 -5px;padding:5px 5px 0}
+.sltitt::-webkit-scrollbar{display:none}
+.sltitt button{position:relative;flex:0 0 auto;min-width:50px;max-width:74px;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:13px;font-weight:680;color:var(--ink)}
+.sltitt span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sltitt i{width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-style:normal;font-size:19px;font-weight:760}
+.sltitt [aria-pressed=true] i{box-shadow:0 0 0 2px var(--bg),0 0 0 4.5px var(--acc)}
+.sltitt [aria-pressed=false]{color:var(--dim)}.sltitt [aria-pressed=false] i{opacity:.42}
+.slfil{margin-top:7px;flex:0 0 auto}.slval>.slfil:first-child{margin-top:0}
+.slfil em{min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--acc);color:var(--acc-ink);font-style:normal;font-size:12px;font-weight:760;line-height:20px;text-align:center}
+@media (max-width:359px){.slfil span{display:none}}
+.slsum{margin-top:9px;font-size:13.5px;line-height:1.4;color:var(--dim)}
+.slinfo{margin-top:4px;font-size:13.5px;color:var(--dim)}
+.slump>.knapp{width:100%;margin-top:12px}
 .slump>[aria-busy]{opacity:.6}
 .slk{display:flex;gap:14px;margin-top:14px;padding:10px;border-radius:20px;background:var(--kort);box-shadow:var(--skugga);text-decoration:none}
 .slk .affisch{flex:0 0 104px;width:104px;border-radius:13px;box-shadow:none;background:var(--line)}
@@ -222,6 +230,43 @@ svg{width:20px;height:20px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-wi
 .slv.ingar,.slv.gratis{color:var(--ok-t)}.slv.hyr,.slv.kop{color:var(--warm-t)}
 .slv .logo{width:24px;height:24px;border-radius:6px;font-size:10px}
 .slt em{margin-top:auto;padding-top:9px;font-style:normal;font-size:13.5px;line-height:1.35;color:var(--dim)}
+/* Tips: låga kort på startsidan, en rad på titelsidan och rutan där man väljer mottagare. */
+.tips{display:flex;align-items:center;gap:4px;margin:12px var(--kant) 0;padding:8px 4px 8px 8px;border-radius:18px;background:var(--kort);box-shadow:var(--skugga)}
+/* Flera tips ligger bredvid varandra, så att startsidan inte trycks ner. */
+#tips.flera{display:flex;gap:10px;margin-top:4px;padding:8px var(--kant) 14px;margin-bottom:-14px;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x mandatory;scroll-padding:0 var(--kant)}
+#tips.flera::-webkit-scrollbar{display:none}
+#tips.flera .tips{flex:0 0 min(86%,380px);margin:0;scroll-snap-align:start}
+.tips a{flex:1;min-width:0;display:flex;align-items:center;gap:12px;text-decoration:none;border-radius:11px}
+.tips .affisch{flex:0 0 44px;width:44px;height:66px;border-radius:9px;box-shadow:none;aspect-ratio:auto;background:var(--line)}
+.tips .affisch img{width:100%;height:100%;object-fit:cover;position:relative}
+.tips .rund{flex:0 0 auto;margin:0;color:var(--faint)}.tips .rund svg{width:18px;height:18px}
+.tips-t{flex:1;min-width:0;display:flex;flex-direction:column}
+.tips-t>*{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tips-t small{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--dim)}
+.tips-t b{font-size:16px;font-weight:760;line-height:1.3}
+.tips-t span{font-size:13.5px;color:var(--dim)}
+.tips i,.tipsnot i{flex:0 0 auto;width:19px;height:19px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-style:normal;font-size:10.5px;font-weight:760}
+.tipsnot{margin-top:14px;padding:11px 14px;border-radius:16px;background:var(--kort);box-shadow:var(--skugga);font-size:14.5px;line-height:1.4}
+.tipsnot p{display:flex;gap:10px;overflow-wrap:anywhere}.tipsnot p+p{margin-top:9px}
+.tipsnot i{width:26px;height:26px;font-size:12.5px}
+.ark{position:fixed;inset:auto 0 0;width:100%;max-width:560px;max-height:92vh;margin:0 auto;padding:0;border:0;border-radius:26px 26px 0 0;background:var(--bg);color:var(--ink);overflow:auto}
+.ark::backdrop{background:rgba(0,0,0,.55)}
+.ark[open]{animation:ark .22s ease-out}@keyframes ark{from{transform:translateY(40px);opacity:0}}
+@media (prefers-reduced-motion:reduce){.ark[open]{animation:none}}
+html:has(.ark[open]){overflow:hidden}
+.ark>div{padding:18px var(--kant) calc(20px + env(safe-area-inset-bottom))}
+.ark-h{display:flex;align-items:center;gap:14px}.ark-h>div{flex:1;min-width:0}
+.ark-h .affisch{flex:0 0 54px;width:54px;height:81px;border-radius:10px;box-shadow:none;aspect-ratio:auto}
+.ark-h .affisch img{width:100%;height:100%;object-fit:cover;position:relative}
+.ark-h h2{font-size:20px;font-weight:800;letter-spacing:-.01em;line-height:1.2;overflow-wrap:anywhere;outline:0}
+.ark-h p{margin-top:3px;font-size:14px;line-height:1.4;color:var(--dim)}
+.ark-h .rund{align-self:flex-start}
+.ark .sltitt{margin-top:16px}.ark .sltitt i{width:58px;height:58px;font-size:23px}.ark .sltitt button{min-width:62px}
+.ark .sltitt [aria-pressed=false]{color:var(--ink)}.ark .sltitt [aria-pressed=false] i{opacity:1}
+.ark .sltitt small{margin-top:-5px;font-size:12px;font-weight:500;color:var(--dim)}
+.ark input{width:100%;height:50px;margin-top:18px;padding:0 16px;border:1px solid var(--line);border-radius:15px;background:var(--falt);font-size:16px}
+.ark input::placeholder{color:var(--faint);opacity:1}
+.ark .knapp{width:100%;margin-top:10px}.ark .knapp:disabled,.ark [aria-busy]{opacity:.55}.ark .fel{margin-top:10px}
 .dold{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 
 /* Titelsidan */
@@ -230,7 +275,7 @@ svg{width:20px;height:20px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-wi
 .bak .ritad{font-size:0}
 .bak::after{content:"";position:absolute;inset:55% 0 0;background:linear-gradient(transparent,var(--bg))}
 .bak .rund{position:absolute;z-index:1;top:calc(10px + env(safe-area-inset-top));margin:0;background:var(--bricka);color:#fff}
-.bak .tillbaka{left:12px}.bak .spara{right:12px}
+.bak .tillbaka{left:12px}.bak .spara{right:12px}.bak .dela{right:64px}
 .spara[aria-pressed=true] svg{fill:currentColor}
 .sida{padding:0 var(--kant)}
 .sida h2.namn{font-size:27px;line-height:1.14;font-weight:800;letter-spacing:-.018em;margin-top:6px;text-wrap:balance}

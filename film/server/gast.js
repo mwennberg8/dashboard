@@ -10,7 +10,7 @@
    POST /synk  Authorization: Bearer <koden i länken>   {rader:{…}}
      200 {id, rader, falt, mina}   401 okänd kod   403 avstängd   429 för många */
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
-const { egna, nyare } = require('./rader.js');
+const { egna, nyare, synlig } = require('./rader.js');
 
 const IN = process.env.FILM_IN || '/in', UT = process.env.FILM_UT || '/ut', SOCKET = process.env.FILM_SOCKET || path.join(UT, 'film.sock');
 const URSPRUNG = process.env.FILM_URSPRUNG || 'https://mwennberg8.github.io';
@@ -46,9 +46,9 @@ function synk(kod, kropp) {
   gast = nyare(h.rader, gast);
   const nytt = nyare(Object.assign({}, h.rader, gast), egna(in_ && in_.rader, i.id, Math.floor(Date.now() / 1000)));
   if (Object.keys(nytt).length) { Object.assign(gast, nytt); skriv(); }
-  /* Listorna Sparade och tjänsterna är personliga och lämnas bara till den det gäller. */
+  /* Listorna Sparade, tjänsterna och tipsen är personliga och lämnas bara till den det gäller. */
   const alla = Object.assign({}, h.rader, gast), rader = {};
-  for (const k of Object.keys(alla)) if (/^[pmt]/.test(k) || k.endsWith('.' + i.id)) rader[k] = alla[k];
+  for (const k of Object.keys(alla)) { const v = synlig(k, alla[k], [i.id]); if (v) rader[k] = v; }
   return [200, { id:i.id, rader, falt:h.falt, mina:h.mina }];
 }
 
