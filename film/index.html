@@ -237,14 +237,26 @@ svg{width:20px;height:20px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-wi
 .tal i{font-style:normal;font-size:14px;font-weight:620;color:var(--faint)}
 .betygen .rund{margin:0 -6px 0 0;color:var(--faint)}
 .betygen .rund svg{width:18px;height:18px}
-.betygen .valj{display:block;padding:0 0 6px}
+.betygen .valj{display:block;padding:0 0 14px}
 #bjudkort .valj{min-height:0;padding-bottom:14px}
 #bjudkort .knappar{margin-top:0}
 #bjudkort .n .lank{min-height:36px}
 #bjudkort .n small:empty{display:none}
-.skala{display:grid;grid-template-columns:repeat(5,1fr);gap:7px}
-.skala button{height:50px;border-radius:13px;background:var(--line);font-size:18px;font-weight:740;font-variant-numeric:tabular-nums}
-.skala [aria-pressed=true]{background:var(--guld);color:#2a1214}
+.talo{flex:0 0 auto;text-align:right}
+.talo .tal{justify-content:flex-end}
+.talo em{display:block;font-style:normal;font-size:13.5px;font-weight:700;color:var(--dim);margin-top:3px}
+/* Skalan dras i sidled. Uppåt och nedåt rullar sidan som vanligt. */
+.mittb .valt{color:var(--ink)}
+.valt{display:flex;align-items:baseline;justify-content:center;gap:10px;min-height:52px;padding-top:2px}
+.valt strong{font-size:50px;line-height:1;font-weight:840;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.valt span{font-size:23px;font-weight:740}
+.valt .tomt{align-self:center;font-size:16px;font-weight:620}
+.skala{display:grid;grid-template-columns:repeat(10,1fr);padding:10px 0 6px;margin:0 -2px;border-radius:12px;touch-action:pan-y;cursor:pointer;user-select:none;-webkit-user-select:none}
+.skala span{display:grid;place-items:center;height:46px;margin:0 2px;border-radius:9px;background:var(--line);font-size:15px;font-weight:740;font-variant-numeric:tabular-nums}
+.skala .p{background:var(--guld);color:#2a1214}
+.andar{display:flex;justify-content:space-between;font-size:13px;color:var(--dim);margin-bottom:14px}
+.betygen #betygspara{width:100%;min-height:48px;justify-content:center}
+#betygspara:disabled{opacity:.45}
 .mittb .sparfel{margin-top:10px;font-size:13.5px}
 /* Att betyget är sparat behöver inte stå här, bara när det inte är det. */
 .sparfel:not(:has([data-lage=fel],[data-lage=ingen])){display:none}

@@ -944,7 +944,7 @@ async function ritaHem() {
 const FORSLAG = {
   nya:['Ny', (tv) => ({ sort_by:'popularity.desc', [tv ? 'first_air_date.gte' : 'primary_release_date.gte']:forDagar(150), [tv ? 'first_air_date.lte' : 'primary_release_date.lte']:idag(), 'vote_count.gte':10 }), 10],
   popular:['Populär', () => ({ sort_by:'popularity.desc' }), 10],
-  sevart:['Sevärd', (tv) => ({ sort_by:'popularity.desc', 'vote_average.gte':7.5, 'vote_count.gte':tv ? 400 : 1500 }), 20],
+  sevart:['Högt betyg', (tv) => ({ sort_by:'popularity.desc', 'vote_average.gte':7.5, 'vote_count.gte':tv ? 400 : 1500 }), 20],
 };
 const FORSLAGORDNING = ['nya', 'sevart', 'popular', 'nya', 'sevart'];
 /* Samma ordning hela dagen, en ny i morgon. */
@@ -1362,7 +1362,12 @@ function tjansterBytta() {
 }
 /* Allt som beror på vem man är och vad som är satt ritas om där det står. */
 function ritaVem() {
-  if ($('mittbetyg') && titelInfo) $('mittbetyg').innerHTML = betygRad(titelInfo.k);
+  /* Under fingret ritas inget om. Det görs när man släpper. */
+  if ($('mittbetyg') && titelInfo && drar === null) {
+    const f = document.activeElement, pa = f && $('mittbetyg').contains(f) ? (f.classList.contains('skala') ? '.skala' : f.id === 'betygspara' ? '#betygspara' : '') : '';
+    $('mittbetyg').innerHTML = betygRad(titelInfo.k); ritaSkala();
+    const e = pa && $('mittbetyg').querySelector(pa); if (e) e.focus({ preventScroll:true });
+  }
   if ($('vemkort')) $('vemkort').innerHTML = vemKort();
   if (!hem.hidden) rensaHero();
   if (UTBUD && document.querySelector('#tjval .lista')) ritaTjval();
@@ -1375,17 +1380,20 @@ function ritaVem() {
 
 /* Betygen på titelsidan: en rad per person som har sett titeln, jag överst.
    Skalan visas bara medan man sätter eller ändrar sitt betyg. */
-let andrarBetyg = false;
+let andrarBetyg = false, valtBetyg = 0;   // 0 = inget valt än
+/* Vad siffrorna betyder, så att alla sätter betyg på samma sätt. */
+const BETYGSORD = ['', 'Kolla inte', 'Ej sevärd', 'Knappt sevärd', 'Sevärd', 'Ok', 'Bra', 'Väldigt bra', 'Fantastisk', 'Otroligt', 'Oslagbar'];
 const seddDag = (s) => { const d = new Date(s.t * 1000), o = { day:'numeric', month:'long' }; if (d.getFullYear() !== new Date().getFullYear()) o.year = 'numeric'; return s.t ? d.toLocaleDateString('sv-SE', o) : ''; };
 const betygPerson = (id, text, hoger) => '<li><span class="av" style="background:' + fargAv(id) + '" aria-hidden="true">' + bokstav(id) + '</span><span class="n"><b>' + esc(namnPa(id)) + '</b><small>' + text + '</small></span>' + hoger + '</li>';
-const betygTal = (b) => '<span class="tal" role="img" aria-label="Betyg ' + b + ' av 10">' + IK.stjarna + '<strong>' + b + '</strong><i>/10</i></span>';
+const betygTal = (b) => '<span class="talo" role="img" aria-label="Betyg ' + b + ' av 10, ' + BETYGSORD[b] + '"><span class="tal">' + IK.stjarna + '<strong>' + b + '</strong><i>/10</i></span><em>' + BETYGSORD[b] + '</em></span>';
 const andraRader = (k) => andrasAv(k).map((x) => betygPerson(x.id, 'Sett ' + seddDag(x), betygTal(x.b))).join('');
 function betygRad(k) {
   const andra = andraRader(k), lista = (l) => (l ? '<ul class="betygen">' + l + '</ul>' : '');
   if (!jagId() || byterJag) return vemVal(byterJag && jagId()) + (jagId() ? '' : lista(andra));
   const s = mittAv(k), jag = (text, hoger) => betygPerson(jagId(), text, hoger);
   const min = andrarBetyg ? jag(s ? 'Välj ett nytt betyg' : 'Välj ditt betyg', '<button class="lank" data-gor="betygavbryt">Avbryt</button>')
-      + '<li class="valj"><div class="skala" role="group" aria-label="Ditt betyg, från 1 till 10">' + [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => '<button data-betyg="' + n + '" aria-pressed="' + !!(s && s.b === n) + '">' + n + '</button>').join('') + '</div>'
+      + '<li class="valj"><p class="valt" aria-hidden="true"></p><div class="skala" role="slider" tabindex="0" aria-label="Ditt betyg" aria-valuemin="1" aria-valuemax="10">' + [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => '<span data-steg="' + n + '">' + n + '</span>').join('') + '</div>'
+      + '<p class="andar" aria-hidden="true"><span>' + BETYGSORD[1] + '</span><span>' + BETYGSORD[10] + '</span></p><button class="knapp pri" id="betygspara">Spara</button>'
       + (s ? '<button class="lank" data-betyg="0">Ta bort betyget</button>' : '') + '</li>'
     : s ? jag('Sett ' + seddDag(s), '<button class="rund" data-gor="betygandra" aria-label="Ändra ditt betyg">' + IK.penna + '</button>' + betygTal(s.b))
     : jag('Har du sett den?', '<button class="knapp pri" data-gor="betygandra">Sätt betyg</button>');
@@ -1393,9 +1401,39 @@ function betygRad(k) {
 }
 /* Öppnar och stänger skalan. Fokus följer med, annars tappar tangentbord och uppläsning bort sig. */
 function visaSkala(pa) {
+  const s = pa && titelInfo && mittAv(titelInfo.k); valtBetyg = s ? s.b : 0;
   andrarBetyg = pa; ritaVem();
-  const e = $('mittbetyg').querySelector(pa ? '.skala [aria-pressed=true], .skala button' : '[data-gor=betygandra]'); if (e) e.focus({ preventScroll:true });
+  const e = $('mittbetyg').querySelector(pa ? '.skala' : '[data-gor=betygandra]'); if (e) e.focus({ preventScroll:true });
 }
+/* Skalan byter siffra och ord medan man drar. Inget sparas förrän man trycker på Spara. */
+function ritaSkala() {
+  const e = $('mittbetyg') && $('mittbetyg').querySelector('.skala'); if (!e) return;
+  const n = valtBetyg, sp = $('betygspara');
+  for (const x of e.children) x.classList.toggle('p', Number(x.dataset.steg) <= n);
+  e.setAttribute('aria-valuenow', n || 1); e.setAttribute('aria-valuetext', n ? n + ', ' + BETYGSORD[n] : 'Inget betyg valt');
+  e.parentElement.querySelector('.valt').innerHTML = n ? '<strong>' + n + '</strong><span>' + BETYGSORD[n] + '</span>' : '<span class="tomt">Dra eller tryck på skalan</span>';
+  sp.disabled = !n; sp.dataset.betyg = n || '';
+}
+let drar = null;   // betyget innan man började dra, null = drar inte
+function valjPaSkala(x) {
+  const e = $('mittbetyg').querySelector('.skala'); if (!e) return;
+  const r = e.getBoundingClientRect(), n = Math.min(10, Math.max(1, Math.ceil((x - r.left) / r.width * 10)));
+  if (n !== valtBetyg) { valtBetyg = n; ritaSkala(); }
+}
+document.addEventListener('pointerdown', (e) => { if (!e.button && e.isPrimary && e.target.closest && e.target.closest('.skala')) { drar = valtBetyg; valjPaSkala(e.clientX); } });
+document.addEventListener('pointermove', (e) => { if (drar !== null && e.isPrimary) valjPaSkala(e.clientX); });
+/* Blev det i stället en rullning av sidan gäller det som var valt innan. */
+for (const h of ['pointerup', 'pointercancel']) document.addEventListener(h, (e) => {
+  if (drar === null || !e.isPrimary) return;
+  if (h === 'pointercancel') valtBetyg = drar;
+  drar = null; ritaVem();
+});
+document.addEventListener('keydown', (e) => {
+  if (!e.target.classList || !e.target.classList.contains('skala')) return;
+  const n = { ArrowRight:valtBetyg + 1, ArrowUp:valtBetyg + 1, ArrowLeft:valtBetyg - 1, ArrowDown:valtBetyg - 1, Home:1, End:10 }[e.key];
+  if (e.key === 'Enter' && valtBetyg) { e.preventDefault(); $('betygspara').click(); }
+  else if (n !== undefined) { e.preventDefault(); valtBetyg = Math.min(10, Math.max(1, n)); ritaSkala(); }
+});
 /* Hämtar de andras betyg, och skickar det som inte gått fram: när listan öppnas, och
    när en titel öppnas eller appen tas fram igen om det var en stund sedan. */
 let forstaSynk = false;
