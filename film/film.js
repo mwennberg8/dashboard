@@ -24,7 +24,7 @@
 'use strict';
 /* Appens egen version. Höjs vid varje ändring i film/, i stället för dashboardens
    APP_VERSION. Visas längst ner på sidan Tjänster. */
-const FILM_VERSION = 'v1.5.0';
+const FILM_VERSION = 'v1.5.1';
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
 const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
@@ -71,7 +71,7 @@ const TJANSTER = [
   { k:'hbo', namn:'HBO Max', f:'#4b2a9b', re:/^(hbo )?max$/i },
   { k:'appletv', namn:'Apple TV', f:'#3a3f4a', id:350, re:/^apple tv ?(\+|plus)$/i, sok:'https://tv.apple.com/se/search?term=' },
   { k:'svt', namn:'SVT Play', f:'#2c7a3d', re:/^svt( ?play)?$/i, sok:'https://www.svtplay.se/sok?q=', gratis:true },
-  { k:'tv4', namn:'TV4 Play', f:'#c8321f', re:/^tv4( ?play)?$/i },
+  { k:'tv4', namn:'TV4 Play', f:'#c8321f', re:/^tv4( ?play)?$/i, sok:'https://www.tv4play.se/sok/' },
   { k:'viaplay', namn:'Viaplay', f:'#a3195b', re:/^viaplay$/i },
   { k:'skyshowtime', namn:'SkyShowtime', f:'#5a2a86', re:/^skyshowtime$/i },
   /* Gratis, men bara med lånekort på ett bibliotek som är med. */
