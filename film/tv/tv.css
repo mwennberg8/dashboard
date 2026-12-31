@@ -1,0 +1,76 @@
+/* Film & Serier på tv, se tv.js. Sidan är 960 x 540 på en vanlig tv, och kanten hålls
+   fri eftersom en del tv-apparater skär bort den. */
+html.tv{--kant:48px;--skugga:none;scroll-padding:80px 0}
+.tv body{padding-bottom:40px;cursor:none}
+.tv .wrap{max-width:none}
+.tv .topp{position:static;padding:18px var(--kant) 2px}
+.tv .topp h1{font-size:24px}
+.tv .topp-rad{gap:10px}
+.tv .bak .rund,.tv .prickar button{pointer-events:none}
+.tv .bak .rund,.tv .installrad,.tv .prisnot,.tv .sparlage,.tv #kalla{display:none}
+/* Det som är markerat */
+.tv :focus-visible,.tv .sort:focus-within:has(:focus-visible){outline:none}
+.tv .tvf{outline:3px solid var(--ink);outline-offset:3px;position:relative;z-index:1}
+.tv .chip.tvf,.tv .knapp.tvf,.tv .seg .tvf,.tv #tvval .tvf{background:var(--ink);color:var(--bg);outline-offset:2px}
+.tv .hemval .tvf{color:var(--bg)}
+.tv .tit{transition:transform .15s}
+.tv .tit.tvf{outline:none;transform:scale(1.06)}
+.tv .tit.tvf .affisch{outline:3px solid var(--ink);outline-offset:2px}
+.tv .val.tvf,.tv .fler-satt summary.tvf{outline-offset:-3px;border-radius:14px;background:var(--line)}
+/* Startsidan */
+.tv .karusell{margin-top:8px}
+.tv .karusell.tvf{outline-offset:4px}
+.tv .hero{aspect-ratio:auto;height:300px}
+.tv .hemrad{padding-top:8px}
+.tv .hero>img{object-position:50% 20%}
+.tv .hero-t{padding:90px 30px 24px}
+.tv .hero-t b{font-size:36px}
+.tv .hero-t span{font-size:16px}
+.tv .prickar{margin-top:6px}
+.tv .prickar button{width:22px;height:18px}
+.tv .slpar{margin-top:12px}
+.tv .chips{scroll-padding:0 60px}
+.tv .rad{padding-top:12px;padding-bottom:12px;gap:16px;scroll-snap-type:none}
+.tv .rad .tit{flex-basis:136px}
+.tv .galler{grid-template-columns:repeat(6,1fr);gap:22px 16px}
+.tv .sek{margin-top:14px}
+.tv .hemrad .chips{padding:5px var(--kant) 5px 12px}
+/* Filmsidan: bilden ligger bakom, så att allt viktigt syns utan att rulla */
+.tv .bak{position:absolute;top:0;left:0;height:440px;max-height:none;aspect-ratio:auto;background:none}
+.tv .bak::after{inset:0;background:linear-gradient(90deg,var(--bg),transparent 90%),linear-gradient(transparent 30%,var(--bg) 96%)}
+.tv .bak .ritad{opacity:.4;font-size:0}
+.tv .bak+.sida{position:relative;padding-top:104px}
+.tv .sida .lista,.tv .sida .mittb{background:color-mix(in srgb,var(--kort) 88%,transparent)}
+.tv .sida{max-width:none;margin:0}
+.tv .sida h2.namn{font-size:34px}
+.tv .delar{grid-template-columns:1fr 1fr;gap:28px}
+/* Filter: knapparna står i kanten i stället för längst ner */
+.tv .filtersida{max-width:700px;padding-bottom:40px}
+.tv .fot{left:auto;right:var(--kant);top:110px;bottom:auto;width:180px;flex-direction:column-reverse;padding:0;border:0;background:none}
+.tv .fot .knapp{flex:none;width:100%;max-width:none;padding:0 12px;text-align:center}
+.tv .breg input{pointer-events:none}
+/* Förslagen från Slumpa bredvid varandra */
+.tv .slump{max-width:none}
+.tv .slump>.knapp{width:auto;padding:0 28px}
+.tv #slsvar:has(.slk){display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:16px}
+.tv .slk{margin:0}
+.tv .slk a{height:100%}
+.tv .slk a.tvf{outline-offset:2px}
+.tv .kort{max-width:none}
+/* Koppla tv:n */
+.tvkoppla{display:flex;align-items:center;gap:56px;padding:20px var(--kant)}
+.tvkoppla>div:first-child{flex:1}
+.tvkoppla h2{font-size:30px;font-weight:800;letter-spacing:-.015em;margin-bottom:14px}
+.tvkoppla ol{margin-left:24px}
+.tvkoppla li{font-size:19px;line-height:1.4;padding-left:6px}
+.tvkoppla li+li{margin-top:10px}
+.tvkoppla p{margin-top:18px;font-size:16px;color:var(--dim)}
+.tvqr{flex:0 0 300px;padding:20px;border-radius:20px;background:#fff}
+.tvqr svg{display:block;width:100%;height:auto}
+/* Välj ur en lista */
+#tvval{margin:auto;width:400px;max-height:460px;padding:20px;border:0;border-radius:22px;background:var(--kort);color:var(--ink);overflow:hidden}
+#tvval[open]{display:flex;flex-direction:column}
+#tvval::backdrop{background:rgba(0,0,0,.7)}
+#tvval h2{font-size:18px;font-weight:760;padding:0 12px 10px}
+#tvval div{overflow-y:auto;padding:4px}
+#tvval button{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:46px;padding:0 14px;border-radius:12px;font-size:16px;font-weight:660;text-align:left}

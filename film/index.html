@@ -23,10 +23,13 @@
 /* Temat sätts före första målningen. Det man valt under Tjänster (film_tema)
    gäller först, sedan det dashboarden skickar med (?tema=), sist telefonens.
    film.js anropar samma funktion när valet eller telefonens tema ändras. */
+var tv=/[?&]tv=1(&|$)/.test(location.search); // tv-appen, se tv/tv.js
+if(tv)document.documentElement.classList.add('tv');
 function temaSatt(){
   var m=/[?&]tema=(light|dark)/.exec(location.search),t='';
   try{t=JSON.parse(localStorage.getItem('film_tema'))}catch(e){}
   if(t!=='light'&&t!=='dark')t=m&&m[1];
+  if(!t&&tv)t='dark';
   if(!t)t=window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';
   document.documentElement.setAttribute('data-theme',t);
   document.querySelector('meta[name=theme-color]').content=t==='light'?'#f6eeec':'#1b0c0e';
@@ -488,6 +491,7 @@ html:has(.ark[open]){overflow:hidden}
   <footer class="kalla" id="kalla"></footer>
 </div>
 <div id="toast" role="status"></div>
+<script>if(tv)document.write('<link rel="stylesheet" href="tv/tv.css"><script src="tv/qr.js"><\/script><script src="tv/tv.js"><\/script>')</script>
 <script src="film.js"></script>
 </body>
 </html>
