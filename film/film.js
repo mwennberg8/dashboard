@@ -24,7 +24,7 @@
 'use strict';
 /* Appens egen version. Höjs vid varje ändring i film/, i stället för dashboardens
    APP_VERSION. Visas längst ner på sidan Tjänster. */
-const FILM_VERSION = 'v1.3.2';
+const FILM_VERSION = 'v1.4.0';
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
 const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
@@ -46,7 +46,9 @@ const IK = {
   filter:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>',
   penna:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>',
   plus:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12M12 6v12"/></svg>',
+  svajp:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7.5" y="4" width="9" height="16" rx="2"/><path d="M4 9 1.8 12 4 15M20 9l2.2 3-2.2 3"/></svg>',
   tarning:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8.8 8.8h.01M15.2 8.8h.01M12 12h.01M8.8 15.2h.01M15.2 15.2h.01" stroke-width="2.6"/></svg>',
+  angra:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>',
   kryss:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>',
   ut:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 16 17 7M9 7h8v8"/></svg>',
   spela:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5Z"/></svg>',
@@ -1254,12 +1256,13 @@ function slFilter(typ, f) {
     ar:f.ar ? AR.find((x) => x[0] === f.ar)[2]().map((x, i) => x + (i ? '-12-31' : '-01-01')) : null,
     lokalt:(t) => !(t.genre_ids || []).some((g) => bort.includes(g)) && (!gen.length || traffar(t) > 0) && (!f.ar || inomAr(t, f.ar)) && (!f.sprak || t.original_language === 'sv' || DEMO) };
 }
-async function slumpaFram(ids, typ, krav, filter) {
+/* bort = titlar som inte ska med. Slumpa visar tre åt gången och inte samma igen, Svajpa vill ha fler. */
+async function slumpaFram(ids, typ, krav, filter, { antal = 3, bort = (k) => SLVISADE.has(k) } = {}) {
   const fil = slFilter(typ, filter), minst = filter.sprak ? 10 : 40;
   const titlar = (await seddaTitlar()).filter((x) => x.t), smak = ids.map((id) => smakAv(id, titlar)), tv = typ === 'tv';
   const kand = new Map(), sedd = (t) => ids.some((id) => betygAv(typ[0] + t.id, id));
   const med = (t, lank) => {
-    if (!fil.lokalt(t || {}) || !t || !t.id || !arAv(t) || datumAv(t) > idag() || sedd(t) || SLVISADE.has(typ[0] + t.id) || (!t.poster_path && !DEMO) || !(t.vote_count >= minst) || t.vote_average < 5.8) return;
+    if (!fil.lokalt(t || {}) || !t || !t.id || !arAv(t) || datumAv(t) > idag() || sedd(t) || bort(typ[0] + t.id) || (!t.poster_path && !DEMO) || !(t.vote_count >= minst) || t.vote_average < 5.8) return;
     const x = kand.get(t.id) || { t, lankar:[] }; kand.set(t.id, x); if (lank) x.lankar.push(lank); else x.urval = true;
   };
   /* 1. Titlar någon gillade, men inte sådana som en annan av dem tyckte illa om. */
@@ -1314,14 +1317,14 @@ async function slumpaFram(ids, typ, krav, filter) {
         x.d = domFor(krav, e); bra.push(x);
       } } catch (e) { if (/^imdb/.test(e.kod)) imdbFel = e; }
     }));
-    if (arter.every((f) => bra.some((x) => f(x.t))) && bra.length >= 3) break;
+    if (arter.every((f) => bra.some((x) => f(x.t))) && bra.length >= antal) break;
   }
   if (!bra.length && imdbFel) throw imdbFel;
   bra.sort((a, b) => b.p - a.p);
   /* Helst inte två som bygger på samma titel. */
   const samma = (x) => x.lankar.length && valda.some((y) => y.lankar.length && y.lankar[0].k === x.lankar[0].k);
   for (const f of arter) ga(bra.find((x) => f(x.t) && !valda.includes(x) && !samma(x)) || bra.find((x) => f(x.t) && !valda.includes(x)));
-  while (valda.length < 3 && bra.some((x) => !valda.includes(x))) ga(bra.find((x) => !valda.includes(x)));
+  while (valda.length < antal && bra.some((x) => !valda.includes(x))) ga(bra.find((x) => !valda.includes(x)));
   return valda.map((x) => ({ typ, t:x.t, d:x.d, varfor:varforText(x, smak, typ) }));
 }
 /* Varför den föreslås. Bara sådant som faktiskt gav poäng. */
@@ -1347,7 +1350,7 @@ function visaSlumpFilter() {
     + fgrupp('Tema', 'tema', TEMAN, 'Välj gärna flera. Det räcker att ett av dem stämmer.')
     + fgrupp('Ta inte med', 'utan', UTAN.filter((x) => gId(x, SLUMP.typ)), 'Det du väljer bort är kvar nästa gång.')
     + barnGrupp(film) + (film ? fgrupp('Längd', 'langd', LANGD) : '') + fgrupp('Årtal', 'ar', AR) + betygGrupp() + merGrupp() + '</div>'
-    + '<div class="fot"><button class="knapp" data-gor="slfrensa">Rensa</button><button class="knapp pri" data-gor="slfklar">' + IK.tarning + 'Slumpa fram</button></div>';
+    + '<div class="fot"><button class="knapp" data-gor="slfrensa">Rensa</button><button class="knapp pri" data-gor="slfklar">' + (svFilter ? 'Klar' : IK.tarning + 'Slumpa fram') + '</button></div>';
   betygVisa();
 }
 /* Film eller serie ändrar vilka genrer som finns, så då ritas filtret om. */
@@ -1376,7 +1379,9 @@ function ritaSlumpa() {
     /* Allt som är valt i filtret, på en rad. */
     + '<p class="slsum">' + [SLUMP.typ === 'tv' ? 'Serier' : 'Filmer', slKallaText(krav), ...filt.map((x) => x[2])].map(esc).join(' · ') + '</p>'
     + (fa.length && !SLUMP.fram && !SLUMP.laddar ? '<p class="slinfo">Fler betyg från ' + namnlista(fa) + ' ger bättre förslag.</p>' : '')
-    + '<button class="knapp pri" data-gor="slumpa"' + (SLUMP.laddar ? ' aria-busy="true"' : '') + '>' + IK.tarning + (SLUMP.fram ? 'Slumpa igen' : 'Slumpa fram förslag') + '</button>'
+    + '<div class="slkn"><button class="knapp pri" data-gor="slumpa"' + (SLUMP.laddar ? ' aria-busy="true"' : '') + '>' + IK.tarning + (SLUMP.fram ? 'Slumpa igen' : 'Slumpa') + '</button>'
+    /* Svajpa sparar i ens egen lista och behöver därför veta vem man är. */
+    + (jag ? '<button class="knapp" data-gor="svajpsida">' + IK.svajp + 'Svajpa</button>' : '') + '</div>'
     + '<div role="status" id="slsvar">' + (SLUMP.laddar ? Array(3).fill('<span class="slk vantar" aria-hidden="true"><span class="affisch"></span><span class="slt"></span></span>').join('') + '<span class="dold">Letar förslag</span>'
       : SLUMP.fel ? felruta(SLUMP.fel) : !SLUMP.fram ? '' : SLUMP.fram.length ? SLUMP.fram.map(kortet).join('')
       : '<div class="tom"><b>Inga fler förslag</b>' + (filt.length ? 'Ta bort något i filtret' + (krav === 'mina' ? ' eller välj Allt, även hyra' : '') + '. Slumpa igen för att börja om.' : krav === 'mina' ? 'Välj Allt, även hyra, i filtret eller slumpa igen för att börja om.' : 'Slumpa igen för att börja om.') + '</div>') + '</div></div>';
@@ -1395,10 +1400,10 @@ async function slumpa() {
   if (fram && harImdb()) Promise.all(fram.map((x) => imdb(x.typ, x.t))).then(() => { if (jag === slTur) ritaSlumpa(); }, () => {});
 }
 /* Redan sett: samma skala som på titelsidan, i en ruta över förslagen. */
-let SETT = null;   // titeln som får betyg i rutan: { k, t }
-function oppnaSett(k) {
-  const x = (SLUMP.fram || []).find((y) => y.typ[0] + y.t.id === k); if (!x || !jagId()) return;
-  const t = x.t; SETT = { k, t:infoAv(t) }; valtBetyg = 0;
+let SETT = null;   // titeln som får betyg i rutan, och vad som händer sedan: { k, t, efter }
+function oppnaSett(k, t, efter) {
+  if (!t || !jagId()) return;
+  SETT = { k, t:infoAv(t), efter }; valtBetyg = 0;
   let d = $('settark'); if (!d) { d = document.createElement('dialog'); d.id = 'settark'; d.className = 'ark'; d.setAttribute('aria-labelledby', 'settrubrik'); document.body.append(d); }
   d.innerHTML = '<div><div class="ark-h"><span class="affisch">' + ritad(t) + (t.poster_path ? '<img src="' + esc(bild(t.poster_path, 'w342')) + '" alt="">' : '') + '</span><div><h2 id="settrubrik" tabindex="-1">' + esc(titelAv(t)) + '</h2><p>Vilket betyg ger du?</p></div><button class="rund" data-gor="settstang" aria-label="Stäng">' + IK.kryss + '</button></div>'
     + '<div class="valj">' + skalan('settspara') + '</div></div>';
@@ -1406,13 +1411,148 @@ function oppnaSett(k) {
 }
 const stangSett = () => { const d = $('settark'); if (d && d.open) d.close(); };
 function sparaSett(n) {
-  const { k, t } = SETT, sparad = listan().includes(k);
-  sattBetyg(k, n); sparaInfo({ [k]:t }); stangSett(); ritaSlumpa(); ritaVem();
-  const e = ovrig.querySelector('.slk a[href="' + adress(k[0] === 't' ? 'tv' : 'movie', k.slice(1)) + '"]'); if (e) e.focus({ preventScroll:true });
+  const { k, t, efter } = SETT, sparad = listan().includes(k);
+  sattBetyg(k, n); sparaInfo({ [k]:t }); stangSett(); ritaVem(); efter();
   toast('Betyg ' + n + '. ' + (sparad ? 'Flyttad från Sparade till Sedda' : 'Sparad bland Sedda'));
 }
 /* Ett nytt val gäller nästa gång man slumpar. De gamla förslagen passar inte längre och tas bort. */
 function slumpVal(f) { f(); slGlom(); ritaSlumpa(); }
+
+/* ===================== Svajpa =====================
+   Ett förslag i taget i helbild, valt på samma sätt som i Slumpa förslag (samma tittare och filter).
+   Höger = vill se, sparas i ens egen lista. Vänster = inte nu: titeln kommer inte igen på en vecka
+   på den här enheten. Redan sett öppnar betygsskalan. Allt går att ångra. */
+let SV = null, svFilter = false;   // svFilter = filtret öppnades härifrån
+const SVNEJ = 'film_svajpnej', SVNEJDAGAR = 7;
+const svNej = () => { const l = DEMO ? {} : lsGet(SVNEJ, {}) || {}, nu = dagNr(); return Object.fromEntries(Object.entries(l).filter((x) => nu - x[1] < SVNEJDAGAR)); };
+const svSattNej = (k, pa) => { if (DEMO) return; const l = svNej(); if (pa) l[k] = dagNr(); else delete l[k]; lsSet(SVNEJ, l); };
+const svNyckel = () => JSON.stringify([DEMO, jagId(), SLUMP.typ, slKalla(), tittar(), SLF, mina()]);
+function visaSvajpa() {
+  ++tur;
+  if (!jagId()) { location.replace('#slumpa'); return; }
+  $('topprad').innerHTML = ''; $('topp').hidden = true;
+  const nyckel = svNyckel();
+  if (!SV || SV.nyckel !== nyckel) SV = { nyckel, ko:[], tagna:new Set(), forra:[], laddar:false, slut:false, fel:null };
+  /* Det som sparats eller fått betyg på titelsidan är redan avgjort. */
+  const har = new Set(listan()); SV.ko = SV.ko.filter((x) => !mittAv(x.k) && !har.has(x.k));
+  const knapp = (vad, ikon, text) => '<button data-svajpa="' + vad + '" class="svb ' + vad + '"><i>' + ikon + '</i>' + text + '</button>';
+  ovrig.innerHTML = '<section class="sv" aria-label="Svajpa"><div class="sv-in"><div class="svk" id="svk"></div>'
+    + '<div class="sv-topp"><button class="rund" data-gor="bak" aria-label="Tillbaka">' + IK.bak + '</button><button class="rund" data-gor="svangra" id="svangra" aria-label="Ångra det senaste" hidden>' + IK.angra + '</button><button class="rund" data-gor="svfilter" aria-label="Filter">' + IK.filter + '</button></div>'
+    + '<div class="sv-ner">' + knapp('nej', IK.kryss, 'Inte nu') + knapp('sett', IK.bock, 'Redan sett') + knapp('ja', IK.spara, 'Vill se') + '</div><p class="dold" role="status" id="svnu"></p></div></section>';
+  svRita();
+}
+async function svHamta() {
+  const denna = SV; if (denna.laddar || denna.slut || denna.fel) return;
+  denna.laddar = true;
+  try {
+    await utbud();
+    let fram = [];
+    /* Sidorna hos TMDB lottas, så ett tomt svar kan vara otur. */
+    for (let i = 0; i < 2 && !fram.length; i++) {
+      const har = new Set(listan()), nej = svNej();
+      fram = await slumpaFram(tittar(), SLUMP.typ, slKalla(), SLF, { antal:10, bort:(k) => denna.tagna.has(k) || har.has(k) || !!mittAv(k) || k in nej });
+    }
+    for (const x of fram) { x.k = x.typ[0] + x.t.id; if (denna.tagna.has(x.k)) continue; denna.tagna.add(x.k); denna.ko.push(x); }
+    denna.slut = !fram.length;
+  } catch (e) { denna.fel = e; }
+  denna.laddar = false; if (SV === denna) svRita();
+}
+/* Andra som har sett titeln, och vad de gav. */
+const svVem = (k) => andrasAv(k).map((x) => '<span><i style="background:' + fargAv(x.id) + '">' + bokstav(x.id) + '</i>' + esc(namnPa(x.id)) + ' gav ' + x.b + '</span>').join('');
+const svFakta = (x) => {
+  const b = harImdb() ? imdbSparat(x.typ, x.t) : 0, tal = b || (x.t.vote_count > 10 || DEMO ? x.t.vote_average : 0);
+  return (tal ? '<span class="tal">' + IK.stjarna + '<b>' + betygText(tal) + '</b> ' + (b ? 'IMDb' : 'TMDB') + '</span>' : '')
+    + [arAv(x.t), x.tid, genreNamn(x.typ, x.t.genre_ids).slice(0, 2).map((g) => GENRER.find((y) => y[0] === g)[1]).join(', ')].filter(Boolean).map((y) => '<span>' + esc(y) + '</span>').join('');
+};
+function svKort(x) {
+  const t = x.t, e = document.createElement('article'); e.className = 'svc'; e.dataset.k = x.k;
+  e.innerHTML = ritad(t) + (t.poster_path ? '<img src="' + esc(bild(t.poster_path, 'w780')) + '" alt="" draggable="false">' : '')
+    + '<span class="svst ja" aria-hidden="true">Vill se</span><span class="svst nej" aria-hidden="true">Inte nu</span>'
+    + '<div class="svt"><h2>' + esc(titelAv(t)) + '</h2><p class="svf"></p>'
+    + '<p class="slv ' + (x.d ? x.d.typ : '') + '">' + (x.d && x.d.t ? logga(x.d.t) : '') + esc(varText(t, x.d)) + '</p><p class="svv"></p>'
+    + '<p class="svs"></p><p class="svm">' + esc(x.varfor) + '</p><a class="svl" draggable="false" href="' + adress(x.typ, t.id) + '">Mer om ' + (x.typ === 'tv' ? 'serien' : 'filmen') + IK.fram + '</a></div>';
+  svFyll(e, x); return e;
+}
+function svFyll(e, x) {
+  e.querySelector('.svf').innerHTML = svFakta(x); e.querySelector('.svv').innerHTML = svVem(x.k);
+  const s = e.querySelector('.svs'); s.textContent = x.text || x.t.overview || ''; if (x.eng) s.lang = 'en';
+}
+/* Längd, IMDb-betyg och en engelsk beskrivning när den svenska saknas. Bara för korten som är framme. */
+function svDetaljer(x) {
+  if (x.hamtad) return; x.hamtad = true;
+  const klart = () => { const e = svElement(x.k); if (e) svFyll(e, x); };
+  tmdb(x.typ + '/' + x.t.id, { language:'sv-SE' }).then((t) => { x.tid = x.typ === 'movie' ? (t.runtime ? tid(t.runtime) : '') : t.number_of_seasons ? t.number_of_seasons + (t.number_of_seasons === 1 ? ' säsong' : ' säsonger') : ''; if (!x.t.overview) x.text = t.overview || x.text; klart(); }).catch(() => {});
+  if (!x.t.overview) tmdb(x.typ + '/' + x.t.id, { language:'en-US' }).then((t) => { if (!x.text && t.overview) { x.text = t.overview; x.eng = true; klart(); } }).catch(() => {});
+  if (harImdb()) imdb(x.typ, x.t).then(klart, () => {});
+}
+const svElement = (k) => { const r = $('svk'); return r && [...r.children].find((e) => e.dataset.k === k && !e.classList.contains('ut')); };
+/* Korten ligger kvar i sidan när de går från nästa till överst, så att bilden inte blinkar. */
+function svRita() {
+  const r = $('svk'); if (!r) return;
+  const [a, b] = SV.ko, kvar = [a, b].filter(Boolean).map((x) => x.k);
+  for (const e of [...r.children]) if (!e.classList.contains('ut') && !kvar.includes(e.dataset.k)) e.remove();
+  let ea = null;
+  if (a) { ea = svElement(a.k); if (!ea) { ea = svKort(a); const ut = r.querySelector('.ut'); if (ut) ut.before(ea); else r.append(ea); } }
+  if (b) { let eb = svElement(b.k); if (!eb || eb.nextElementSibling !== ea) { if (eb) eb.remove(); eb = svKort(b); ea.before(eb); } eb.classList.add('nast'); eb.inert = true; }
+  if (ea) { ea.classList.remove('nast'); ea.inert = false; }
+  else {
+    const e = document.createElement('div'); e.className = 'svtom' + (SV.fel || SV.slut ? '' : ' vantar');
+    e.innerHTML = SV.fel ? felruta(SV.fel) + '<div class="knappar"><button class="knapp" data-gor="svigen">Försök igen</button></div>'
+      : SV.slut ? '<div class="tom"><b>Inga fler förslag</b>Ändra filtret, eller börja om med dem du svajpade bort.</div><div class="knappar"><button class="knapp pri" data-gor="svfilter">Ändra filter</button><button class="knapp" data-gor="svborjaom">Börja om</button></div>' : '<span class="dold">Letar förslag</span>';
+    r.prepend(e);
+  }
+  for (const x of [a, b]) if (x) svDetaljer(x);
+  if (SV.ko[2] && SV.ko[2].t.poster_path) new Image().src = bild(SV.ko[2].t.poster_path, 'w780');
+  for (const x of document.querySelectorAll('[data-svajpa]')) x.disabled = !a;
+  $('svangra').hidden = !SV.forra.length; $('svnu').textContent = a ? titelAv(a.t) : SV.slut ? 'Inga fler förslag' : '';
+  if (SV.ko.length < 5) svHamta();
+}
+function svajpa(vad) {
+  const x = SV && SV.ko[0], e = x && svElement(x.k); if (!e) return;
+  if (vad === 'ja') spara(x.k, true); else if (vad === 'nej') svSattNej(x.k, true);
+  SV.forra.push({ x, vad }); SV.ko.shift();
+  e.classList.remove('dras'); e.classList.add('ut'); e.inert = true;
+  e.style.setProperty('--' + vad, 1); void e.offsetWidth;
+  e.style.transform = vad === 'sett' ? 'translateY(-110%)' : 'translateX(' + (vad === 'ja' ? 130 : -130) + '%) rotate(' + (vad === 'ja' ? 14 : -14) + 'deg)';
+  setTimeout(() => e.remove(), 320); svRita();
+}
+function svAngra() {
+  const f = SV.forra.pop(); if (!f) return; const { x, vad } = f;
+  if (vad === 'ja') spara(x.k, false); else if (vad === 'nej') svSattNej(x.k, false); else { sattBetyg(x.k, 0); ritaVem(); }
+  SV.ko.unshift(x); svRita();
+}
+/* Fingret. Uppåt och nedåt rullar texten som vanligt. */
+let svDrag = null, svDrogs = 0;
+document.addEventListener('pointerdown', (e) => {
+  const k = !e.button && e.isPrimary && e.target.closest && e.target.closest('.svc:not(.ut):not(.nast)'); if (!k) return;
+  svDrag = { e:k, id:e.pointerId, x:e.clientX, y:e.clientY, pa:false, spar:[[e.timeStamp, e.clientX]] };
+});
+document.addEventListener('pointermove', (e) => {
+  const d = svDrag; if (!d || e.pointerId !== d.id) return;
+  const dx = e.clientX - d.x;
+  if (!d.pa) { if (Math.abs(dx) < 9 || Math.abs(dx) < Math.abs(e.clientY - d.y)) return; d.pa = true; d.e.classList.add('dras'); try { d.e.setPointerCapture(d.id); } catch (x) {} }
+  d.spar = [...d.spar.filter((x) => e.timeStamp - x[0] < 110), [e.timeStamp, e.clientX]];
+  d.e.style.transform = 'translateX(' + dx + 'px) rotate(' + dx / 26 + 'deg)';
+  d.e.style.setProperty('--ja', Math.min(1, Math.max(0, dx / 100))); d.e.style.setProperty('--nej', Math.min(1, Math.max(0, -dx / 100)));
+});
+for (const h of ['pointerup', 'pointercancel']) document.addEventListener(h, (e) => {
+  const d = svDrag; if (!d || e.pointerId !== d.id) return; svDrag = null; if (!d.pa) return;
+  svDrogs = Date.now(); d.e.classList.remove('dras');
+  const dx = e.clientX - d.x, [t0, x0] = d.spar[0], fart = (e.clientX - x0) / Math.max(16, e.timeStamp - t0);
+  /* Långt nog, eller en snabb knyck åt samma håll. */
+  if (h === 'pointerup' && d.e.isConnected && (Math.abs(dx) > Math.min(130, d.e.clientWidth * .3) || (Math.abs(dx) > 30 && Math.abs(fart) > .35 && fart * dx > 0))) { svajpa(dx > 0 ? 'ja' : 'nej'); return; }
+  d.e.style.transform = ''; d.e.style.removeProperty('--ja'); d.e.style.removeProperty('--nej');
+});
+/* Ett drag är inget tryck. Ett tryck på kortet visar hela texten. */
+document.addEventListener('click', (e) => {
+  const k = e.target.closest && e.target.closest('.svc'); if (!k) return;
+  if (Date.now() - svDrogs < 80) { e.preventDefault(); e.stopPropagation(); return; }
+  if (!e.target.closest('a,button')) k.classList.toggle('oppen');
+}, true);
+document.addEventListener('keydown', (e) => {
+  if (location.hash !== '#svajpa' || document.querySelector('dialog[open]') || e.repeat) return;
+  if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); svajpa(e.key === 'ArrowRight' ? 'ja' : 'nej'); }
+});
 
 /* ===================== Sök och filtrera =====================
    Bakom förstoringsglaset. Utan text visas filtren för utbudet. När man skriver
@@ -1774,6 +1914,7 @@ function ritaVem() {
     const e = pa && $('mittbetyg').querySelector(pa); if (e) e.focus({ preventScroll:true });
   }
   if ($('vemkort')) $('vemkort').innerHTML = vemKort();
+  for (const e of document.querySelectorAll('.svc')) e.querySelector('.svv').innerHTML = svVem(e.dataset.k);
   if (!hem.hidden) rensaHero();
   if (UTBUD && document.querySelector('#tjval .lista')) ritaTjval();
   for (const e of document.querySelectorAll('[data-spara]')) e.setAttribute('aria-pressed', listan().includes(e.dataset.spara));
@@ -2029,7 +2170,7 @@ async function sparaNyckel(form) {
 let SENAST = '';
 function visa_() {
   const h = location.hash, m = /^#(film|serie)\/(\d+)$/.exec(h), a = /^#alla\/(\w+)$/.exec(h);
-  const hemma = !m && !a && h !== '#minlista' && h !== '#sedda' && h !== '#tjanster' && h !== '#sokning' && h !== '#slumpa' && h !== '#slumpfilter';
+  const hemma = !m && !a && h !== '#minlista' && h !== '#sedda' && h !== '#tjanster' && h !== '#sokning' && h !== '#slumpa' && h !== '#slumpfilter' && h !== '#svajpa';
   if (SENAST === '' && !hem.hidden) hemScroll = scrollY;
   stangTipsark(); stangSett();
   if (h.startsWith('#bjud/')) { visaBjuden(h); return; }
@@ -2039,7 +2180,7 @@ function visa_() {
   if (m && !DEMO && !val('nyckel') && !cred() && !GAST) { visaUtanApp(m[1] === 'serie' ? 'tv' : 'movie', +m[2]); kalla(); ritaInstall(); return; }
   if (!hemma && !DEMO && !val('nyckel') && h !== '#tjanster') { location.replace('#'); return; }
   if (m) { visaTitel(m[1] === 'serie' ? 'tv' : 'movie', +m[2]); hamtaBetyg(3e4); }
-  else if (a) visaAlla(a[1]); else if (h === '#minlista') { visaLista(); hamtaBetyg(3e4); } else if (h === '#sedda') { visaSedda(); hamtaBetyg(); } else if (h === '#tjanster') visaTjanster(); else if (h === '#sokning') visaSok(); else if (h === '#slumpfilter') visaSlumpFilter(); else if (h === '#slumpa') { visaSlumpa(); hamtaBetyg(3e4); }
+  else if (a) visaAlla(a[1]); else if (h === '#minlista') { visaLista(); hamtaBetyg(3e4); } else if (h === '#sedda') { visaSedda(); hamtaBetyg(); } else if (h === '#tjanster') visaTjanster(); else if (h === '#sokning') visaSok(); else if (h === '#slumpfilter') visaSlumpFilter(); else if (h === '#svajpa') { visaSvajpa(); hamtaBetyg(3e4); } else if (h === '#slumpa') { visaSlumpa(); hamtaBetyg(3e4); }
   else visaHem();
   scrollTo(0, hemma ? hemScroll : 0);
   SENAST = hemma ? '' : h; if (hemma) stegIn = 0;
@@ -2128,7 +2269,16 @@ document.addEventListener('click', (ev) => {
     b.setAttribute('aria-pressed', !har); toast(har ? 'Borttagen från min lista' : 'Sparad i min lista');
   } else if (b.id === 'settspara') sparaSett(valtBetyg);
   else if (d.betyg) tryckBetyg(Number(d.betyg));
-  else if (d.settk) oppnaSett(d.settk);
+  else if (d.settk) {
+    const x = (SLUMP.fram || []).find((y) => y.typ[0] + y.t.id === d.settk);
+    if (x) oppnaSett(d.settk, x.t, () => { ritaSlumpa(); const e = ovrig.querySelector('.slk a[href="' + adress(x.typ, x.t.id) + '"]'); if (e) e.focus({ preventScroll:true }); });
+  } else if (d.svajpa === 'sett') { const x = SV.ko[0]; if (x) oppnaSett(x.k, x.t, () => { if (SV.ko[0] === x) svajpa('sett'); }); }
+  else if (d.svajpa) svajpa(d.svajpa);
+  else if (d.gor === 'svajpsida') ga('#svajpa');
+  else if (d.gor === 'svangra') svAngra();
+  else if (d.gor === 'svigen') { SV.fel = null; svRita(); }
+  else if (d.gor === 'svborjaom') { if (!DEMO) lsSet(SVNEJ, {}); SV = null; visaSvajpa(); }
+  else if (d.gor === 'svfilter') { svFilter = true; ga('#slumpfilter'); }
   else if (d.lista) { if (d.lista !== location.hash) location.replace(d.lista); }   // byter flik utan nytt steg bakåt
   else if (d.tj) {
     const m = mina(), har = m.includes(d.tj);
@@ -2154,9 +2304,9 @@ document.addEventListener('click', (ev) => {
   else if (d.tipsbort) { stangTips(d.tipsbort); ritaTips(); toast('Tipset är borttaget'); }
   else if (d.gor === 'slumpsida') ga('#slumpa');
   else if (d.gor === 'slumpa') slumpa();
-  else if (d.gor === 'slfilter') ga('#slumpfilter');
+  else if (d.gor === 'slfilter') { svFilter = false; ga('#slumpfilter'); }
   else if (d.gor === 'slfrensa') { SLF = SLTOMT(); slSparaUtan(); slGlom(); visaSlumpFilter(); }
-  else if (d.gor === 'slfklar') { slumpa(); if (stegIn > 0) bakat(); else location.replace('#slumpa'); }
+  else if (d.gor === 'slfklar') { if (!svFilter) slumpa(); if (stegIn > 0) bakat(); else location.replace('#slumpa'); }
   else if (d.tittar) { const l = tittar(), ny = l.includes(d.tittar) ? l.filter((x) => x !== d.tittar) : [...l, d.tittar]; if (ny.length) slumpVal(() => sattTittar(ny)); else toast('Minst en behöver titta'); }
   else if (d.sltyp) slFilterVal(() => { SLUMP.typ = d.sltyp; }, '[data-sltyp="' + d.sltyp + '"]');
   else if (d.slkalla) slFilterVal(() => { SLUMP.kalla = d.slkalla; }, '[data-slkalla="' + d.slkalla + '"]');
