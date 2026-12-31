@@ -220,7 +220,14 @@ svg{width:20px;height:20px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-wi
 .slinfo{margin-top:4px;font-size:13.5px;color:var(--dim)}
 .slump>.knapp{width:100%;margin-top:12px}
 .slump>[aria-busy]{opacity:.6}
-.slk{display:flex;gap:14px;margin-top:14px;padding:10px;border-radius:20px;background:var(--kort);box-shadow:var(--skugga);text-decoration:none}
+.slk{position:relative;margin-top:14px;border-radius:20px;background:var(--kort);box-shadow:var(--skugga)}
+.slk a,.slk.vantar{display:flex;gap:14px;padding:10px;border-radius:20px;text-decoration:none}
+/* Redan sett ligger nere till höger, ovanpå länken. Texten lämnar plats åt den. */
+.slk:has(.slsedd) .slt{padding-bottom:50px}
+.slsedd{position:absolute;right:10px;bottom:10px;display:flex;align-items:center;gap:7px;height:42px;padding:0 15px 0 11px;border-radius:21px;background:var(--line);color:var(--ink);font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}
+.slsedd svg{width:19px;height:19px}
+span.slsedd{gap:5px;padding:0 6px;background:none;color:var(--ok-t);pointer-events:none}
+span.slsedd svg:last-of-type{margin-left:6px;width:17px;height:17px;fill:var(--guld);stroke:var(--guld)}
 .slk .affisch{flex:0 0 104px;width:104px;border-radius:13px;box-shadow:none;background:var(--line)}
 .slk.vantar{min-height:176px}
 .slt{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;padding:4px 4px 4px 0}
@@ -266,6 +273,7 @@ html:has(.ark[open]){overflow:hidden}
 .ark .sltitt small{margin-top:-5px;font-size:12px;font-weight:500;color:var(--dim)}
 .ark input{width:100%;height:50px;margin-top:18px;padding:0 16px;border:1px solid var(--line);border-radius:15px;background:var(--falt);font-size:16px}
 .ark input::placeholder{color:var(--faint);opacity:1}
+.ark .valj{margin-top:14px}.ark .betygspara{margin-top:0}
 .ark .knapp{width:100%;margin-top:10px}.ark .knapp:disabled,.ark [aria-busy]{opacity:.55}.ark .fel{margin-top:10px}
 .dold{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 
@@ -338,8 +346,8 @@ html:has(.ark[open]){overflow:hidden}
 .skala span{display:grid;place-items:center;height:46px;margin:0 2px;border-radius:9px;background:var(--line);font-size:15px;font-weight:740;font-variant-numeric:tabular-nums}
 .skala .p{background:var(--guld);color:#2a1214}
 .andar{display:flex;justify-content:space-between;font-size:13px;color:var(--dim);margin-bottom:14px}
-.betygen #betygspara{width:100%;min-height:48px;justify-content:center}
-#betygspara:disabled{opacity:.45}
+.betygen .betygspara{width:100%;min-height:48px;justify-content:center}
+.betygspara:disabled{opacity:.45}
 .mittb .sparfel{margin-top:10px;font-size:13.5px}
 /* Att betyget är sparat behöver inte stå här, bara när det inte är det. */
 .sparfel:not(:has([data-lage=fel],[data-lage=ingen])){display:none}
