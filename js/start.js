@@ -2868,7 +2868,7 @@ var _beType='dev',_beIcon=null,_beLabel=null,_beDev=null,_beAct=null,_beFlow=nul
 var _beIdx=null;
 
 /* ===== konfiguration (kugghjulet uppe till höger, sedan v675) ===== */
-const APP_VERSION='v1074';
+const APP_VERSION='v1075';
 const CFG_DEF={paNu:true,wxRubrik:true,wxRubrikPl:false,theme:'auto',scenario:0,glowmul:0.2,glowsharp:0.25,sharpV:2,night:0,nclock:'on',nclockOffset:0,krcOp:0.42,battkwh:24,showspot:true,sync:true,autoreload:true,
   priceGreen:0.20,priceRed:0.80,priceMoms:0,prisPaslag:0,shareLayout:true,
   /* Nollvärdena är de inställningar som visat sig fungera på plattan, inte
@@ -3850,10 +3850,16 @@ const GTV_FLOW={
 const GTV_APPNAMN={'com.netflix.ninja':'Netflix','com.google.android.youtube.tv':'YouTube',
   'se.tv4.tv4playtab':'TV4 Play','com.disney.disneyplus':'Disney+',
   'com.amazon.amazonvideo.livingroom':'Prime Video','com.spotify.tv.android':'Spotify',
-  'se.svt.android.svtplay':'SVT Play'};
+  'se.svt.android.svtplay':'SVT Play',
+  /* v1075: våra egna tv-appar och de tjänster som Film & Serier öppnar. */
+  'se.markus.filmserier.tv':'Film & Serier','se.markus.fragekampen.tv':'Frågekampen',
+  'com.wbd.stream':'HBO Max','com.viaplay.android':'Viaplay','com.skyshowtime.skyshowtime.google':'SkyShowtime',
+  'com.apple.atve.androidtv.appletv':'Apple TV','tv.wuaki.apptv':'Rakuten TV'};
 /* v1048: märken för apparna utan egen ikon: text, bakgrund, textfärg. */
 const GTV_MARKEN={'SVT Play':['svt','#0b2a1c','#7be3a5'],'TV4 Play':['4','#d5001c','#fff'],
-  'Disney+':['D+','#0d2a6b','#fff'],'Prime Video':['pv','#0f6fc4','#fff'],'Spotify':['S','#1db954','#08240f']};
+  'Disney+':['D+','#0d2a6b','#fff'],'Prime Video':['pv','#0f6fc4','#fff'],'Spotify':['S','#1db954','#08240f'],
+  'Frågekampen':['?','#5b3fa6','#fff'],'HBO Max':['max','#4b2a9b','#fff'],'Viaplay':['V','#a3195b','#fff'],
+  'SkyShowtime':['sky','#5a2a86','#fff'],'Apple TV':['tv','#1c1c1e','#fff'],'Rakuten TV':['R','#a81e2c','#fff']};
 /* AMBILIGHT i fjarrkontrollen. Den hor till tittandet, inte till rummet, och
    ar det man vill justera mitt i en film utan att leta upp vardagsrummet. */
 const AMBI_DEV='15fdcee6-0d9d-479c-8692-db892747899a';

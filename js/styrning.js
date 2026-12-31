@@ -726,6 +726,7 @@ function gtvKn(k,inne,titel,kl){
 function gtvMarke(app){
   if(app==='Netflix')return '<span class="tvf-mk n">N</span>';
   if(app==='YouTube')return '<span class="tvf-mk y"><i></i></span>';
+  if(app==='Film & Serier')return '<span class="tvf-mk s">'+icon('film')+'</span>';
   var m=GTV_MARKEN[app];
   if(m)return '<span class="tvf-mk t" style="background:'+m[1]+';color:'+m[2]+'">'+m[0]+'</span>';
   return '<span class="tvf-mk">'+icon('television')+'</span>';
