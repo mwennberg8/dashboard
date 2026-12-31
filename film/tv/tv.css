@@ -1,13 +1,13 @@
-/* Film & Serier på tv, se tv.js. Sidan är 960 x 540 på en vanlig tv, och kanten hålls
-   fri eftersom en del tv-apparater skär bort den. Allt som går att trycka på blir ljust
+/* Film & Serier på tv, se tv.js. Sidan är 960 x 540 på en vanlig tv, och minst 36 px hålls
+   fria åt sidorna och 27 px uppe och nere, eftersom många tv-apparater skär bort kanten. Allt som går att trycka på blir ljust
    när det är markerat, och inget är mindre än 14 px: det ska gå att läsa från soffan. */
-html.tv{--kant:40px;--meny:64px;--skugga:none;scroll-padding:0}
+html.tv{--kant:48px;--meny:76px;--skugga:none;scroll-padding:0}
 html.tv[data-theme]{--skugga:none}
 html.tv[data-theme=dark]{--bg:#14090b;--kort:#29161a;--line:rgba(255,225,220,.12);--dim:#e3d2cf;--faint:#b8a19e}
 .tv body{padding-bottom:36px;cursor:none}
 .tv .wrap{max-width:none;padding-left:var(--meny)}
 .tv .wrap:has(#tvmeny[hidden]),.tv .wrap:has(.bak){padding-left:0}
-.tv .topp{position:static;padding:30px var(--kant) 6px}
+.tv .topp{position:static;padding:32px var(--kant) 6px}
 .tv .topp h1{font-size:30px;font-weight:800;letter-spacing:-.02em}
 .tv .topp-rad{min-height:40px}
 .tv .wrap:has(#vy>div:not([hidden]) #heroplats) .topp{display:none}
@@ -28,13 +28,13 @@ html.tv[data-theme=dark]{--bg:#14090b;--kort:#29161a;--line:rgba(255,225,220,.12
 .tv .tit.tvf{outline:none;transform:scale(1.09)}
 .tv .tit.tvf .affisch{outline:3px solid var(--ink);outline-offset:0;box-shadow:0 14px 34px rgba(0,0,0,.65)}
 /* Menyn: ikoner, och namnen när man går dit */
-#tvmeny{position:fixed;z-index:9;top:0;bottom:0;left:0;width:var(--meny);display:flex;flex-direction:column;justify-content:center;gap:6px;padding:0 10px;overflow:hidden;transition:width .18s ease-out}
-#tvmeny img{position:absolute;top:28px;left:14px;width:36px;height:36px;border-radius:10px}
+#tvmeny{position:fixed;z-index:9;top:0;bottom:0;left:0;width:84px;display:flex;flex-direction:column;justify-content:center;gap:6px;padding:0 4px 0 36px;overflow:hidden;transition:width .18s ease-out}
+#tvmeny img{position:absolute;top:32px;left:40px;width:36px;height:36px;border-radius:10px}
 #tvmeny button{position:relative;display:flex;align-items:center;gap:16px;width:100%;height:46px;padding:0 11px;border-radius:14px;font-size:16px;font-weight:700;color:var(--faint);white-space:nowrap;text-align:left}
 #tvmeny svg{width:22px;height:22px}
 #tvmeny span{opacity:0;transition:opacity .15s}
 #tvmeny [aria-current]{color:var(--ink);background:var(--line)}
-#tvmeny:has(.tvf){width:206px;background:var(--bg);box-shadow:0 0 0 1px var(--line),30px 0 80px 20px rgba(0,0,0,.6)}
+#tvmeny:has(.tvf){width:236px;padding-right:12px;background:var(--bg);box-shadow:0 0 0 1px var(--line),30px 0 80px 20px rgba(0,0,0,.6)}
 #tvmeny:has(.tvf) span{opacity:1}
 #tvmeny .tvf{background:var(--ink);color:var(--bg);outline:none}
 .tv .wrap:has(.bak) #tvmeny{display:none}
@@ -48,7 +48,7 @@ html.tv[data-theme=dark]{--bg:#14090b;--kort:#29161a;--line:rgba(255,225,220,.12
 #tvscen:not(.stor) .tvbild{width:600px;height:338px}
 .tvbild{transition:width .3s,height .3s}
 .tvtext{position:absolute;z-index:2;left:calc(var(--meny) + var(--kant));width:470px;bottom:calc(100% - 334px)}
-#tvscen:not(.stor) .tvtext{bottom:calc(100% - 268px)}
+#tvscen:not(.stor) .tvtext{bottom:calc(100% - 250px)}
 .tvtext>i{display:inline-block;margin-bottom:10px;padding:4px 11px;border-radius:8px;background:var(--acc);color:var(--acc-ink);font-style:normal;font-size:14px;font-weight:740}
 .tvtext h2{font-size:42px;font-weight:840;line-height:1.05;letter-spacing:-.025em;text-wrap:balance;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;padding-bottom:3px}
 #tvscen:not(.stor) h2{font-size:32px}
@@ -85,7 +85,7 @@ html.tv[data-theme=dark]{--bg:#14090b;--kort:#29161a;--line:rgba(255,225,220,.12
 .tv .tvalla .affisch{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;font-size:15px;font-weight:720}
 .tv .tvalla svg{width:30px;height:30px}
 .tv .slpar{display:none}
-.tvrader #heroplats,.tvrader .hemrad,.tvrader .valda,.tv .sek.forbi{opacity:0}
+.tvrader #heroplats,.tvrader .hemrad,.tvrader .valda,.tvrader .sek:not(.har){opacity:0}
 .tv #vy>div:has(>#heroplats){padding-bottom:6px}
 .tv .dom{font-size:13.5px}
 /* Startsidan med filter, och listorna */

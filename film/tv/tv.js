@@ -132,8 +132,8 @@ function tvForslag(plats, l) {
 function tvStall(e) {
   const sek = e && e.closest('.sek'); if (!hem.contains(e)) return;
   if (!hem.querySelector('#heroplats')) { hem.classList.remove('tvrader'); return; }
-  hem.classList.toggle('tvrader', !!sek); let forbi = !!sek;
-  for (const x of hem.querySelectorAll('.sek')) { if (x === sek) forbi = false; x.classList.toggle('forbi', forbi); }
+  hem.classList.toggle('tvrader', !!sek);
+  for (const x of hem.querySelectorAll('.sek')) x.classList.toggle('har', x === sek);
   clearTimeout(tvScenTid);
   if (!sek) { if (TVFORSLAG) TVFORSLAG.visa(); return; }
   /* Håller man in pilen byts bilden först när man stannar. */
@@ -143,7 +143,7 @@ function tvStall(e) {
 /* ===================== Fjärrkontrollen =====================
    Pilarna går till närmaste sak åt det hållet. Karusellen är en enda sak: vänster och
    höger byter bild, OK öppnar den. */
-const TVRAD = 282;           // hur långt ner raden man står i ligger på startsidan
+const TVRAD = 264;           // hur långt ner raden man står i ligger på startsidan
 const TVMINNE = {};          // vad som var markerat på varje sida
 let tvRort = false, tvSida = null, tvSenast = null, tvPlats = null;
 const tvRot = () => document.querySelector('dialog[open]') || document.querySelector('.wrap');
