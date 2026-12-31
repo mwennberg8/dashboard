@@ -24,7 +24,7 @@
 'use strict';
 /* Appens egen version. Höjs vid varje ändring i film/, i stället för dashboardens
    APP_VERSION. Visas längst ner på sidan Tjänster. */
-const FILM_VERSION = 'v1.6.1';
+const FILM_VERSION = 'v1.7.0';
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
 const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
@@ -932,6 +932,7 @@ const typAv = (t, reserv) => (t.media_type === 'tv' || t.media_type === 'movie' 
 const adress = (typ, id) => '#' + (typ === 'tv' ? 'serie' : 'film') + '/' + id;
 const ritad = (t) => '<span class="ritad" style="--h:' + ((t.id * 47) % 360) + '">' + esc(titelAv(t)) + '</span>';
 function kort(t, typ, visaTmdb, vem) {
+  if (TVLAGE) tvMinns(typ, t);
   const imdbB = harImdb() ? imdbSparat(typ, t) : 0;
   const b = imdbB ? 'IMDb ' + betygText(imdbB) : visaTmdb && !sortImdb() && t.vote_count > 10 ? 'TMDB ' + betygText(t.vote_average) : '';
   return '<a class="tit" href="' + adress(typ, t.id) + '" style="text-decoration:none" data-dom="' + typ + '/' + t.id + '"><span class="affisch">'
@@ -990,7 +991,7 @@ let tur = 0;   // höjs vid varje ny vy: ett sent svar får inte skriva över de
 
 const paSok = () => location.hash === '#sokning';
 function topp(titel, bak) {
-  if (TVLAGE) { $('topprad').innerHTML = '<h1>' + esc(titel) + '</h1>' + (bak || !(DEMO || val('nyckel')) ? '' : '<button class="chip" data-gor="tvbetyg">' + IK.stjarna + 'Allas betyg</button><button class="chip" data-gor="tjanster">' + IK.installningar + 'Tjänster</button>'); $('sokruta').hidden = true; return; }
+  if (TVLAGE) { $('topprad').innerHTML = '<h1>' + esc(titel) + '</h1>'; $('sokruta').hidden = true; tvMeny(); return; }
   $('topprad').innerHTML = (bak
     ? '<button class="rund" data-gor="bak" aria-label="Tillbaka">' + IK.bak + '</button>'
     : (FRAN ? '<button class="rund" data-gor="dashboard" aria-label="Till dashboarden">' + IK.bak + '</button>' : ''))
@@ -1025,7 +1026,7 @@ async function ritaHem() {
   const chip = (k, t, l) => '<button class="chip" data-kalla="' + esc(k) + '" aria-pressed="' + (KALLA === k) + '">' + (l || '') + esc(t) + '</button>';
   const m = mina();
   let h = (DEMO ? '<p class="demo">Demo med påhittade titlar. <a class="lank" style="min-height:0" href="#tjanster">Välj tjänster</a></p>' : '')
-    + '<div class="seg" role="group" aria-label="Film eller serie"><button data-typ="movie" aria-pressed="' + (TYP === 'movie') + '">Filmer</button><button data-typ="tv" aria-pressed="' + (TYP === 'tv') + '">Serier</button></div>'
+    + (TVLAGE ? '' : '<div class="seg" role="group" aria-label="Film eller serie"><button data-typ="movie" aria-pressed="' + (TYP === 'movie') + '">Filmer</button><button data-typ="tv" aria-pressed="' + (TYP === 'tv') + '">Serier</button></div>')
     + '<div class="hemrad">' + hemKnappar() + '<div class="chips">' + chip('allt', 'Allt') + (m.length ? chip('mina', 'Mina tjänster') : '')
     + m.filter((k) => UTBUD[k]).map((k) => chip(k, tjNamn(k), logga({ k, logo:UTBUD[k].logo }))).join('') + '</div></div>';
   /* Utan valda tjänster går det inte att säga vad som ingår. */
@@ -1036,7 +1037,9 @@ async function ritaHem() {
     galleri($('filtrerat'), TYP, KALLA, filterPar(TYP), { salla:filterSalla(TYP), antal:$('antal'), betyg:F.sort === 'betyg' });
     return;
   }
-  h += '<div id="heroplats"><div class="hero vantar" aria-hidden="true"></div></div>'
+  const platsen = '<div id="heroplats"><div class="hero vantar" aria-hidden="true"></div></div>';
+  /* På tv:n ligger förslaget överst och raden med tjänster under. Slumpa står i menyn. */
+  if (TVLAGE) h = platsen + h; else h += platsen
     + '<div id="tips"></div><div class="slpar"><button class="slrad" data-gor="slumpsida">' + IK.tarning + '<span><b>Slumpa</b><small>Tre förslag</small></span></button>'
     /* Svajpa sparar i ens egen lista och behöver därför veta vem man är. */
     + (jagId() && !TVLAGE ? '<button class="slrad" data-gor="svajpsida">' + IK.svajp + '<span><b>Svajpa</b><small>Ett i taget</small></span></button>' : '') + '</div>';
@@ -1050,7 +1053,7 @@ async function ritaHem() {
       if (!plats.isConnected || !$('r-' + k)) return;
       let l = j.results || [];
       if (!l.length) { $('s-' + k).remove(); if (!hem.querySelector('.sek') && !$('heroplats').querySelector('a')) $('heroplats').innerHTML = '<div class="tom"><b>Inget hittades</b>Filmdatabasen har inga titlar för det här valet just nu.</div>'; return; }
-      $('r-' + k).innerHTML = l.map((t) => kort(t, TYP)).join(''); bevaka($('r-' + k));
+      $('r-' + k).innerHTML = l.map((t) => kort(t, TYP)).join('') + (TVLAGE ? '<button class="tit tvalla" data-alla="' + k + '"><span class="affisch">' + IK.fram + 'Visa alla</span></button>' : ''); bevaka($('r-' + k));
     }).catch((e) => {
       if (!plats.isConnected) return;
       if ($('s-' + k)) $('s-' + k).remove();
@@ -1105,6 +1108,7 @@ async function hero() {
   for (const k of [...FORSLAGORDNING, 'popular', 'sevart', 'nya', 'popular', 'sevart']) { if (valda.length >= 5 || !kvar()) break; const x = await nasta(k); if (x) valda.push(x); }
   if (!kvar()) return;
   if (!valda.length) { plats.innerHTML = ''; return; }
+  if (TVLAGE) { HEROVISAR = valda.map((x) => typ[0] + x.t.id); tvForslag(plats, valda.map((x) => ({ ...x, typ, marke:FORSLAG[x.k][0] }))); return; }
   const bilden = (x, i, kopia) => '<a class="hero" data-hero="' + typ[0] + x.t.id + '" href="' + adress(typ, x.t.id) + '"' + (kopia ? ' aria-hidden="true" tabindex="-1"' : '') + '>' + ritad(x.t)
     + (x.t.backdrop_path ? '<img src="' + esc(bild(x.t.backdrop_path, 'w1280')) + '" alt=""' + (i ? ' loading="lazy"' : '') + '>' : '')
     + '<span class="hero-t"><i>' + FORSLAG[x.k][0] + '</i><b>' + esc(titelAv(x.t)) + '</b><span>' + esc(varText(x.t, x.d)) + '</span></span>' + seddMarke(typ[0] + x.t.id) + sparMarke(typ[0] + x.t.id) + '</a>';
@@ -1457,7 +1461,7 @@ function visaSlumpFilter() {
 }
 /* Film eller serie ändrar vilka genrer som finns, så då ritas filtret om. */
 function slFilterVal(f, knapp) { f(); slGlom(); visaSlumpFilter(); const b = ovrig.querySelector(knapp); if (b) b.focus({ preventScroll:true }); }
-function visaSlumpa() { ++tur; topp('Vad ska vi se?', true); ritaSlumpa(); }
+function visaSlumpa() { ++tur; topp('Vad ska vi se?', true); ritaSlumpa(); if (TVLAGE && !SLUMP.fram && !SLUMP.laddar) slumpa(); }
 function ritaSlumpa() {
   if (location.hash !== '#slumpa') return;
   const p = personer(), valda = tittar(), jag = jagId(), krav = slKalla(), filt = aktiva(SLUMP.typ, SLF), fa = valda.filter((id) => antalAv(id) < 5);
@@ -1465,9 +1469,9 @@ function ritaSlumpa() {
   const rad = ovrig.querySelector('.sltitt'), rullad = rad ? rad.scrollLeft : 0;
   const kortet = ({ typ, t, d, varfor }) => {
     const b = harImdb() ? imdbSparat(typ, t) : 0;
-    const k = typ[0] + t.id, mitt = mittAv(k);
-    return '<div class="slk"><a href="' + adress(typ, t.id) + '"><span class="affisch">' + ritad(t) + (t.poster_path ? '<img src="' + esc(bild(t.poster_path, 'w342')) + '" alt="" style="position:relative">' : '') + sparMarke(typ[0] + t.id) + '</span><span class="slt"><b>' + esc(titelAv(t)) + '</b><small>'
-      + esc([arAv(t), genreNamn(typ, t.genre_ids).sort((x, y) => SLF.genrer.includes(y) - SLF.genrer.includes(x)).slice(0, 2).map((g) => GENRER.find((y) => y[0] === g)[1]).join(', '), b ? 'IMDb ' + betygText(b) : 'TMDB ' + betygText(t.vote_average)].filter(Boolean).join(' · ')) + '</small>'
+    const k = typ[0] + t.id, mitt = mittAv(k), bilden = TVLAGE && t.backdrop_path;
+    return '<div class="slk"><a href="' + adress(typ, t.id) + '"><span class="affisch">' + ritad(t) + (bilden || t.poster_path ? '<img src="' + esc(bilden ? bild(bilden, 'w780') : bild(t.poster_path, 'w342')) + '" alt="" style="position:relative">' : '') + sparMarke(typ[0] + t.id) + '</span><span class="slt"><b>' + esc(titelAv(t)) + '</b><small>'
+      + esc([arAv(t), genreNamn(typ, t.genre_ids).sort((x, y) => SLF.genrer.includes(y) - SLF.genrer.includes(x)).slice(0, 2).map((g) => GENRER.find((y) => y[0] === g)[1]).join(', '), b ? 'IMDb\u00a0' + betygText(b) : 'TMDB\u00a0' + betygText(t.vote_average)].filter(Boolean).join(' · ')) + '</small>'
       + '<span class="slv ' + (d ? d.typ : '') + '">' + (d && d.t ? logga(d.t) : '') + esc(varText(t, d)) + '</span><em>' + esc(varfor) + '</em></span></a>'
       /* Knappen gäller den som använder enheten, inte alla som tittar. */
       + (mitt ? '<span class="slsedd" role="img" aria-label="Sett, du gav ' + mitt.b + ' av 10">' + IK.bock + 'Sett' + IK.stjarna + mitt.b + '</span>' : jag && !TVLAGE ? '<button class="slsedd" data-settk="' + k + '" aria-label="Redan sett ' + esc(titelAv(t)) + '">' + IK.bock + 'Redan sett</button>' : '') + '</div>';
@@ -2118,6 +2122,8 @@ function valrad(x, pris, titel, e, not, om) {
   return lank ? '<a class="val" data-tjanst="' + esc(x.k) + '" ' + utlank(lank, (direkt || sok) && c && c.app) + '>' + inne + '</a>' : '<div class="val">' + inne + '</div>';
 }
 function varFinns(e, titel, pris, om) {
+  /* På tv:n står trailern som en knapp bredvid tjänsterna. */
+  if (om && om.trailer) { const h = varFinns(e, titel, pris, { ...om, trailer:'' }), t = '<a class="val tvtrailer" ' + utlank('https://www.youtube.com/watch?v=' + om.trailer) + '><span class="logo">' + IK.spela + '</span><span><b>Se trailern</b></span></a>'; return h.replace('</div>' + (h.includes('<details') ? '<details' : ''), t + '$&'); }
   const tal = (n, x) => (pris && pris[n + ':' + x.k] && pris[n + ':' + x.k].pris) || 0;
   /* En rad per butik, med hyra och köp på samma rad. Billigast att hyra först. */
   const butik = e.hyr.map((x) => ({ ...x, hyr:true, kop:e.kop.some((y) => y.k === x.k) })).concat(e.kop.filter((x) => !e.hyr.some((y) => y.k === x.k)).map((x) => ({ ...x, kop:true })));
@@ -2162,7 +2168,7 @@ async function visaTitel(typ, id) {
   const uppg = [[typ === 'movie' ? 'Regi' : 'Skapad av', regi], ['Med', roller], ['Originaltitel', orig !== titel ? orig : '']].filter((x) => x[1]);
   document.title = titel + ' – ' + APPNAMN;
   let pris = null;
-  const om = { typ, namn:[titel, orig], ar:Number(arAv(t)) || 0 };
+  const om = { typ, namn:[titel, orig], ar:Number(arAv(t)) || 0, trailer:TVLAGE && trailer ? trailer.key : '' };
   /* Ritas om när priserna kommer, och när man byter person och därmed tjänster. */
   ritaVagar = () => {
     const v = $('vagar'); if (jag !== tur || !v) return;
@@ -2176,8 +2182,8 @@ async function visaTitel(typ, id) {
     + (genrer ? '<p class="genrer">' + esc(genrer) + '</p>' : '')
     + tipsRad(typ[0] + id) + '<div class="delar"><section id="vagar">' + varFinns(e, titel, null, om) + '</section><div>'
     + '<section class="mittb" id="mittbetyg">' + betygRad(typ[0] + id) + '</section>'
-    + '<section class="del" id="handlingen"' + (t.overview || trailer ? '' : ' hidden') + '><h3>Handling</h3><p class="text" id="handling">' + esc(t.overview || '') + '</p>'
-    + (trailer ? '<div class="knappar"><a class="knapp" ' + utlank('https://www.youtube.com/watch?v=' + trailer.key, TJ.youtube.app) + '>' + IK.spela + 'Se trailern</a></div>' : '') + '</section>'
+    + '<section class="del" id="handlingen"' + (t.overview || (trailer && !TVLAGE) ? '' : ' hidden') + '><h3>Handling</h3><p class="text" id="handling">' + esc(t.overview || '') + '</p>'
+    + (trailer && !TVLAGE ? '<div class="knappar"><a class="knapp" ' + utlank('https://www.youtube.com/watch?v=' + trailer.key, TJ.youtube.app) + '>' + IK.spela + 'Se trailern</a></div>' : '') + '</section>'
     + (uppg.length ? '<section class="del"><h3>' + (typ === 'movie' ? 'Om filmen' : 'Om serien') + '</h3><dl class="uppg">' + uppg.map((x) => '<dt>' + x[0] + '</dt><dd id="u-' + x[0].split(' ')[0].toLowerCase() + '">' + esc(x[1]) + '</dd>').join('') + '</dl></section>' : '')
     + '</div></div>'
     + '</div>' + (lika.length ? '<section class="sek"><div class="sek-h"><h2>Liknande</h2></div><div class="rad" id="lika">' + lika.map((x) => kort(x, typAv(x, typ))).join('') + '</div></section>' : '');
@@ -2310,6 +2316,7 @@ function kalla() {
    sidan har rätt färger redan vid första målningen. */
 function temaKort() {
   const v = lsGet('film_tema', ''), kn = (k, t) => '<button data-utseende="' + k + '" aria-pressed="' + (v === (k === 'auto' ? '' : k)) + '">' + t + '</button>';
+  if (TVLAGE) return '<div class="kort"><h3>Utseende</h3><div class="seg" role="group" aria-label="Utseende">' + kn('dark', 'Mörkt').replace(v ? '' : 'aria-pressed="false"', v ? '' : 'aria-pressed="true"') + kn('light', 'Ljust') + '</div></div>';
   return '<div class="kort"><h3>Utseende</h3><p>Auto följer telefonen, eller Dashboard när appen öppnas därifrån.</p><div class="seg" role="group" aria-label="Utseende">' + kn('auto', 'Auto') + kn('light', 'Ljust') + kn('dark', 'Mörkt') + '</div></div>';
 }
 function valjTema(k) {
@@ -2418,7 +2425,6 @@ document.addEventListener('click', (ev) => {
   else if (d.sltyp) slFilterVal(() => { SLUMP.typ = d.sltyp; }, '[data-sltyp="' + d.sltyp + '"]');
   else if (d.slkalla) slFilterVal(() => { SLUMP.kalla = d.slkalla; }, '[data-slkalla="' + d.slkalla + '"]');
   else if (d.gor === 'dashboard') tillDashboard();
-  else if (d.gor === 'tvbetyg') ga('#sedda');
   else if (d.gor === 'lista') ga('#minlista');
   else if (d.gor === 'tjanster') ga('#tjanster');
   else if (d.gor === 'igen') { HEMMARKE = ''; visa_(); }
