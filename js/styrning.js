@@ -648,11 +648,6 @@ async function tvMute(id){
   try{await rSatt(id,'volume_mute',ny);tvPopOm();setTimeout(load,900);}
   catch(e){rumToast('Kunde inte nå Homey');}
 }
-async function tvAv(id){
-  const d=DATA[id];if(!d)return;
-  try{await rSatt(id,'onoff',false);tvPopOm();setTimeout(load,900);}
-  catch(e){rumToast('Kunde inte nå Homey');}
-}
 function gtvFinns(){return !!DATA[GTV_DEV];}
 function gtvPa(){return capOf(DATA[GTV_DEV],'onoff')===true;}
 async function gtvKey(k){
@@ -694,7 +689,7 @@ function gtvMarke(app){
 function gtvHTML(){
   if(!gtvFinns())return dRow('Google TV','enheten hittades inte')+filmKnapp();
   var tvD=DATA[TV_DEV],app=gtvPa()?gtvNuApp():'';
-  var pa=!!tvD&&capOf(tvD,'onoff')===true;
+  var pa=!!tvD&&capOf(tvD,'onoff')===true,stT=pa?'Stäng av TV:n':'Starta TV:n';
   var h='<div class="tvf">';
   h+='<div class="tvf-huv">'+gtvMarke(app)
     +'<div><b>'+esc(app||'Google TV')+'</b><small>'+(pa?'TV:n är på':'TV:n är av')+'</small></div></div>';
@@ -704,7 +699,10 @@ function gtvHTML(){
      knapparna inte gjorde nagot horbart.
      v1046: ljudknappen visar inget läge. Den skickar samma IR-signal för av och
      på, och Homey gissar bara läget – det blir fel så fort ljudet ändras med
-     TV:ns egen fjärr. */
+     TV:ns egen fjärr.
+     v1067: strömknappen startar också TV:n. Förut skickade den alltid av, även
+     när det stod att TV:n var av. Den växlar direkt som lamporna (devTanda) och
+     säger vad ett tryck gör: Av när TV:n är på, På när den är av. */
   h+='<div class="tvf-topp">'
     +'<div class="tvf-ring">'
       +gtvKn('key_cursor_up',icon('caret-up'),'Upp','tvf-p u')
@@ -722,7 +720,7 @@ function gtvHTML(){
     +'<div>'+gtvKn('key_back',icon('arrow-left'),'Bakåt')+'Bakåt</div>'
     +'<div>'+gtvKn('key_home',icon('house'),'Hem')+'Hem</div>'
     +'<div><button class="gtv-k" onclick="tvMute(\''+TV_DEV+'\')" aria-label="Ljud av eller på" title="Ljud av eller på">'+icon('speaker-x')+'</button>Ljud</div>'
-    +'<div><button class="gtv-k tvf-av'+(pa?'':' slo')+'" onclick="tvAv(\''+TV_DEV+'\')" aria-label="Stäng av TV:n" title="Stäng av TV:n">'+icon('power')+'</button>Av</div>'
+    +'<div><button class="gtv-k'+(pa?' tvf-av':'')+'" onclick="devTanda(\''+TV_DEV+'\')" aria-label="'+stT+'" title="'+stT+'">'+icon('power')+'</button>'+(pa?'Av':'På')+'</div>'
     +'</div>';
   h+='<div class="tvf-remsa tvf-kort">'
     +gtvKn('key_previous',icon('skip-back'),'Föregående')
