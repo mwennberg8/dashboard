@@ -130,6 +130,7 @@ function solar(date,lat,lon,tzMin){const rad=Math.PI/180,deg=180/Math.PI;
 function applyTheme(sc,h){let th=CONFIG.THEME;
   if(th==='auto')th=(sc.sunrise!=null&&sc.sunset!=null&&h>=sc.sunrise&&h<sc.sunset)?'light':'dark';
   const root=document.documentElement;if(root&&root.setAttribute&&th!==curTheme){root.setAttribute('data-theme',th);curTheme=th;}
+  try{if(localStorage.getItem('tema_v1')!==th)localStorage.setItem('tema_v1',th);}catch(e){}   /* v1069: nästa start (index.html) */
   setIcon('theme-ic',th==='light'?'sun':'moon');
   try{syncThemeColor();}catch(e){}}
 function nodeIc(name,x,y,size,id){const p=ICONS[name]||'';return '<svg id="'+id+'" class="node-ic" x="'+(x-size/2)+'" y="'+(y-size/2)+'" width="'+size+'" height="'+size+'" viewBox="0 0 256 256">'+p+'</svg>';}
