@@ -67,7 +67,8 @@ för någon utanför hemmet (sedan v1058): deras telefon går via minidatorn, se
 `node film/server/prov.js`. Appen har egna färger (Biosalong, sedan v1051) och
 följer inte dashboardens. Tips mellan personer (v1.2.0) ligger som egna rader
 i samma variabel, se "Tips" i `film/film.js`. Nya radtyper måste också in i
-`film/server/rader.js`, och den ligger på minidatorn: den ska uppdateras först.
+`film/server/rader.js`, och den ligger på minidatorn: den ska uppdateras först. Svajpa (v1.4.0) är ett eget
+avsnitt i `film/film.js` och tar sina förslag från `slumpaFram`.
 
 **Egen version:** höj `FILM_VERSION` i `film/film.js` (`v1.0.0` → `v1.1.0`) vid
 varje ändring i `film/`, och låt `APP_VERSION` vara. Rör ändringen också `js/`

@@ -220,8 +220,8 @@ svg{width:20px;height:20px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-wi
 @media (max-width:359px){.slfil span{display:none}}
 .slsum{margin-top:9px;font-size:13.5px;line-height:1.4;color:var(--dim)}
 .slinfo{margin-top:4px;font-size:13.5px;color:var(--dim)}
-.slump>.knapp{width:100%;margin-top:12px}
-.slump>[aria-busy]{opacity:.6}
+.slkn{display:flex;gap:10px;margin-top:12px}.slkn .pri{flex:1}
+.slkn [aria-busy]{opacity:.6}
 .slk{position:relative;margin-top:14px;border-radius:20px;background:var(--kort);box-shadow:var(--skugga)}
 .slk a,.slk.vantar{display:flex;gap:14px;padding:10px;border-radius:20px;text-decoration:none}
 /* Redan sett ligger nere till höger, ovanpå länken. Texten lämnar plats åt den. */
@@ -239,6 +239,45 @@ span.slsedd svg:last-of-type{margin-left:6px;width:17px;height:17px;fill:var(--g
 .slv.ingar,.slv.gratis{color:var(--ok-t)}.slv.hyr,.slv.kop{color:var(--warm-t)}
 .slv .logo{width:24px;height:24px;border-radius:6px;font-size:10px}
 .slt em{margin-top:auto;padding-top:9px;font-style:normal;font-size:13.5px;line-height:1.35;color:var(--dim)}
+/* Svajpa: ett kort i helbild. Kortet är mörkt i båda utseendena, eftersom texten ligger på bilden. */
+html:has(.sv){overflow:hidden}
+.sv{position:fixed;inset:0;z-index:7;overflow:hidden;background:var(--bg)}
+.sv-in{position:relative;display:flex;flex-direction:column;height:100%;max-width:480px;margin:0 auto}
+.svk{position:relative;flex:1;min-height:0}
+.svc{position:absolute;inset:0;overflow:hidden;border-radius:0 0 28px 28px;background:#180a0b;color:#fff;touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab;transition:transform .3s ease-out;box-shadow:0 14px 30px -18px rgba(0,0,0,.7)}
+.svc.dras{transition:none;cursor:grabbing}.svc.nast{transform:scale(.95)}.svc.ut{pointer-events:none}
+.svc>img{position:absolute;top:0;left:0;width:100%;aspect-ratio:2/3;object-fit:cover}
+.svc>.ritad{bottom:auto;aspect-ratio:2/3;font-size:0}
+.svt{position:absolute;inset:auto 0 0;max-height:100%;padding:110px 20px 20px;background:linear-gradient(transparent,rgba(24,10,11,.82) 90px,#180a0b 210px)}
+.svt h2{font-size:27px;font-weight:820;line-height:1.12;letter-spacing:-.02em;overflow-wrap:anywhere}
+.svf{display:flex;flex-wrap:wrap;align-items:center;gap:2px 0;margin-top:6px;font-size:14.5px;color:#f0e2df}
+.svf>span:not(:last-child)::after{content:"·";margin:0 7px}
+.svf .tal::after{margin-left:3px!important}.svf .tal svg{width:17px;height:17px;margin-right:0}
+.svt .slv{margin-top:9px;font-size:15px}.svt .slv.ingar,.svt .slv.gratis{color:#b5cf9f}.svt .slv.hyr,.svt .slv.kop{color:#e9b08c}
+.svv{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.svv:empty{display:none}
+.svv span{display:flex;align-items:center;gap:7px;height:30px;padding:0 11px 0 4px;border-radius:10px;background:rgba(255,255,255,.14);font-size:13.5px;font-weight:680}
+.svv i{width:22px;height:22px;border-radius:7px;display:flex;align-items:center;justify-content:center;color:#fff;font-style:normal;font-size:12.5px;font-weight:760}
+.svs{margin-top:10px;font-size:15px;line-height:1.45;color:#f0e2df;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.svs:empty{display:none}
+.svm,.svl{display:none}
+.svc.oppen .svs{display:block;max-height:38vh;overflow-y:auto}
+.svc.oppen .svm{display:block;margin-top:10px;font-size:13.5px;color:#cdb6b3}
+.svc.oppen .svl{display:inline-flex;align-items:center;gap:3px;min-height:44px;margin-top:4px;font-size:15px;font-weight:720;color:#ff9f9a;text-decoration:none}.svl svg{width:17px;height:17px}
+.svst{position:absolute;top:calc(84px + env(safe-area-inset-top));padding:6px 14px;border-radius:12px;font-size:25px;font-weight:840;background:rgba(24,9,11,.78);border:3px solid}
+.svst.ja{left:22px;color:#a9d68b;transform:rotate(-12deg);opacity:var(--ja,0)}.svst.nej{right:22px;color:#ff9f9a;transform:rotate(12deg);opacity:var(--nej,0)}
+.sv-topp{position:absolute;inset:calc(10px + env(safe-area-inset-top)) 12px auto;display:flex;gap:8px;pointer-events:none}
+.sv-topp .rund{margin:0;background:var(--bricka);color:#fff;pointer-events:auto}.sv-topp .rund:first-child{margin-right:auto}
+.sv-ner{display:flex;justify-content:center;gap:26px;padding:12px 12px calc(12px + env(safe-area-inset-bottom))}
+.svb{display:flex;flex-direction:column;align-items:center;gap:5px;width:84px;font-size:13px;font-weight:680;color:var(--dim)}
+.svb i{width:58px;height:58px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--kort);color:var(--ink);box-shadow:var(--skugga)}
+.svb svg{width:26px;height:26px}.svb.ja i{background:var(--acc);color:var(--acc-ink)}
+.svb:active i{transform:scale(.94)}.svb:disabled{opacity:.4}
+.svtom{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:70px 24px 0;text-align:center}
+.svtom.vantar{border-radius:0 0 28px 28px;background:var(--kort);animation:puls 1.3s ease-in-out infinite alternate}
+.svtom .knappar{justify-content:center}
+/* Meddelanden ligger uppe, så att de inte täcker texten eller knapparna. */
+body:has(.sv) #toast{bottom:auto;top:calc(66px + env(safe-area-inset-top));width:max-content;max-width:80vw}
+@media (max-height:620px){.svb i{width:48px;height:48px}.sv-ner{padding-top:8px}.svs{-webkit-line-clamp:2}}
 /* Tips: låga kort på startsidan, en rad på titelsidan och rutan där man väljer mottagare. */
 .tips{display:flex;align-items:center;gap:4px;margin:12px var(--kant) 0;padding:8px 4px 8px 8px;border-radius:18px;background:var(--kort);box-shadow:var(--skugga)}
 /* Flera tips ligger bredvid varandra, så att startsidan inte trycks ner. */
