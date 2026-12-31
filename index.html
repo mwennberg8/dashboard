@@ -164,6 +164,20 @@ window.pwaTryFileManifest();
     +'<script>window.plattRamPassa()<\/script><plaintext style="display:none">');
 }catch(e){}})();
 </script>
+<script>
+/* v1069: TEMAT FÖRE FÖRSTA BILDEN. Sidan är mörk tills data-theme satts, och det
+   gjordes först längst ned (skissen). På en ljus skärm blev varje omladdning
+   därför en mörk blinkning, och rutornas vita panel syntes ensam mot det mörka –
+   på en liggande platta en vit fyrkant uppe till höger. Temat (tema_v1, sparas av
+   applyTheme) sätts nu här, före all CSS. Klassen start-lage stänger av sidans
+   färgövergång (tas bort sist i js/start.js), och fore-skiss gömmer den tomma
+   grundsidan tills skissen lagts på. */
+(function(){var r=document.documentElement;try{
+  r.classList.add('start-lage');
+  var t=localStorage.getItem('tema_v1');if(t==='light'||t==='dark')r.setAttribute('data-theme',t);
+  if(!/[?&](demo=1|fjarr=)/.test(location.search)&&localStorage.getItem('skiss_v1'))r.classList.add('fore-skiss');
+}catch(e){}})();
+</script>
 <!-- Ikoner: Phosphor Icons (duotone), MIT License, Copyright (c) 2020-2024 Phosphor Icons. https://phosphoricons.com -->
 <style>
 :root{
@@ -958,7 +972,13 @@ body.vantar-live .wrap{filter:blur(5px) saturate(.75);opacity:.7;pointer-events:
 /* v852: SKISSEN. Innan koden hunnit ladda visas den senaste bilden av sidan
    (sparad av skissSpara när den var live), suddig, ovanpå den riktiga sidan
    som är osynlig under tiden. Tas bort när första live-svaret kommit. */
-body.har-skiss .wrap:not(#skiss){visibility:hidden}
+body.har-skiss .wrap:not(#skiss),html.fore-skiss .wrap{visibility:hidden}
+/* v1069: skissen står still – ingen inglidning (rise) och inga övergångar. */
+#skiss,#skiss *{animation:none!important;transition:none!important}
+/* Hela skissen är redan suddig: rutornas egen bakgrundssuddning syns inte men är
+   tung, och oskärpa inuti oskärpa kan ge ofärdiga fält på en äldre platta. */
+#skiss *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;will-change:auto!important}
+html.start-lage body{transition:none}
 #skiss{position:absolute;left:0;right:0;top:0;filter:blur(5px) saturate(.75);opacity:.7;pointer-events:none}
 #live-vant{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top,0px));transform:translate(-50%,-6px);z-index:46;
   display:flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:var(--panel-a);
@@ -5014,19 +5034,26 @@ body.vaggplatta .hus-tomte .tt-vink{animation:none}
   <!-- v863: väggplattan har ingen meny – tillbaka till startsidan från Väder (och de andra vyerna). Syns bara där (CSS). -->
   <button type="button" id="vp-hem" onclick="goHome()" aria-label="Tillbaka till startsidan"><svg viewBox="0 0 256 256" aria-hidden="true"><path d="M224,128a8,8,0,0,1-8,8H59.31l58.35,58.34a8,8,0,0,1-11.32,11.32l-72-72a8,8,0,0,1,0-11.32l72-72a8,8,0,0,1,11.32,11.32L59.31,120H216A8,8,0,0,1,224,128Z" fill="currentColor"/></svg><span>Startsidan</span></button>
 
-<script>/* skiss 1.0 (v852): senaste bilden av sidan, suddig tills den är live.
+<script>/* skiss 1.1 (v852, v1069): senaste bilden av sidan, suddig tills den är live.
    Läggs EFTER den riktiga sidan så att getElementById alltid hittar den riktiga
-   först. Sparas av skissSpara och tas bort av skissDolj (js/sidan.js). */
+   först. Sparas av skissSpara och tas bort av skissDolj (js/sidan.js).
+   1.1: masker, toningar och filter (url(#…)) får egna id:n i skissen. Annars
+   pekar de på den riktiga, osynliga sidans så fort den ritats, och husbildens
+   lampor slocknade tills sidan blev live. */
 (function(){try{
   if(/[?&](demo=1|fjarr=)/.test(location.search))return;
   var s=JSON.parse(localStorage.getItem('skiss_v1')||'null');
   if(!s||!s.h||s.h.length<200)return;
   var w=document.querySelector('.wrap');if(!w)return;
-  if(s.tema)document.documentElement.setAttribute('data-theme',s.tema);
+  var r=document.documentElement;if(s.tema&&!r.getAttribute('data-theme'))r.setAttribute('data-theme',s.tema);
   if(s.kl)s.kl.split(' ').forEach(function(k){if(k&&k!=='vantar-live'&&k!=='har-skiss')document.body.classList.add(k);});
-  var d=document.createElement('div');d.className='wrap';d.id='skiss';d.setAttribute('aria-hidden','true');d.innerHTML=s.h;
+  var d=document.createElement('div');d.className='wrap';d.id='skiss';d.setAttribute('aria-hidden','true');
+  var ref={};s.h.replace(/url\((?:&quot;|["'])?#([\w-]+)/g,function(m,id){ref[id]=1;});
+  d.innerHTML=s.h.replace(/(\sid="|url\((?:&quot;|["'])?#)([\w-]+)/g,function(m,f,id){return ref[id]?f+'sk-'+id:m;});
+  d.querySelectorAll('img').forEach(function(i){i.decoding='sync';});   /* huset i första bilden, inte en tom yta */
   w.parentNode.insertBefore(d,w.nextSibling);document.body.classList.add('har-skiss');
-}catch(e){}})();</script>
+}catch(e){}})();
+document.documentElement.classList.remove('fore-skiss');</script>
 <!-- Dashboardens kod ligger i js/. Ämnesfilerna innehåller bara funktioner och
      kan stå i vilken ordning som helst; start.js måste komma sist. Ny fil? Lägg
      till den här och i SKAL i sw.js. -->

@@ -128,6 +128,22 @@ self.addEventListener('fetch', (e) => {
      annars ett annat versionsmärke och en omladdning i onödan. */
   if (url.searchParams.has('uppd')) return;
 
+  /* v1069: HUSBILDERNA UR CACHEN DIREKT. De byts nästan aldrig, men varje
+     omladdning väntade på servern och visade en tom ljus yta där huset ska stå.
+     Den färska hämtas i bakgrunden och används vid nästa start. */
+  if (/\/bild\/hus-[\w-]+\.webp$/.test(url.pathname)) {
+    const farsk = fetch(new Request(req, { cache: 'no-cache' })).then(async (svar) => {
+      if (svar && svar.ok && svar.status === 200) {
+        const kopia = svar.clone();
+        try { const c = await caches.open(CACHE); await c.put(req, kopia); } catch (x) { /* full disk */ }
+      }
+      return svar;
+    });
+    e.waitUntil(farsk.catch(() => {}));
+    e.respondWith(caches.match(req, { ignoreSearch: true }).catch(() => null).then((c) => c || farsk));
+    return;
+  }
+
   e.respondWith((async () => {
     try {
       /* Fråga servern varje gång (svaret blir 304 om inget ändrats). Annars kan
