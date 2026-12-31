@@ -121,9 +121,14 @@ function vantaTillampa(){
   var nu=Date.now(),fel=[];
   Object.keys(_vanta).forEach(function(k){
     var p=_vanta[k],d=DATA[p.id],hv=d?capOf(d,p.c):undefined;
-    if(hv===p.v){delete _vanta[k];return;}
+    /* v1070: ljusstyrkan. Lampan rundar värdet och rapporterar mellanlägen medan
+       den tonar, så den hålls en stund även när Homey först ser rätt ut, och en
+       lampa som stannat på ett annat värde än det gamla har följt med. */
+    var dim=p.c==='dim'&&typeof hv==='number',lika=dim?Math.abs(hv-p.v)<0.02:hv===p.v;
+    if(lika&&!(dim&&nu-p.t<DIM_HALL_MS)){delete _vanta[k];return;}
     if(nu-p.t<VANTA_MS){rSpegla(p.id,p.c,p.v);return;}
     delete _vanta[k];
+    if(dim&&typeof p.fore==='number'&&Math.abs(hv-p.fore)>=0.02)return;
     if(d)fel.push((rNamn(d)||'Enheten')+(p.c==='onoff'?(p.v?' gick inte på':' gick inte av'):' ändrades inte'));});
   Object.keys(_knappVanta).forEach(function(k){
     var q=_knappVanta[k],b=(CONFIG.BUTTONS||[]).find(function(x){return x&&knappNyckel(x)===k;});
@@ -163,15 +168,28 @@ async function devTanda(id){
   const ny=!(capOf(d,'onoff')===true);
   if(await rVaxlaFlera([d],'onoff',ny))rumToast(vaxlaFelText(1,1,rNamn(d)||'enheten'));
 }
-async function devDim(id,v){
-  const d=DATA[id];if(!d)return;
-  const f=Math.max(0.01,Math.min(1,Number(v)/100));
-  try{
-    if(capOf(d,'onoff')!==true)await rSatt(id,'onoff',true);
-    await rSatt(id,'dim',f);
-    rumRita();setTimeout(load,1200);
-  }catch(e){rumToast('Kunde inte nå Homey');}
+/* v1070: DIMNINGEN VISAS DIREKT, som knapparna (rForvanta). Förut stod det
+   gamla värdet kvar tills Homey svarat, och en hämtning mitt i en toning drog
+   tillbaka pricken. Skrivningarna är desamma som förut: tänd först, sedan dim. */
+async function dimSkriv(lista,v){
+  lista=(lista||[]).filter(Boolean);if(!lista.length)return;
+  const f=Math.max(0.01,Math.min(1,Number(v)/100)),demo=isDemo();
+  const vill=lista.map(d=>({id:d.id,tand:capOf(d,'onoff')!==true}));
+  vill.forEach(x=>{
+    if(demo){if(x.tand)rSpegla(x.id,'onoff',true);rSpegla(x.id,'dim',f);return;}
+    x.p1=x.tand?rForvanta(x.id,'onoff',true):null;x.p2=rForvanta(x.id,'dim',f);});
+  vaxlaRita();
+  if(demo)return;
+  let fel=0,ater=false;
+  await Promise.all(vill.map(async x=>{
+    if(x.tand)try{await homeyPut(x.id,'onoff',true);}catch(e){if(rForvantaAter(x.p1))ater=true;}
+    try{await homeyPut(x.id,'dim',f);}catch(e){fel++;if(rForvantaAter(x.p2))ater=true;}
+  }));
+  if(ater)vaxlaRita();
+  if(fel)rumToast(vaxlaFelText(fel,lista.length));
+  if(fel<lista.length)vantaKoll();
 }
+async function devDim(id,v){return dimSkriv([DATA[id]],v);}
 async function zonAlla(zid,pa){
   const lj=rLjusIZon(zid);if(!lj.length)return;
   const fel=await rVaxlaFlera(lj,'onoff',pa);
@@ -181,17 +199,7 @@ function zonTanda(zid){
   const lj=rLjusIZon(zid);if(!lj.length)return;
   zonAlla(zid,!lj.some(d=>capOf(d,'onoff')===true));
 }
-async function zonDim(zid,v){
-  const lj=rLjusIZon(zid).filter(d=>rHar(d,'dim'));
-  const f=Math.max(0.01,Math.min(1,Number(v)/100));
-  try{
-    await Promise.all(lj.map(async d=>{
-      if(capOf(d,'onoff')!==true)await rSatt(d.id,'onoff',true).catch(()=>{});
-      await rSatt(d.id,'dim',f).catch(()=>{});
-    }));
-    rumRita();setTimeout(load,1200);
-  }catch(e){rumToast('Kunde inte nå Homey');}
-}
+async function zonDim(zid,v){return dimSkriv(rLjusIZon(zid).filter(d=>rHar(d,'dim')),v);}
 function slxPos(andel){
   return 'calc('+SLX_R+'px + (100% - '+(SLX_R*2)+'px) * '+andel.toFixed(4)+')';
 }
@@ -206,51 +214,92 @@ function slxHTML(id,varde,handling,min,max){
     +'<div class="slx-fyll" style="width:'+slxPos(a)+'"></div>'
     +'<div class="slx-prick" style="left:'+slxPos(a)+'"></div></div>';
 }
+function slxAndel(el,v){const mn=+el.dataset.min,mx=+el.dataset.max;return (v-mn)/Math.max(1,mx-mn);}
+function slxRita(el,a){
+  const f=el.querySelector('.slx-fyll'),k=el.querySelector('.slx-prick');
+  if(f)f.style.width=slxPos(a);
+  if(k)k.style.left=slxPos(a);
+}
+/* Procenten i raden ovanför följer med under dragningen. */
+function slxText(el,v){
+  const p=el.parentNode;if(!p||!p.querySelector)return;
+  const t=v+' %',e1=p.querySelector('.slx-pro');if(e1)e1.textContent=t;
+  const fo=el.previousElementSibling;
+  if(fo&&fo.classList.contains('sl-h')){const b=fo.querySelector('b');if(b)b.textContent=t;}
+  const rad=p.classList.contains('dv-dim')?p.previousElementSibling:null;
+  if(rad)rad.querySelectorAll('.dv-n small').forEach(function(s){
+    if(/^\d+ %/.test(s.textContent))s.textContent=s.textContent.replace(/^\d+ %/,t);});
+}
 function slxSatt(el,v,rita){
   const mn=+el.dataset.min,mx=+el.dataset.max;
   v=Math.max(mn,Math.min(mx,Math.round(v)));
   el.dataset.v=String(v);
   el.setAttribute('aria-valuenow',String(v));
   if(rita!==false){
-    const a=(v-mn)/Math.max(1,mx-mn);
-    const f=el.querySelector('.slx-fyll'),k=el.querySelector('.slx-prick');
-    if(f)f.style.width=slxPos(a);
-    if(k)k.style.left=slxPos(a);
-    const p=el.parentNode&&el.parentNode.querySelector('.slx-pro');if(p)p.textContent=v+' %';   /* v1045 */
+    slxRita(el,(v-mn)/Math.max(1,mx-mn));
+    slxText(el,v);
   }
   return v;
 }
 function slxNer(e){
-  const k=e.target&&e.target.closest?e.target.closest('.slx-prick'):null;
-  if(!k)return;
-  const el=k.closest('.slx');if(!el)return;
-  _slxDrag={el:el,x0:e.clientX,y0:e.clientY,tagit:false,pid:e.pointerId,start:+el.dataset.v};
+  if(_slxDrag&&e.isPrimary===false)return;      /* ett andra finger rör inte dragningen */
+  _slxDrag=null;
+  const el=e.target&&e.target.closest?e.target.closest('.slx'):null;
+  if(!el||e.button>0)return;
+  const k=el.querySelector('.slx-prick');if(!k)return;
+  const r=k.getBoundingClientRect(),mitt=r.left+r.width/2;
+  if(Math.abs(e.clientX-mitt)>SLX_GREPP)return;
+  _slxDrag={el:el,x0:e.clientX,y0:e.clientY,tagit:false,pid:e.pointerId,start:+el.dataset.v,
+    pa:!!e.target.closest('.slx-prick'),mitt:mitt,off:0};
   e.preventDefault();
 }
 function slxRor(e){
-  const d=_slxDrag;if(!d)return;
-  const dx=e.clientX-d.x0,dy=e.clientY-d.y0;
+  const d=_slxDrag;if(!d||e.pointerId!==d.pid)return;
+  if(e.pointerType==='mouse'&&e.buttons===0){slxUpp(e);return;}   /* släppt utanför fönstret */
   if(!d.tagit){
-    if(Math.abs(dx)<6&&Math.abs(dy)<6)return;
-    if(Math.abs(dy)>Math.abs(dx)){_slxDrag=null;return;}
-    d.tagit=true;d.el.classList.add('drar');
+    const dx=Math.abs(e.clientX-d.x0),dy=Math.abs(e.clientY-d.y0);
+    /* På själva pricken räcker en liten rörelse, även lite snett. Bredvid den
+       måste rörelsen vara mest vågrät – annars är det en skrollning. */
+    if(d.pa){if(dx<3||dx<dy*0.5)return;}
+    else{
+      if(dx<5&&dy<5)return;
+      if(dy>dx){slxSlapp();return;}
+    }
+    /* Bara startsträckan (högst 5 px) räknas bort, så att ett snabbt drag inte släpar efter. */
+    d.tagit=true;d.off=d.mitt-d.x0-Math.sign(e.clientX-d.x0)*Math.min(dx,5);d.el.classList.add('drar');
     try{d.el.setPointerCapture&&d.el.setPointerCapture(d.pid);}catch(err){}
   }
   const r=d.el.getBoundingClientRect();
   if(!r.width)return;
   const mn=+d.el.dataset.min,mx=+d.el.dataset.max;
-  const spann=Math.max(1,r.width-SLX_R*2);
-  slxSatt(d.el,mn+((e.clientX-r.left-SLX_R)/spann)*(mx-mn));
+  /* Samma skala som ritningen (13 px in i ändarna). Pricken ritas steglöst;
+     bara värdet är hela procent. */
+  const a=Math.max(0,Math.min(1,(e.clientX+d.off-r.left-SLX_R)/Math.max(1,r.width-SLX_R*2)));
+  slxText(d.el,slxSatt(d.el,mn+a*(mx-mn),false));
+  slxRita(d.el,a);
   e.preventDefault();
 }
-function slxUpp(){
+/* Släpper greppet. Det som väntade på att fingret skulle lyftas ritas nu. */
+function slxSlapp(){
   const d=_slxDrag;_slxDrag=null;
-  if(!d||!d.tagit)return;
-  d.el.classList.remove('drar');
+  if(d)d.el.classList.remove('drar');
+  if(_slxOmrita){_slxOmrita=false;try{rumPopupUppdatera();}catch(x){}}
+}
+function slxUpp(e){
+  const d=_slxDrag;if(!d||(e&&e.pointerId!==d.pid))return;
   const v=+d.el.dataset.v;
-  if(v===d.start)return;
+  if(!d.tagit||v===d.start){if(d.tagit)slxRita(d.el,slxAndel(d.el,v));slxSlapp();return;}
+  /* Skriv först: det nya värdet ska finnas innan något ritas om. */
   const f=window[d.el.dataset.act];
+  _slxDrag=null;_slxOmrita=false;d.el.classList.remove('drar');
+  slxRita(d.el,slxAndel(d.el,v));
   if(typeof f==='function')f(d.el.dataset.slx,v);
+}
+/* Telefonen tog över rörelsen (t.ex. en gest): tillbaka till värdet som gällde. */
+function slxAvbrut(e){
+  const d=_slxDrag;if(!d||(e&&e.pointerId!==d.pid))return;
+  if(d.tagit)slxText(d.el,slxSatt(d.el,d.start));
+  slxSlapp();
 }
 function slxTangent(e){
   const el=e.target&&e.target.closest?e.target.closest('.slx'):null;
@@ -570,6 +619,7 @@ function openRum(zid){
    _popupRebuild pekar på rumHTML enbart medan rutan är öppen; closeDetail
    nollställer den. */
 function rumPopupUppdatera(){
+  if(_slxDrag){_slxOmrita=true;return;}   /* v1070: inte under fingret */
   try{if(_popupRebuild===rumHTML){const b=$('dlg-body');if(b)fjkOmRita(b,rumHTML());}
     else if(_popupRebuild&&_popupRebuild._zk){const b=$('dlg-body');if(b)fjkOmRita(b,_popupRebuild());}
     else if(_dlgWhich==='tv')tvPopOm();}catch(e){}

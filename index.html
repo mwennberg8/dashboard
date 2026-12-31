@@ -717,7 +717,7 @@ body{--rum-luft:calc(var(--pg-gap) * 3);--rum-h:19px}
 /* Dimmern börjar där NAMNET börjar, inte vid radens kant: ikonen är 28 px och
    mellanrummet 10, alltså 38 px in. */
 .dv-dim{width:calc(100% - 38px - var(--rum-h));margin-left:38px}
-.dv-dim .slx{margin:0 0 6px}
+.dv-dim .slx{margin:-5px 0 1px}
 /* Rummets huvudrad. Egen ram och lite mer tyngd, så det syns att den styr
    listan under — inte är ännu en lampa i mängden. */
 .rum-master{border:1px solid var(--line);border-radius:16px;padding:4px 13px 11px;
@@ -739,9 +739,11 @@ body{--rum-luft:calc(var(--pg-gap) * 3);--rum-h:19px}
 /* EGET REGLAGE. <input type="range"> gick inte att tygla på telefonen: Chrome
    satte värdet trots preventDefault, och ett svep förbi kunde ändra ljuset.
    Det här är vanliga element utan eget beteende — värdet ändras BARA om
-   dragningen börjar på pricken och är mer vågrät än lodrät. */
-.slx{position:relative;height:34px;margin:2px 0 10px;touch-action:pan-y;user-select:none;
+   dragningen börjar på eller nära pricken (SLX_GREPP) och är mest vågrät. */
+.slx{position:relative;height:44px;margin:-3px 0 5px;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
   max-width:100%;box-sizing:border-box}
+/* Osynlig yta utanför ändarna, så att pricken går att ta även vid 1 och 100 %. */
+.slx::before{content:"";position:absolute;top:0;bottom:0;left:-12px;right:-12px}
 .slx-spar{position:absolute;top:50%;left:0;right:0;height:5px;transform:translateY(-50%);
   border-radius:3px;background:var(--inset);border:1px solid var(--line);box-sizing:border-box}
 .slx-fyll{position:absolute;top:50%;left:0;height:5px;transform:translateY(-50%);max-width:100%;
@@ -4822,7 +4824,7 @@ body.vaggplatta .hus-tomte .tt-vink{animation:none}
 #dlg.zkpop .tvf .slackt .tvf-ljus{background:color-mix(in srgb,var(--ink) 9%,transparent);color:var(--dim)}
 .tvf-ambi.slackt .slx{opacity:.45}
 .tvf-ambi>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;font-weight:720;color:var(--ink)}
-.tvf-ambi .slx{flex:1 1 60px;min-width:60px;margin:3px 0}
+.tvf-ambi .slx{flex:1 1 60px;min-width:60px;margin:0}
 .tvf-ambi b{font-size:13px;font-weight:700;color:var(--dim);min-width:42px;text-align:right;font-variant-numeric:tabular-nums}
 .tvf-appar{display:grid;grid-template-columns:1fr 1fr 1fr 1.2fr;gap:7px}
 #dlg.zkpop .tvf-appar .gtv-a{display:flex;flex-direction:column;align-items:center;gap:6px;height:auto;padding:10px 0 9px;border-radius:16px;font-size:11px;letter-spacing:-.015em;font-weight:680}
