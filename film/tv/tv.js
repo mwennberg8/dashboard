@@ -48,9 +48,11 @@ function tvKant(d) {
   document.documentElement.style.setProperty('--in', tvInne() * 4 + 'px');
   const e = $('tvinne'); if (e) e.textContent = tvInne();
 }
-function tvKort() {
-  return '<div class="kort"><h3>Menyns avstånd till kanten</h3><p>Menyn till vänster flyttar sig medan du trycker.</p><div class="knappar tvkant"><button class="knapp" data-gor="tvut">Närmare kanten</button><b id="tvinne">' + tvInne() + '</b><button class="knapp" data-gor="tvin">Längre in</button></div></div>'
-    + (gast() ? '<div class="kort"><h3>Den här tv:n</h3><p>Tv:n är kopplad som en egen användare. Den visar allas betyg men sätter inga egna.</p><div class="knappar"><button class="knapp" data-gor="tvkopplafran">Koppla från tv:n</button></div></div>' : '');
+/* Sidan Inställningar: allt om själva tv:n. Tjänster visar bara tjänsterna. */
+function tvInstallningar() {
+  topp('Inställningar', true);
+  ovrig.innerHTML = '<div class="tvinst"><div class="kort"><h3>Menyns avstånd till kanten</h3><p>Menyn till vänster flyttar sig medan du trycker.</p><div class="knappar tvkant"><button class="knapp" data-gor="tvut">Närmare kanten</button><b id="tvinne">' + tvInne() + '</b><button class="knapp" data-gor="tvin">Längre in</button></div></div>'
+    + temaKort().replace('</h3>', '</h3><p>Gäller bara den här tv:n.</p>') + (gast() ? '<div class="kort"><h3>Den här tv:n</h3><p>Kopplad som en egen användare, som ser allas betyg.</p><div class="knappar"><button class="knapp" data-gor="tvkopplafran">Koppla från tv:n</button></div></div>' : '') + '</div>';
 }
 
 /* ===================== Öppna tjänsten =====================
@@ -75,7 +77,8 @@ document.addEventListener('click', (e) => {
 const TVMENY = [
   ['movie', 'Filmer', '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><path d="M8 5v14M16 5v14M3.5 12h17M3.5 8.500H8M3.500 15.500H8M16 8.500h4.500M16 15.500h4.500"/></svg>'],
   ['tv', 'Serier', '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.500" y="7.500" width="17" height="12" rx="2.500"/><path d="m8.500 3.500 3.500 4 3.500-4"/></svg>'],
-  ['#slumpa', 'Slumpa', 'tarning'], ['#sokning', 'Filter', 'filter'], ['#sedda', 'Allas betyg', 'stjarna'], ['#tjanster', 'Tjänster', 'installningar']];
+  ['#slumpa', 'Slumpa', 'tarning'], ['#sokning', 'Filter', 'filter'], ['#sedda', 'Allas betyg', 'stjarna'], ['#tjanster', 'Tjänster', '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.500" height="6.500" rx="1.800"/><rect x="13.500" y="4" width="6.500" height="6.500" rx="1.800"/><rect x="4" y="13.500" width="6.500" height="6.500" rx="1.800"/><rect x="13.500" y="13.500" width="6.500" height="6.500" rx="1.800"/></svg>'],
+  ['#installningar', 'Inställningar', 'installningar']];
 const tvMenyn = () => document.getElementById('tvmeny');
 function tvMeny() {
   let m = tvMenyn(); if (!m) { m = document.createElement('nav'); m.id = 'tvmeny'; m.setAttribute('aria-label', 'Meny'); document.querySelector('.wrap').prepend(m); tvKant(); }

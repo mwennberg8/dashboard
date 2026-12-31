@@ -7,7 +7,7 @@ betygsättning, sparade, tips, sökfält och Svajpa. `tv.js` tar hand om fjärrk
 ## Sidan
 
 - **Menyn** (`tvMeny`) står till vänster på alla sidor utom titelsidan. Den nås med vänster från det som är längst till vänster.
-  Avståndet till kanten ställs in under Tjänster (`tvKant`, sparas på tv:n i `film_tvkant`).
+  Avståndet till kanten ställs in under Inställningar (`tvInstallningar`, `tvKant`, sparas på tv:n i `film_tvkant`).
 - **Scenen** (`tvScen`) är bilden och texten överst på startsidan. Den visar dagens förslag (`tvForslag`), och sedan den
   titel man står på i raderna. Raden man står i ligger alltid på höjden `TVRAD`.
 - `tvGa` väljer nästa sak med pilarna. Meny, sida och knapparna i filtrets kant är egna zoner.
