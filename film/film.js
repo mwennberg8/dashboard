@@ -405,7 +405,9 @@ async function bjudAndra(b, f, klart) {
 function kopiera(text, klart) { try { navigator.clipboard.writeText(text).then(() => toast(klart), () => toast('Det gick inte att kopiera')); } catch (e) { toast('Det gick inte att kopiera'); } }
 function skickaLank(id) {
   const url = bjudLank(id), text = 'Här är din länk till ' + APPNAMN + '. Den är personlig, så skicka den inte vidare.';
-  if (navigator.share) navigator.share({ title:APPNAMN, text, url }).catch((e) => { if (e.name !== 'AbortError') kopiera(url, 'Länken är kopierad'); });
+  /* Länken står i texten. Skickas den för sig letar Chrome upp en ikon till delningsrutan,
+     och för en länk som aldrig öppnats blir det en annan sidas på samma adress. */
+  if (navigator.share) navigator.share({ title:APPNAMN, text:text + '\n' + url }).catch((e) => { if (e.name !== 'AbortError') kopiera(url, 'Länken är kopierad'); });
   else kopiera(url, 'Länken är kopierad');
 }
 
@@ -1986,7 +1988,7 @@ function visa_() {
   document.title = APPNAMN;
   $('topp').hidden = false; hem.hidden = !hemma; ovrig.hidden = hemma;
   if (hemma) ovrig.innerHTML = '';
-  if (m && !DEMO && !val('nyckel') && !cred() && !gast()) { visaUtanApp(m[1] === 'serie' ? 'tv' : 'movie', +m[2]); kalla(); ritaInstall(); return; }
+  if (m && !DEMO && !val('nyckel') && !cred() && !GAST) { visaUtanApp(m[1] === 'serie' ? 'tv' : 'movie', +m[2]); kalla(); ritaInstall(); return; }
   if (!hemma && !DEMO && !val('nyckel') && h !== '#tjanster') { location.replace('#'); return; }
   if (m) { visaTitel(m[1] === 'serie' ? 'tv' : 'movie', +m[2]); hamtaBetyg(3e4); }
   else if (a) visaAlla(a[1]); else if (h === '#minlista') { visaLista(); hamtaBetyg(3e4); } else if (h === '#sedda') { visaSedda(); hamtaBetyg(); } else if (h === '#tjanster') visaTjanster(); else if (h === '#sokning') visaSok(); else if (h === '#slumpfilter') visaSlumpFilter(); else if (h === '#slumpa') { visaSlumpa(); hamtaBetyg(3e4); }

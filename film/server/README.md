@@ -11,6 +11,8 @@ Pages) skickar och hämtar betyg via minidatorn i Gottskär, som lägger dem i H
   inloggning och med skrivskyddad disk. Den känner bara till kodernas sha256.
 - `brygga.js` har Homey CLI:ns inloggning men ingen öppen port. Den kontrollerar
   allt från `gast.js` en gång till och släpper bara in personens egna rader.
+- Tips (`r…`) lämnas bara till mottagaren, utan vilka fler som fick dem. Sparade,
+  tjänster och stängda tips är personens egna.
 - Inga koder, nycklar eller adresser får ligga i det här repot.
 
 ## Installera
