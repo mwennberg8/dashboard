@@ -70,6 +70,12 @@ i samma variabel, se "Tips" i `film/film.js`. Nya radtyper måste också in i
 `film/server/rader.js`, och den ligger på minidatorn: den ska uppdateras först. Svajpa (v1.4.0) är ett eget
 avsnitt i `film/film.js` och tar sina förslag från `slumpaFram`.
 
+**På tv** (sedan v1.5.0): samma sida med `?tv=1`, som också laddar `film/tv/tv.js` (fjärrkontroll, koppling)
+och `film/tv/tv.css`. Tv:n är den fasta personen `tv` (`TVID`): inga egna betyg, räknas inte i `personer()`.
+Den kopplas med en QR-kod som ägarens telefon öppnar (`visaTvPar`) och synkar sedan som en inbjuden. Android-appen
+ligger i `film/tv/app` (`bygg.sh`) och blir `film/tv.apk`. Nyckeln den signeras med ligger **inte** i repot.
+Höj `versionCode` när appen byggs om. Prova allt nytt i filmappen också med `?tv=1` i 960 × 540.
+
 **Egen version:** höj `FILM_VERSION` i `film/film.js` (`v1.0.0` → `v1.1.0`) vid
 varje ändring i `film/`, och låt `APP_VERSION` vara. Rör ändringen också `js/`
 eller `index.html` (till exempel knappen i TV-popupen) höjs båda. Versionerna
