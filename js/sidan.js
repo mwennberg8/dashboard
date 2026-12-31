@@ -455,7 +455,35 @@ async function pushStatus(){
     return {kan:true,pa:!!sub,lov:Notification.permission};
   }catch(e){return {kan:false,pa:false};}}
 
-async function checkForUpdate(){try{
+/* LADDA ALDRIG OM MITT I ANVÄNDNING (v1074). Förut räckte det att ingen ruta var
+   öppen: läste man Väder eller Insikter, eller hade man just stängt
+   Inställningar, laddades sidan om under tiden och man hamnade på startsidan.
+   Nu väntar den nya versionen tills skärmen varit orörd en stund. fram = sidan
+   kom nyss fram ur bakgrunden; då får den laddas om direkt, innan man börjat. */
+function uppdLedig(fram){
+  var bk=$('dlg-back');if(bk&&bk.classList&&bk.classList.contains('open'))return false;
+  if(_timeActive||_wxFull||_grafFull)return false;
+  try{if(extOppen())return false;}catch(e){}
+  var hem=$('view-flode'),hemma=!(hem&&hem.classList&&hem.classList.contains('hidden'));
+  var nu=Date.now();
+  if(fram&&hemma&&_uppdRord<=fram&&nu-fram<UPPD_FRAM_MS)return true;
+  return nu-_uppdRord>=(hemma?UPPD_VILA_HEM:UPPD_VILA_VY);}
+function uppdRord(){_uppdRord=Date.now();}
+/* Fram ur bakgrunden: kolla direkt om man varit borta en stund. Sidan räknas
+   sedan som använd, även om man bara tittar. */
+function uppdFram(){
+  if(document.hidden){_uppdDold=Date.now();return;}
+  var borta=_uppdDold?Date.now()-_uppdDold:0;_uppdDold=0;uppdRord();
+  if(borta>=60000)checkForUpdate(_uppdRord);}
+/* Versionen som ligger på servern. Bara den avgör om dashboarden är ny:
+   filernas märkning kan ändras av en publicering som rör något helt annat
+   (Film & Serier, Göteborg). null = gick inte att läsa ut. */
+async function uppdVersion(signal){
+  var u=new URL('js/start.js',location.href);u.searchParams.set('uppd','1');
+  var r=await fetch(u,{cache:'no-store',signal:signal});if(!r.ok)throw new Error('http');
+  var m=(await r.text()).match(/^const APP_VERSION='([^']+)'/m);
+  return m?m[1]:null;}
+async function checkForUpdate(fram){try{
   if(CFG.autoreload===false)return;
   if(typeof location==='undefined'||!location.href||location.href.indexOf('http')!==0)return;
   const c=new AbortController(),id=setTimeout(()=>c.abort(),7000);
@@ -477,9 +505,15 @@ async function checkForUpdate(){try{
   clearTimeout(id);const sig=delar.join('|');
   if(_selfSig==null){_selfSig=sig;return;}
   if(sig!==_selfSig){
-    const bk=$('dlg-back'),dlgOpen=bk&&bk.classList&&bk.classList.contains('open');
-    if(dlgOpen||_timeActive)return; /* vänta tills användaren är klar */
-    location.reload();
+    /* v1074: samma version = inget nytt här. De första minuterna gäller det inte:
+       laddades sidan mitt i en publicering kan den ha fått både gamla och nya
+       filer, och då ska den laddas om fast versionen stämmer. */
+    if(sig!==_uppdNySig){
+      const c2=new AbortController(),id2=setTimeout(()=>c2.abort(),7000);
+      let ver;try{ver=await uppdVersion(c2.signal);}finally{clearTimeout(id2);}
+      if(ver===APP_VERSION&&Date.now()-_uppdStart>5*60000){_selfSig=sig;return;}
+      _uppdNySig=sig;}
+    if(uppdLedig(fram))location.reload();   /* annars nytt försök om en minut */
   }
 }catch(e){}}
 /* INGEN ZOOM. Safari på iPad/iPhone bryr sig inte om user-scalable=no, så

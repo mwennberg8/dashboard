@@ -3,7 +3,7 @@
 Hemmets dashboard för Homey – energi, väder och styrning. Ren HTML, CSS och JS
 utan byggsteg, publicerad med GitHub Pages från `main`
 (mwennberg8.github.io/dashboard). En push till `main` är live inom en minut;
-öppna dashboarder laddar om sig själva.
+öppna dashboarder laddar om sig själva när ingen använder dem.
 
 Två hus:
 
@@ -81,6 +81,15 @@ En fil. Höj `APP_VERSION` (`v1.81.0` → `v1.82.0`) vid varje ändring.
 Blocket `husvakt 1.10.1` sist i både `index.html` och `gbg/gbg.html` väljer vilket
 hus som visas. Det ska vara **tecken för tecken identiskt** i båda filerna.
 Ändras det på ett ställe ändras det på båda, och versionen i rubriken höjs.
+
+## Självomladdning (sedan v1074 / gbg v1.120.0)
+
+Öppna dashboarder kollar varje minut om det finns en ny version. Gottskär laddar
+om bara när `APP_VERSION` i `js/start.js` har ändrats, så en ändring som inte
+höjer den når inte skärmar som redan är öppna. Omladdningen väntar tills ingen
+använder skärmen (`uppdLedig`): 3 minuter orörd på startsidan, 30 minuter i de
+andra vyerna, aldrig med en ruta öppen. Kommer sidan fram ur bakgrunden laddas
+den om direkt.
 
 ## Service worker (`sw.js`)
 
