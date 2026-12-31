@@ -3696,6 +3696,7 @@ const rSort=(a,b)=>rNamn(a).localeCompare(rNamn(b),'sv');
    gamla. Har Homey inte följt efter då, eller svarar skrivningen med fel,
    slår knappen tillbaka och en ruta säger vad som hände. */
 const VANTA_MS=10000;
+const DIM_HALL_MS=4000;   /* v1070: så länge hålls ett nytt dimvärde medan lampan tonar */
 var _vanta={};          /* 'id|cap' → {id,c,v,fore,t}: skrivningar som väntar på Homey */
 var _knappVanta={};     /* knappnyckel → {pa,t,fel}: mood- och flowknappar */
 var _vantaT1=null,_vantaT2=null;
@@ -3764,9 +3765,14 @@ const RUM_DOLJ_DEV={
 
 /* ---- reglaget ---- */
 const SLX_R=13;
-/* Dragningen startar bara på pricken; ett tryck på skåran gör ingenting. Först
-   när fingret rört sig mer vågrätt än lodrätt tas greppet — annars får sidan
-   behålla skrollningen. */
+/* DRAGNINGEN (v1070 i Gottskär, v1.119.0 i Göteborg). Greppet tas på pricken
+   eller högst SLX_GREPP px från den; längre bort på skåran händer ingenting, så
+   ett svep förbi ändrar inte ljuset. Pricken behåller sitt avstånd till fingret
+   och hoppar därför inte när man tar tag i den. Medan ett finger ligger på
+   reglaget ritas popupen inte om (_slxOmrita) – förut byttes reglaget ut under
+   fingret vid varje hämtning. */
+const SLX_GREPP=34;
+var _slxOmrita=false;
 var _slxDrag=null;
 
 let _rumId='';
@@ -3875,7 +3881,7 @@ var _fjkKnapp=null;
   document.addEventListener('click',fjkKlick,{capture:true,passive:true});
   document.addEventListener('pointermove',slxRor,true);
   document.addEventListener('pointerup',slxUpp,true);
-  document.addEventListener('pointercancel',slxUpp,true);
+  document.addEventListener('pointercancel',slxAvbrut,true);
   document.addEventListener('keydown',slxTangent);
 })();
 
