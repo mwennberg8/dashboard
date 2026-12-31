@@ -1382,7 +1382,7 @@ function ritaVem() {
    Skalan visas bara medan man sätter eller ändrar sitt betyg. */
 let andrarBetyg = false, valtBetyg = 0;   // 0 = inget valt än
 /* Vad siffrorna betyder, så att alla sätter betyg på samma sätt. */
-const BETYGSORD = ['', 'Kolla inte', 'Ej sevärd', 'Knappt sevärd', 'Sevärd', 'Ok', 'Bra', 'Väldigt bra', 'Fantastisk', 'Otroligt', 'Oslagbar'];
+const BETYGSORD = ['', 'Helt kass', 'Kolla inte', 'Ej sevärd', 'Knappt sevärd', 'Oklar', 'Ok', 'Bra', 'Väldigt bra', 'Fantastisk', 'Otrolig'];
 const seddDag = (s) => { const d = new Date(s.t * 1000), o = { day:'numeric', month:'long' }; if (d.getFullYear() !== new Date().getFullYear()) o.year = 'numeric'; return s.t ? d.toLocaleDateString('sv-SE', o) : ''; };
 const betygPerson = (id, text, hoger) => '<li><span class="av" style="background:' + fargAv(id) + '" aria-hidden="true">' + bokstav(id) + '</span><span class="n"><b>' + esc(namnPa(id)) + '</b><small>' + text + '</small></span>' + hoger + '</li>';
 const betygTal = (b) => '<span class="talo" role="img" aria-label="Betyg ' + b + ' av 10, ' + BETYGSORD[b] + '"><span class="tal">' + IK.stjarna + '<strong>' + b + '</strong><i>/10</i></span><em>' + BETYGSORD[b] + '</em></span>';
