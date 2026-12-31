@@ -1,5 +1,5 @@
 /* Film & Serier på tv, se tv.js. Sidan är 960 x 540 på en vanlig tv, och menyn börjar
-   --in från kanten, eftersom många tv-apparater skär bort lite av bilden. Det ställs in under Tjänster (tvKant). Allt som går att trycka på blir ljust
+   --in från kanten, eftersom många tv-apparater skär bort lite av bilden. Det ställs in under Inställningar (tvKant). Allt som går att trycka på blir ljust
    när det är markerat, och inget är mindre än 14 px: det ska gå att läsa från soffan. */
 html.tv{--in:20px;--kant:40px;--meny:calc(50px + var(--in));--skugga:none;scroll-padding:0}
 html.tv[data-theme]{--skugga:none}
@@ -194,9 +194,15 @@ html.tv[data-theme=dark]{--bg:#14090b;--kort:#29161a;--line:rgba(255,225,220,.12
 .tv #tjval .val.tvf b,.tv #tjval .val.tvf small{color:var(--bg)}
 .tv #tjval .val.tvf .logo{opacity:1}
 .tv #tjval .lank.tvf{outline-offset:4px;border-radius:10px}
-/* Menyns avstånd till kanten */
+/* Inställningar: texten till vänster, valet till höger */
+.tvinst{padding-top:10px}
+.tv .tvinst .kort{display:grid;grid-template-columns:1fr auto;align-items:center;gap:3px 28px;margin-top:12px;padding:18px 20px}
+.tv .tvinst h3{align-self:end;margin:0;font-size:17px}
+.tv .tvinst .kort>p{grid-column:1;align-self:start;margin:0;font-size:15px}
+.tv .tvinst .kort>:last-child{grid-column:2;grid-row:1/span 2;margin:0}
+.tv #vy .tvinst .seg{width:260px}
 .tv .kort .knapp:not(.pri,.tvf){background:var(--line)}
-.tv .tvkant{align-items:center;margin-top:14px}
+.tv .tvkant{align-items:center;flex-wrap:nowrap}
 .tv .tvkant b{min-width:34px;text-align:center;font-size:17px;font-variant-numeric:tabular-nums}
 /* Koppla tv:n */
 .tvkoppla{display:flex;align-items:center;gap:56px;padding:20px var(--kant)}

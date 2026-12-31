@@ -24,7 +24,7 @@
 'use strict';
 /* Appens egen version. Höjs vid varje ändring i film/, i stället för dashboardens
    APP_VERSION. Visas längst ner på sidan Tjänster. */
-const FILM_VERSION = 'v1.7.6';
+const FILM_VERSION = 'v1.8.0';
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
 const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
@@ -2229,7 +2229,7 @@ async function visaTjanster() {
   const harNyckel = DEMO || val('nyckel');
   const vem = '<div class="kort" id="vemkort">' + vemKort() + '</div>', g = gast();
   ovrig.innerHTML = g ? '<div id="tjval"></div><div id="installkort"></div>' + vem + temaKort() : temaKort() + vem + '<div id="bjudkort"></div><div id="tjval"></div><div id="nycklar"></div><div id="installkort"></div>';
-  if (TVLAGE) ovrig.innerHTML = '<div id="tjval"></div>' + temaKort() + tvKort();
+  if (TVLAGE) ovrig.innerHTML = '<div id="tjval"></div>';
   if (AGARE && !INBJLAST) hamtaBetyg();
   ritaInstall(); ritaBjud();
   if (!g && !TVLAGE) $('nycklar').innerHTML = DEMO ? '<div class="kort"><h3>Demo</h3><p>Titlarna är påhittade. Koppla till filmdatabasen för att se vad som finns på riktigt.</p><div class="knappar"><button class="knapp pri" data-gor="demoslut">Avsluta demon</button></div></div>'
@@ -2282,7 +2282,7 @@ async function sparaNyckel(form) {
 let SENAST = '';
 function visa_() {
   const h = location.hash, m = /^#(film|serie)\/(\d+)$/.exec(h), a = /^#alla\/(\w+)$/.exec(h);
-  const hemma = !m && !a && h !== '#minlista' && h !== '#sedda' && h !== '#tjanster' && h !== '#sokning' && h !== '#slumpa' && h !== '#slumpfilter' && h !== '#svajpa';
+  const hemma = !m && !a && h !== '#minlista' && h !== '#sedda' && h !== '#tjanster' && h !== '#sokning' && h !== '#slumpa' && h !== '#slumpfilter' && h !== '#svajpa' && !(TVLAGE && h === '#installningar');
   if (SENAST === '' && !hem.hidden) hemScroll = scrollY;
   stangTipsark(); stangSett();
   if (h.startsWith('#bjud/')) { visaBjuden(h); return; }
@@ -2293,6 +2293,7 @@ function visa_() {
   if (m && !DEMO && !val('nyckel') && !cred() && !GAST) { visaUtanApp(m[1] === 'serie' ? 'tv' : 'movie', +m[2]); kalla(); ritaInstall(); return; }
   if (!hemma && !DEMO && !val('nyckel') && h !== '#tjanster') { location.replace('#'); return; }
   if (m) { visaTitel(m[1] === 'serie' ? 'tv' : 'movie', +m[2]); hamtaBetyg(3e4); }
+  else if (TVLAGE && h === '#installningar') tvInstallningar();
   else if (a) visaAlla(a[1]); else if (h === '#minlista') { visaLista(); hamtaBetyg(3e4); } else if (h === '#sedda') { visaSedda(); hamtaBetyg(); } else if (h === '#tjanster') visaTjanster(); else if (h === '#sokning') visaSok(); else if (h === '#slumpfilter') visaSlumpFilter(); else if (h === '#svajpa') { visaSvajpa(); hamtaBetyg(3e4); } else if (h === '#slumpa') { visaSlumpa(); hamtaBetyg(3e4); }
   else visaHem();
   scrollTo(0, hemma ? hemScroll : 0);
@@ -2304,9 +2305,9 @@ function visa_() {
 let stegIn = 0;
 addEventListener('hashchange', () => visa_());
 function bakat() { if (stegIn > 0) { stegIn--; history.back(); } else location.hash = ''; }
-/* TMDB kräver att källan anges i appen. Den står bara på sidan Tjänster, med appens version under. */
+/* TMDB kräver att källan anges i appen. Den står bara på sidan Tjänster (på tv:n Inställningar), med appens version under. */
 function kalla() {
-  $('kalla').hidden = location.hash !== '#tjanster';
+  $('kalla').hidden = location.hash !== (TVLAGE ? '#installningar' : '#tjanster');
   $('kalla').innerHTML = $('kalla').hidden ? '' : (DEMO ? '' : '<img src="https://www.themoviedb.org/assets/2/v4/logos/v2/blue_short-8e7b30f73a4020692ccca9c88bafe5dcb6f8a62a4c6bc55cd9ba82bb2cd95f6c.svg" alt="TMDB" data-bort>'
     + 'Titlar och bilder kommer från TMDB, tjänsterna från JustWatch' + (val('prisnyckel') ? ', priserna från Movie of the Night' : '') + (val('imdbnyckel') ? ', IMDb-betygen från OMDb' : '') + '. This product uses the TMDB API but is not endorsed or certified by TMDB.<br>') + APPNAMN.replace('&', '&amp;') + ' ' + FILM_VERSION;
 }
