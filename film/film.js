@@ -24,7 +24,7 @@
 'use strict';
 /* Appens egen version. Höjs vid varje ändring i film/, i stället för dashboardens
    APP_VERSION. Visas längst ner på sidan Tjänster. */
-const FILM_VERSION = 'v1.4.0';
+const FILM_VERSION = 'v1.4.1';
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
 const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
@@ -913,7 +913,7 @@ function felruta(e, igen) {
 function visaHem() {
   topp(APPNAMN);
   if (!DEMO && !val('nyckel')) { visaStart(); return; }
-  const marke = [DEMO, TYP, KALLA, JSON.stringify(F), mina().join(), idag()].join('|');
+  const marke = [DEMO, TYP, KALLA, JSON.stringify(F), mina().join(), !!jagId(), idag()].join('|');
   if (HEMMARKE === marke) { rensaHero(); ritaTips(); return; }
   HEMMARKE = marke;
   ritaHem();
@@ -944,7 +944,9 @@ async function ritaHem() {
     return;
   }
   h += '<div id="heroplats"><div class="hero vantar" aria-hidden="true"></div></div>'
-    + '<div id="tips"></div><button class="slrad" data-gor="slumpsida">' + IK.tarning + '<span><b>Vad ska vi se?</b><small>Slumpa fram något som passar er</small></span>' + IK.fram + '</button>';
+    + '<div id="tips"></div><div class="slpar"><button class="slrad" data-gor="slumpsida">' + IK.tarning + '<span><b>Slumpa</b><small>Tre förslag</small></span></button>'
+    /* Svajpa sparar i ens egen lista och behöver därför veta vem man är. */
+    + (jagId() ? '<button class="slrad" data-gor="svajpsida">' + IK.svajp + '<span><b>Svajpa</b><small>Ett i taget</small></span></button>' : '') + '</div>';
   for (const [k, namn] of RADER[TYP]) h += '<section class="sek" id="s-' + k + '"><div class="sek-h"><h2>' + namn + '</h2><button data-alla="' + k + '" aria-label="Visa alla: ' + namn + '">Visa alla</button></div><div class="rad" data-krav="' + esc(KALLA) + '" id="r-' + k + '">' + vantar(6) + '</div></section>';
   hem.innerHTML = h; hero(); ritaTips();
   /* Raderna får komma klart även om man under tiden öppnat en titel, men inte om startsidan ritats om. */
@@ -1214,6 +1216,10 @@ function tittar() {
   const l = (Array.isArray(sist) ? sist : [jagId()]).filter((id) => finns.includes(id));
   return l.length ? l : finns.includes(jagId()) ? [jagId()] : finns.slice(0, 1);
 }
+function tittarRad() {
+  const p = personer(), valda = tittar(), jag = jagId(); p.sort((a, b) => (b.id === jag) - (a.id === jag));
+  return p.length ? '<div class="sltitt" role="group" aria-label="Vilka tittar?">' + p.map((x) => '<button data-tittar="' + esc(x.id) + '" aria-pressed="' + valda.includes(x.id) + '"><i style="background:' + fargAv(x.id) + '">' + bokstav(x.id) + '</i><span>' + esc(x.namn) + '</span></button>').join('') + '</div>' : '';
+}
 function sattTittar(l) { if (DEMO) SLUMP.demo = l; else lsSet(TITTARSPAR, l); }
 const slKallaText = (k) => (k === 'mina' ? 'Ingår i ' + dina() + ' tjänster' : 'Allt, även hyra');
 const slKalla = () => (SLUMP.kalla === 'allt' || !mina().length ? 'allt' : 'mina');
@@ -1345,6 +1351,8 @@ function visaSlumpFilter() {
   ++tur; topp('Filter', true);
   const film = SLUMP.typ === 'movie', kalla = (v, namn) => '<button class="chip" data-slkalla="' + v + '" aria-pressed="' + (slKalla() === v) + '">' + namn + '</button>';
   ovrig.innerHTML = '<div class="seg" role="group" aria-label="Film eller serie"><button data-sltyp="movie" aria-pressed="' + film + '">Filmer</button><button data-sltyp="tv" aria-pressed="' + !film + '">Serier</button></div><div class="filtersida">'
+    /* Från Svajpa väljs även tittarna här. I Slumpa står de på sidan före. */
+    + (svFilter && personer().length ? '<fieldset class="fgrupp"><legend>Vilka tittar?</legend>' + tittarRad() + '</fieldset>' : '')
     + (mina().length ? '<fieldset class="fgrupp"><legend>Finns på</legend><div class="fval">' + kalla('mina', slKallaText('mina')) + kalla('allt', slKallaText('allt')) + '</div></fieldset>' : '')
     + fgrupp('Genre', 'genrer', GENRER.filter((g) => gId(g, SLUMP.typ)), 'Välj gärna flera. Det räcker att en av dem stämmer.')
     + fgrupp('Tema', 'tema', TEMAN, 'Välj gärna flera. Det räcker att ett av dem stämmer.')
@@ -1359,7 +1367,6 @@ function visaSlumpa() { ++tur; topp('Vad ska vi se?', true); ritaSlumpa(); }
 function ritaSlumpa() {
   if (location.hash !== '#slumpa') return;
   const p = personer(), valda = tittar(), jag = jagId(), krav = slKalla(), filt = aktiva(SLUMP.typ, SLF), fa = valda.filter((id) => antalAv(id) < 5);
-  p.sort((a, b) => (b.id === jag) - (a.id === jag));
   const f = document.activeElement, fokus = f && ovrig.contains(f) && f.dataset ? ['tittar', 'gor'].filter((k) => f.dataset[k]).map((k) => '[data-' + k + '="' + f.dataset[k] + '"]')[0] : '';
   const rad = ovrig.querySelector('.sltitt'), rullad = rad ? rad.scrollLeft : 0;
   const kortet = ({ typ, t, d, varfor }) => {
@@ -1374,14 +1381,12 @@ function ritaSlumpa() {
   const namnlista = (l) => l.map((id) => (id === jag ? 'dig' : esc(namnPa(id)))).join(', ').replace(/, ([^,]*)$/, ' och $1');
   ovrig.innerHTML = '<div class="slump">'
     + (p.length ? '<h2 id="slvem">Vilka tittar?</h2>' : '')
-    + '<div class="slval">' + (p.length ? '<div class="sltitt" role="group" aria-labelledby="slvem">' + p.map((x) => '<button data-tittar="' + esc(x.id) + '" aria-pressed="' + valda.includes(x.id) + '"><i style="background:' + fargAv(x.id) + '">' + bokstav(x.id) + '</i><span>' + esc(x.namn) + '</span></button>').join('') + '</div>' : '')
+    + '<div class="slval">' + tittarRad()
     + '<button class="chip slfil" data-gor="slfilter" aria-label="Filter' + (filt.length ? ', ' + filt.length + ' val gjorda' : '') + '">' + IK.filter + '<span>Filter</span>' + (filt.length ? '<em>' + filt.length + '</em>' : '') + '</button></div>'
     /* Allt som är valt i filtret, på en rad. */
     + '<p class="slsum">' + [SLUMP.typ === 'tv' ? 'Serier' : 'Filmer', slKallaText(krav), ...filt.map((x) => x[2])].map(esc).join(' · ') + '</p>'
     + (fa.length && !SLUMP.fram && !SLUMP.laddar ? '<p class="slinfo">Fler betyg från ' + namnlista(fa) + ' ger bättre förslag.</p>' : '')
-    + '<div class="slkn"><button class="knapp pri" data-gor="slumpa"' + (SLUMP.laddar ? ' aria-busy="true"' : '') + '>' + IK.tarning + (SLUMP.fram ? 'Slumpa igen' : 'Slumpa') + '</button>'
-    /* Svajpa sparar i ens egen lista och behöver därför veta vem man är. */
-    + (jag ? '<button class="knapp" data-gor="svajpsida">' + IK.svajp + 'Svajpa</button>' : '') + '</div>'
+    + '<button class="knapp pri" data-gor="slumpa"' + (SLUMP.laddar ? ' aria-busy="true"' : '') + '>' + IK.tarning + (SLUMP.fram ? 'Slumpa igen' : 'Slumpa fram förslag') + '</button>'
     + '<div role="status" id="slsvar">' + (SLUMP.laddar ? Array(3).fill('<span class="slk vantar" aria-hidden="true"><span class="affisch"></span><span class="slt"></span></span>').join('') + '<span class="dold">Letar förslag</span>'
       : SLUMP.fel ? felruta(SLUMP.fel) : !SLUMP.fram ? '' : SLUMP.fram.length ? SLUMP.fram.map(kortet).join('')
       : '<div class="tom"><b>Inga fler förslag</b>' + (filt.length ? 'Ta bort något i filtret' + (krav === 'mina' ? ' eller välj Allt, även hyra' : '') + '. Slumpa igen för att börja om.' : krav === 'mina' ? 'Välj Allt, även hyra, i filtret eller slumpa igen för att börja om.' : 'Slumpa igen för att börja om.') + '</div>') + '</div></div>';
@@ -2307,7 +2312,7 @@ document.addEventListener('click', (ev) => {
   else if (d.gor === 'slfilter') { svFilter = false; ga('#slumpfilter'); }
   else if (d.gor === 'slfrensa') { SLF = SLTOMT(); slSparaUtan(); slGlom(); visaSlumpFilter(); }
   else if (d.gor === 'slfklar') { if (!svFilter) slumpa(); if (stegIn > 0) bakat(); else location.replace('#slumpa'); }
-  else if (d.tittar) { const l = tittar(), ny = l.includes(d.tittar) ? l.filter((x) => x !== d.tittar) : [...l, d.tittar]; if (ny.length) slumpVal(() => sattTittar(ny)); else toast('Minst en behöver titta'); }
+  else if (d.tittar) { const l = tittar(), ny = l.includes(d.tittar) ? l.filter((x) => x !== d.tittar) : [...l, d.tittar]; if (ny.length) { slumpVal(() => sattTittar(ny)); if (location.hash === '#slumpfilter') b.setAttribute('aria-pressed', ny.includes(d.tittar)); } else toast('Minst en behöver titta'); }
   else if (d.sltyp) slFilterVal(() => { SLUMP.typ = d.sltyp; }, '[data-sltyp="' + d.sltyp + '"]');
   else if (d.slkalla) slFilterVal(() => { SLUMP.kalla = d.slkalla; }, '[data-slkalla="' + d.slkalla + '"]');
   else if (d.gor === 'dashboard') tillDashboard();

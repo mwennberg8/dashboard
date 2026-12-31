@@ -198,7 +198,8 @@ svg{width:20px;height:20px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-wi
 .hero-t span{display:block;margin-top:5px;font-size:14px;color:#f0e2df}
 
 /* Vad ska vi se? Raden på startsidan och sidan bakom den */
-.slrad{display:flex;align-items:center;gap:13px;width:calc(100% - 2*var(--kant));min-height:62px;margin:12px var(--kant) 0;padding:10px 14px 10px 16px;border-radius:18px;background:var(--kort);box-shadow:var(--skugga);text-align:left;color:var(--faint)}
+.slpar{display:flex;gap:10px;margin:12px var(--kant) 0}
+.slrad{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:12px;min-height:62px;padding:10px 14px 10px 16px;border-radius:18px;background:var(--kort);box-shadow:var(--skugga);text-align:left;color:var(--faint)}
 .slrad:active{transform:scale(.99)}
 .slrad svg:first-child{width:26px;height:26px;color:var(--acc-t)}
 .slrad span{flex:1;min-width:0;color:var(--ink)}
@@ -220,8 +221,8 @@ svg{width:20px;height:20px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-wi
 @media (max-width:359px){.slfil span{display:none}}
 .slsum{margin-top:9px;font-size:13.5px;line-height:1.4;color:var(--dim)}
 .slinfo{margin-top:4px;font-size:13.5px;color:var(--dim)}
-.slkn{display:flex;gap:10px;margin-top:12px}.slkn .pri{flex:1}
-.slkn [aria-busy]{opacity:.6}
+.slump>.knapp{width:100%;margin-top:12px}
+.slump>[aria-busy]{opacity:.6}
 .slk{position:relative;margin-top:14px;border-radius:20px;background:var(--kort);box-shadow:var(--skugga)}
 .slk a,.slk.vantar{display:flex;gap:14px;padding:10px;border-radius:20px;text-decoration:none}
 /* Redan sett ligger nere till höger, ovanpå länken. Texten lämnar plats åt den. */
