@@ -47,7 +47,8 @@ function tvKort() {
    Titelns egen adress öppnas i tjänstens app. Appen letar i första hand efter paketet
    och annars efter namnet bland tv:ns appar, så att den fungerar även när ett paketnamn byts. */
 const TVPAKET = { netflix:'com.netflix.ninja', disney:'com.disney.disneyplus', prime:'com.amazon.amazonvideo.livingroom', primebutik:'com.amazon.amazonvideo.livingroom',
-  tv4:'se.tv4.tv4playtab', svt:'se.svt.android.svtplay', youtube:'com.google.android.youtube.tv', appletv:'com.apple.atve.androidtv.appletv', applebutik:'com.apple.atve.androidtv.appletv' };
+  tv4:'se.tv4.tv4playtab', svt:'se.svt.android.svtplay', youtube:'com.google.android.youtube.tv', appletv:'com.apple.atve.androidtv.appletv', applebutik:'com.apple.atve.androidtv.appletv',
+  hbo:'com.wbd.stream', viaplay:'com.viaplay.android', skyshowtime:'com.skyshowtime.skyshowtime.google', rakuten:'tv.wuaki.apptv' };
 const TVNAMN = { applebutik:'Apple TV', primebutik:'Prime Video', google:'Google TV' };
 function tvOppna(a) {
   const k = a.dataset.tjanst || (/^https:\/\/www\.youtube\.com\//.test(a.href) ? 'youtube' : ''), namn = TVNAMN[k] || (TJ[k] && TJ[k].namn) || (a.querySelector('b') || a).textContent.trim();

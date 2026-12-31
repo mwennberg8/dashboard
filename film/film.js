@@ -24,7 +24,7 @@
 'use strict';
 /* Appens egen version. Höjs vid varje ändring i film/, i stället för dashboardens
    APP_VERSION. Visas längst ner på sidan Tjänster. */
-const FILM_VERSION = 'v1.5.1';
+const FILM_VERSION = 'v1.6.0';
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
 const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
@@ -63,25 +63,26 @@ const IK = {
    utom för Apple: abonnemanget och butiken har båda hetat "Apple TV", så de
    skiljs åt på id (350 är abonnemanget, 2 är butiken).
    butik: bara hyra och köp, går inte att ha som abonnemang.
-   sok:   tjänstens egen sökning. Saknas den används TMDB:s länksida. */
+   sok:   tjänstens egen sökning. Saknas den används TMDB:s länksida.
+   app:   Android-appens paketnamn, ur tjänstens egen assetlinks.json. */
 const TJANSTER = [
-  { k:'netflix', namn:'Netflix', f:'#b81d24', re:/^netflix\b/i, sok:'https://www.netflix.com/search?q=' },
-  { k:'prime', namn:'Prime Video', f:'#1a6fb0', re:/^amazon prime video( with ads)?$|^prime video$/i, sok:'https://www.primevideo.com/search?phrase=' },
-  { k:'disney', namn:'Disney+', f:'#123a8c', re:/^disney ?(\+|plus)$/i },
-  { k:'hbo', namn:'HBO Max', f:'#4b2a9b', re:/^(hbo )?max$/i },
-  { k:'appletv', namn:'Apple TV', f:'#3a3f4a', id:350, re:/^apple tv ?(\+|plus)$/i, sok:'https://tv.apple.com/se/search?term=' },
-  { k:'svt', namn:'SVT Play', f:'#2c7a3d', re:/^svt( ?play)?$/i, sok:'https://www.svtplay.se/sok?q=', gratis:true },
-  { k:'tv4', namn:'TV4 Play', f:'#c8321f', re:/^tv4( ?play)?$/i, sok:'https://www.tv4play.se/sok/' },
-  { k:'viaplay', namn:'Viaplay', f:'#a3195b', re:/^viaplay$/i },
-  { k:'skyshowtime', namn:'SkyShowtime', f:'#5a2a86', re:/^skyshowtime$/i },
+  { k:'netflix', namn:'Netflix', f:'#b81d24', app:'com.netflix.mediaclient', re:/^netflix\b/i, sok:'https://www.netflix.com/search?q=' },
+  { k:'prime', namn:'Prime Video', f:'#1a6fb0', app:'com.amazon.avod.thirdpartyclient', re:/^amazon prime video( with ads)?$|^prime video$/i, sok:'https://www.primevideo.com/search?phrase=' },
+  { k:'disney', namn:'Disney+', f:'#123a8c', app:'com.disney.disneyplus', re:/^disney ?(\+|plus)$/i },
+  { k:'hbo', namn:'HBO Max', f:'#4b2a9b', app:'com.wbd.stream', re:/^(hbo )?max$/i },
+  { k:'appletv', namn:'Apple TV', f:'#3a3f4a', app:'com.apple.atve.androidtv.appletv', id:350, re:/^apple tv ?(\+|plus)$/i, sok:'https://tv.apple.com/se/search?term=' },
+  { k:'svt', namn:'SVT Play', f:'#2c7a3d', app:'se.svt.android.svtplay', re:/^svt( ?play)?$/i, sok:'https://www.svtplay.se/sok?q=', gratis:true },
+  { k:'tv4', namn:'TV4 Play', f:'#c8321f', app:'se.tv4.tv4playtab', re:/^tv4( ?play)?$/i, sok:'https://www.tv4play.se/sok/' },
+  { k:'viaplay', namn:'Viaplay', f:'#a3195b', app:'com.viaplay.android', re:/^viaplay$/i },
+  { k:'skyshowtime', namn:'SkyShowtime', f:'#5a2a86', app:'com.skyshowtime.skyshowtime.google', re:/^skyshowtime$/i },
   /* Gratis, men bara med lånekort på ett bibliotek som är med. */
   { k:'cineasterna', namn:'Cineasterna', f:'#4a4f5c', re:/^cineasterna$/i, gratis:true, villkor:'Med lånekort på bibliotek som är med' },
-  { k:'applebutik', namn:'Apple TV (butiken)', f:'#3a3f4a', id:2, re:/^(apple tv store|apple itunes|itunes)$/i, sok:'https://tv.apple.com/se/search?term=', butik:true },
+  { k:'applebutik', namn:'Apple TV (butiken)', f:'#3a3f4a', app:'com.apple.atve.androidtv.appletv', id:2, re:/^(apple tv store|apple itunes|itunes)$/i, sok:'https://tv.apple.com/se/search?term=', butik:true },
   { k:'google', namn:'Google Play', f:'#1f7a5c', re:/^google play/i, sok:'https://play.google.com/store/search?c=movies&q=', butik:true },
-  { k:'primebutik', namn:'Prime Video (butiken)', f:'#1a6fb0', re:/^amazon video$/i, sok:'https://www.primevideo.com/search?phrase=', butik:true },
+  { k:'primebutik', namn:'Prime Video (butiken)', f:'#1a6fb0', app:'com.amazon.avod.thirdpartyclient', re:/^amazon video$/i, sok:'https://www.primevideo.com/search?phrase=', butik:true },
   { k:'sfanytime', namn:'SF Anytime', f:'#9a2230', re:/^sf ?anytime$/i, butik:true },
   { k:'rakuten', namn:'Rakuten TV', f:'#a81e2c', re:/^rakuten tv$/i, butik:true },
-  { k:'youtube', namn:'YouTube', f:'#b3261e', re:/^youtube$/i, butik:true },
+  { k:'youtube', namn:'YouTube', f:'#b3261e', app:'com.google.android.youtube', re:/^youtube$/i, butik:true },
 ];
 /* Inget man kan ha: JustWatchs egen provkanal. */
 const DOLDA = /^justwatch/i;
@@ -310,7 +311,7 @@ function visaBjuden(h) {
   }
   /* På iPhone har appen på hemskärmen ett eget minne. Läggs den dit från den här adressen
      följer koden med, men bara utan manifestet, som annars bestämmer startadressen. */
-  const iOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const iOS = TELEFON_IOS;
   if (iOS && !iFonster() && !(GAST && GAST.k === l.k)) {
     const m = document.querySelector('link[rel=manifest]'); if (m) m.remove();
     sida('Välkommen till Film &amp; Serier', '<p>Lägg först appen på hemskärmen, så öppnas den som en vanlig app.</p><ol><li>Tryck på Dela, fyrkanten med en pil uppåt.</li><li>Välj Lägg till på hemskärmen.</li><li>Öppna Film &amp; Serier därifrån.</li></ol><p style="margin-top:12px">Frågar appen efter en inbjudan klistrar du in länken du fick.</p>', '<button class="knapp" data-gor="bjudfortsatt">Fortsätt här i stället</button>'); return;
@@ -637,6 +638,56 @@ function prisLista(opt) {
   return ut;
 }
 const kr = (p) => (p && p.pris ? p.pris.toLocaleString('sv-SE', { minimumFractionDigits:0, maximumFractionDigits:2 }) + ' ' + (p.val === 'SEK' ? 'kr' : p.val) : '');
+
+/* ===================== Tjänsternas egna appar =====================
+   TV4, SVT och Viaplay finns inte hos Movie of the Night. Deras titlar ligger i
+   lankar/*.json (se lankar/hamta.js) och hittas på namnet, som det står i adressen. */
+const LANKLISTOR = {}, LISTADE = ['tv4', 'svt', 'viaplay'];
+function lanklista(k) {
+  if (DEMO) return Promise.resolve();
+  return LANKLISTOR[k] || (LANKLISTOR[k] = fetch('lankar/' + k + '.json').then((r) => { if (!r.ok) throw new Error('lankar'); return r.json(); }).then((l) => {
+    for (const n of Object.keys(l)) l[n] = Array.isArray(l[n]) ? new Set(l[n]) : new Map(Object.entries(l[n]));
+    LANKLISTOR[k].l = l;
+  }).catch(() => { delete LANKLISTOR[k]; }));
+}
+/* Så här kan ett namn stå i en adress: med och utan "och", punkter, och "the" sist som hos Viaplay. */
+function adressnamn(namn) {
+  const ut = new Set();
+  for (const n of namn) for (const och of [' ', ' and ', ' och ']) {
+    const a = String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/ø/g, 'o').replace(/æ/g, 'ae').replace(/&/g, och).replace(/['’´`]/g, '').replace(/[^a-z0-9.]+/g, '-').replace(/^-+|-+$/g, '');
+    for (const b of [a, a.replace(/[-.]+/g, '-').replace(/^-|-$/g, ''), a.replace(/\./g, '')]) if (b) { ut.add(b); if (b.startsWith('the-')) ut.add(b.slice(4) + '-the'); }
+  }
+  return [...ut];
+}
+/* Titelns egen sida hos tjänsten, eller '' när den inte går att hitta säkert. */
+function egenSida(k, om, butik) {
+  const l = LANKLISTOR[k] && LANKLISTOR[k].l; if (!l || !om) return '';
+  const namn = adressnamn(om.namn), i = (x) => namn.find((n) => x.has(n));
+  if (k === 'tv4') { const n = i(l.id); return n ? 'https://www.tv4play.se/program/' + l.id.get(n) + '/' + n : ''; }
+  if (k === 'svt') {
+    const film = om.typ === 'movie' && i(l.id), n = film || i(l.serie);
+    return !n ? '' : 'https://www.svtplay.se/' + (film ? 'video/' + l.id.get(n) + '/' : '') + n;
+  }
+  if (om.typ !== 'movie') { const n = i(l.serie); return n ? 'https://viaplay.se/serier/' + n : ''; }
+  for (const del of butik ? ['butik', 'film'] : ['film', 'butik']) for (const ar of [om.ar, om.ar + 1, om.ar - 1]) {
+    const n = namn.find((x) => l[del].has(x + '-' + ar)); if (n) return 'https://viaplay.se/' + (del === 'film' ? 'film/' : 'store/') + n + '-' + ar;
+  }
+  return '';
+}
+/* Adressen så som tjänstens app känner igen den. SkyShowtimes app tar bara emot /watch/,
+   och Prime Videos app primevideo.com men inte amazon.com. */
+const appadress = (u) => u.replace(/^(https:\/\/www\.skyshowtime\.com)\/[a-z]{2}\/stream\//, '$1/watch/asset/')
+  .replace(/^https:\/\/www\.amazon\.[a-z.]+\/gp\/video\/detail\//, 'https://www.primevideo.com/detail/');
+const TELEFON_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const ANDROID = /Android/.test(navigator.userAgent);
+/* En länk till en tjänst. På Android pekar den på appen, och webbläsaren tar själv
+   webbsidan när appen saknas eller inte tar emot adressen. Den får inte ha target=_blank,
+   då blir en tom flik kvar. På iPhone öppnar vanliga länkar appen. */
+function utlank(u, app) {
+  const a = app ? appadress(u) : u;
+  if (!ANDROID || TVLAGE || !app) return 'target="_blank" rel="noopener" href="' + esc(TVLAGE || TELEFON_IOS ? a : u) + '"';
+  return 'href="' + esc('intent://' + a.replace(/^https:\/\//, '').replace(/#.*/, '') + '#Intent;scheme=https;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;package=' + app + ';S.browser_fallback_url=' + encodeURIComponent(u) + ';end') + '"';
+}
 
 /* ===================== IMDb-betyg (valfritt) ===================== */
 const harImdb = () => DEMO || !!val('imdbnyckel');
@@ -2058,20 +2109,20 @@ function tryckBetyg(n) {
 const tid = (m) => (m >= 60 ? Math.floor(m / 60) + ' tim' + (m % 60 ? ' ' + (m % 60) + ' min' : '') : m + ' min');
 /* Var titeln finns: ett kort med det bästa sättet, och varje tjänst på en enda rad.
    Ingår den redan ligger hyra, köp och andra tjänster hopfällda under. */
-function valrad(x, pris, titel, e, not) {
+function valrad(x, pris, titel, e, not, om) {
   const c = TJ[x.k], p = (n) => (pris && pris[n + ':' + x.k]) || null, hyr = x.hyr && p('rent'), kop = x.kop && p('buy'), flat = !x.hyr && !x.kop && p('flat');
-  const direkt = [flat, hyr, kop].map((y) => y && y.lank).find(Boolean), sok = c && c.sok ? c.sok + encodeURIComponent(titel) : '', lank = direkt || sok || e.lank;
+  const direkt = [flat, hyr, kop].map((y) => y && y.lank).find(Boolean) || egenSida(x.k, om, x.hyr || x.kop), sok = c && c.sok ? c.sok + encodeURIComponent(titel) : '', lank = direkt || sok || e.lank;
   const belopp = [kr(hyr) && '<b>Hyr ' + esc(kr(hyr)) + '</b>', kr(kop) && (kr(hyr) ? '<small>Köp ' + esc(kr(kop)) + '</small>' : '<b>Köp ' + esc(kr(kop)) + '</b>')].filter(Boolean).join('');
   const under = [not, x.kanal && 'Tillägg i Prime Video', c && c.villkor, x.kop && !x.hyr && e.hyr.length && !kr(kop) && 'Bara köp', !TVLAGE && !direkt && !sok && e.lank && 'Länk via TMDB'].filter(Boolean).join(' · ');
   const inne = logga(x) + '<span><b>' + esc(x.namn.replace(' (butiken)', '')) + '</b>' + (under ? '<small>' + esc(under) + '</small>' : '') + '</span>' + (belopp ? '<span class="pris">' + belopp + '</span>' : '') + (lank ? IK.ut : '');
-  return lank ? '<a class="val" data-tjanst="' + esc(x.k) + '" target="_blank" rel="noopener" href="' + esc(lank) + '">' + inne + '</a>' : '<div class="val">' + inne + '</div>';
+  return lank ? '<a class="val" data-tjanst="' + esc(x.k) + '" ' + utlank(lank, (direkt || sok) && c && c.app) + '>' + inne + '</a>' : '<div class="val">' + inne + '</div>';
 }
-function varFinns(e, titel, pris) {
+function varFinns(e, titel, pris, om) {
   const tal = (n, x) => (pris && pris[n + ':' + x.k] && pris[n + ':' + x.k].pris) || 0;
   /* En rad per butik, med hyra och köp på samma rad. Billigast att hyra först. */
   const butik = e.hyr.map((x) => ({ ...x, hyr:true, kop:e.kop.some((y) => y.k === x.k) })).concat(e.kop.filter((x) => !e.hyr.some((y) => y.k === x.k)).map((x) => ({ ...x, kop:true })));
   butik.sort((a, b) => !!b.hyr - !!a.hyr || (tal(a.hyr ? 'rent' : 'buy', a) || 1e9) - (tal(b.hyr ? 'rent' : 'buy', b) || 1e9));
-  const rad = (l, not) => l.map((x) => valrad(x, pris, titel, e, not)).join('');
+  const rad = (l, not) => l.map((x) => valrad(x, pris, titel, e, not, om)).join('');
   const kort = (rubrik, farg, rader, text) => '<div class="lista"><h3 class="lage ' + farg + '">' + rubrik + '</h3>' + (text ? '<p class="lagetext">' + text + '</p>' : '') + rader + '</div>';
   const butiker = () => kort(e.hyr.length ? 'Går att hyra' : 'Går att köpa', 'hyr', rad(butik)), andra = () => kort('Ingår i tjänster ' + (jagId() && !TVLAGE ? 'du' : 'ni') + ' inte har', '', rad(e.andra));
   const prisnot = butik.length && !DEMO && !val('prisnyckel') ? '<p class="fler">Priset står hos tjänsten. <a class="lank" href="#tjanster">Visa priser här</a></p>' : '';
@@ -2111,10 +2162,11 @@ async function visaTitel(typ, id) {
   const uppg = [[typ === 'movie' ? 'Regi' : 'Skapad av', regi], ['Med', roller], ['Originaltitel', orig !== titel ? orig : '']].filter((x) => x[1]);
   document.title = titel + ' – ' + APPNAMN;
   let pris = null;
+  const om = { typ, namn:[titel, orig], ar:Number(arAv(t)) || 0 };
   /* Ritas om när priserna kommer, och när man byter person och därmed tjänster. */
   ritaVagar = () => {
     const v = $('vagar'); if (jag !== tur || !v) return;
-    const oppen = !!v.querySelector('details[open]'); v.innerHTML = varFinns(erbjudanden(t['watch/providers']), titel, pris);
+    const oppen = !!v.querySelector('details[open]'); v.innerHTML = varFinns(erbjudanden(t['watch/providers']), titel, pris, om);
     if (oppen && v.querySelector('details')) v.querySelector('details').open = true;
   };
   titelInfo = { k:typ[0] + id, t:infoAv(t), bak:t.backdrop_path || '' }; byterJag = andrarBetyg = false; skaSparas = '';
@@ -2122,10 +2174,10 @@ async function visaTitel(typ, id) {
     + '<div class="sida"><h2 class="namn">' + esc(titel) + '</h2>'
     + '<p class="fakta"><span class="betyg" id="betyg">' + (harImdb() ? '' : tmdbBetyg()) + '</span>' + fakta.map((x) => '<span>' + esc(x) + '</span>').join('') + '</p>'
     + (genrer ? '<p class="genrer">' + esc(genrer) + '</p>' : '')
-    + tipsRad(typ[0] + id) + '<div class="delar"><section id="vagar">' + varFinns(e, titel, null) + '</section><div>'
+    + tipsRad(typ[0] + id) + '<div class="delar"><section id="vagar">' + varFinns(e, titel, null, om) + '</section><div>'
     + '<section class="mittb" id="mittbetyg">' + betygRad(typ[0] + id) + '</section>'
     + '<section class="del" id="handlingen"' + (t.overview || trailer ? '' : ' hidden') + '><h3>Handling</h3><p class="text" id="handling">' + esc(t.overview || '') + '</p>'
-    + (trailer ? '<div class="knappar"><a class="knapp" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=' + esc(trailer.key) + '">' + IK.spela + 'Se trailern</a></div>' : '') + '</section>'
+    + (trailer ? '<div class="knappar"><a class="knapp" ' + utlank('https://www.youtube.com/watch?v=' + trailer.key, TJ.youtube.app) + '>' + IK.spela + 'Se trailern</a></div>' : '') + '</section>'
     + (uppg.length ? '<section class="del"><h3>' + (typ === 'movie' ? 'Om filmen' : 'Om serien') + '</h3><dl class="uppg">' + uppg.map((x) => '<dt>' + x[0] + '</dt><dd id="u-' + x[0].split(' ')[0].toLowerCase() + '">' + esc(x[1]) + '</dd>').join('') + '</dl></section>' : '')
     + '</div></div>'
     + '</div>' + (lika.length ? '<section class="sek"><div class="sek-h"><h2>Liknande</h2></div><div class="rad" id="lika">' + lika.map((x) => kort(x, typAv(x, typ))).join('') + '</div></section>' : '');
@@ -2141,6 +2193,7 @@ async function visaTitel(typ, id) {
     const satt = (h) => { if (jag === tur && $('betyg')) $('betyg').innerHTML = h; };
     imdb(typ, t).then((b) => satt(b ? betyg(b, 'IMDb') : tmdbBetyg()), () => satt(tmdbBetyg()));
   }
+  for (const k of LISTADE) if ([e.mina, e.gratis, e.andra, e.hyr, e.kop].flat().some((x) => x.k === k) && !(LANKLISTOR[k] && LANKLISTOR[k].l)) lanklista(k).then(() => ritaVagar());
   priser(typ, id).then((p) => { if (p) { pris = p; ritaVagar(); } })
     .catch((x) => { if (jag === tur && $('vagar')) $('vagar').insertAdjacentHTML('beforeend', '<p class="fler">' + (x && (x.kod === 401 || x.kod === 403) ? 'Prisnyckeln godkändes inte.' : (x && x.kod === 429 ? 'Månadens prisfrågor är slut.' : 'Priserna gick inte att hämta just nu.')) + '</p>'); });
 }

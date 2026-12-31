@@ -76,6 +76,9 @@ Den kopplas med en QR-kod som ägarens telefon öppnar (`visaTvPar`) och synkar 
 ligger i `film/tv/app` (`bygg.sh`) och blir `film/tv.apk`. Nyckeln den signeras med ligger **inte** i repot.
 Höj `versionCode` när appen byggs om. Prova allt nytt i filmappen också med `?tv=1` i 960 × 540.
 
+**Länkar till tjänsterna** (sedan v1.6.0): på Android pekar de på tjänstens egen app (`app` i `TJANSTER`, `utlank`), med webbsidan
+som reserv. TV4, SVT och Viaplay slås upp i `film/lankar/*.json`, som `.github/workflows/film-lankar.yml` hämtar på nytt varje måndag.
+
 **Egen version:** höj `FILM_VERSION` i `film/film.js` (`v1.0.0` → `v1.1.0`) vid
 varje ändring i `film/`, och låt `APP_VERSION` vara. Rör ändringen också `js/`
 eller `index.html` (till exempel knappen i TV-popupen) höjs båda. Versionerna
