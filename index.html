@@ -4789,7 +4789,9 @@ body.vaggplatta .hus-tomte .tt-vink{animation:none}
 .tvf{--tvf-lyft:0 0 0 1px var(--line-soft),0 7px 16px -8px rgba(8,11,17,.75)}
 :root[data-theme="light"] .tvf{--tvf-lyft:0 0 0 1px var(--line-soft),0 7px 16px -9px rgba(20,26,38,.45)}
 .tvf :is(.tvf-remsa,.tvf-ambi),#dlg.zkpop .tvf .tvf-appar .gtv-a{box-shadow:var(--tvf-lyft)}
-#dlg.zkpop.nohead .dlg-body{margin-left:-14px;margin-right:-14px;padding-left:14px;padding-right:14px;margin-bottom:-16px;padding-bottom:16px}
+/* v1080: nedåt högst lika mycket som .dlg har i underkant (10px). Mer än så gör
+   att hela rutan går att rulla, och då ritas en rullningslist längs högerkanten. */
+#dlg.zkpop.nohead .dlg-body{margin-left:-14px;margin-right:-14px;padding-left:14px;padding-right:14px;margin-bottom:-10px;padding-bottom:10px}
 .tvf-vol{display:flex;flex-direction:column;align-items:center;border-radius:30px;overflow:hidden}
 /* v1068: varje knapp är exakt sin halva, så att tryckfärgen fyller den.
    v1078: färgen går i en mjuk båge runt ordet Volym (Markus valde den). Bågen är
