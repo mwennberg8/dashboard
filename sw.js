@@ -21,7 +21,7 @@
  *  färska eller misslyckas — en cachad temperatur är värre än ingen.
  */
 
-const CACHE = 'dashboard-v10';
+const CACHE = 'dashboard-v11';
 
 /* Det som behövs för att sidan ska kunna starta. Ikonerna har versionslösa
    namn men byts sällan; blir de fel räcker en avinstallation. */
@@ -53,9 +53,8 @@ const SKAL = [
   './js/dator.js',
   './js/fjarr.js',
   './js/start.js',
-  /* Film & Serier, öppnas från TV-popupen (v1024). */
+  /* Den gamla adressen till Film & Serier, som har en egen adress och cache (v1076). */
   './film/index.html',
-  './film/film.js',
   './manifest.webmanifest',
   './icon-192.png',
   './icon-512.png',
@@ -95,7 +94,8 @@ self.addEventListener('install', (e) => {
 self.addEventListener('activate', (e) => {
   e.waitUntil((async () => {
     const namn = await caches.keys();
-    await Promise.all(namn.filter((n) => n !== CACHE).map((n) => caches.delete(n)));
+    /* Bara dashboardens egna: cacharna delas med de andra apparna på samma domän. */
+    await Promise.all(namn.filter((n) => n.startsWith('dashboard-') && n !== CACHE).map((n) => caches.delete(n)));
     await self.clients.claim();
   })());
 });
