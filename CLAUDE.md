@@ -53,40 +53,15 @@ lager i värdsidan och bara GET går ut på nätet. Därför står avsnittet
 `[fjarr.js]` **först** i `js/start.js`. Den fasta backupen (`fjarr_backup_v1`
 lokalt, `skarmbackup_<id>` i appen) skrivs en gång och aldrig över.
 
-### Film & Serier (sedan v1024, hette Filmkväll till v1031)
+### Film & Serier (egen app sedan v1076)
 
-`film/index.html` + `film/film.js`: egen liten app som visar vad som finns på
-streamingtjänsterna i Sverige. Öppnas från raden med appar i TV-popupen
-(`filmOppna` i `js/styrning.js`). Titlar och tjänster kommer från TMDB, priser
-från Movie of the Night och IMDb-betyg från OMDb. Nycklarna matas in i appen och delas via Homeys
-Logic-variabel `film_app_v1` – de får aldrig läggas i repot. Egna betyg (betyg =
-sedd), listan Sparade och valda tjänster sparas per person i `film_sedda_v2` och slås ihop rad för rad. Demoläge:
-`film/index.html?demo=1`. Bara ägarens enheter får välja
-person, andra låses med en personlig länk från Inställningar (v1062). Länken fungerar också
-för någon utanför hemmet (sedan v1058): deras telefon går via minidatorn, se `film/server/README.md`, prov:
-`node film/server/prov.js`. Appen har egna färger (Biosalong, sedan v1051) och
-följer inte dashboardens. Tips mellan personer (v1.2.0) ligger som egna rader
-i samma variabel, se "Tips" i `film/film.js`. Nya radtyper måste också in i
-`film/server/rader.js`, och den ligger på minidatorn: den ska uppdateras först. Svajpa (v1.4.0) är ett eget
-avsnitt i `film/film.js` och tar sina förslag från `slumpaFram`.
+Ligger i repot `film` (mwennberg8.github.io/film) med egen `CLAUDE.md` och version. Öppnas från raden med appar i
+TV-popupen (`filmOppna` i `js/styrning.js`). Den flyttade dit för att Android räknar allt under `/dashboard/` till
+Dashboard-appen, också aviseringarna. Lagringen delas, för domänen är densamma.
 
-**Aviseringar** (sedan v1.9.0): minidatorn skickar dem (`film/server/avis.js`), `film/avis.js` tar emot. Den är en egen
-service worker för `film/avis/`, så att dashboardens `sw.js` och dess prenumeration är orörda. Appen frågar en gång, sedan finns valet
-under Inställningar. En ny tjänst i `TJANSTER` ska också in i `film/server/tjanster.js`.
-
-**På tv** (sedan v1.5.0): samma sida med `?tv=1`, som också laddar `film/tv/tv.js` (fjärrkontroll, koppling)
-och `film/tv/tv.css`. Tv:n är den fasta personen `tv` (`TVID`): inga egna betyg, räknas inte i `personer()`.
-Den kopplas med en QR-kod som ägarens telefon öppnar (`visaTvPar`) och synkar sedan som en inbjuden. Android-appen
-ligger i `film/tv/app` (`bygg.sh`) och blir `film/tv.apk`. Nyckeln den signeras med ligger **inte** i repot.
-Höj `versionCode` när appen byggs om. Prova allt nytt i filmappen också med `?tv=1` i 960 × 540.
-
-**Länkar till tjänsterna** (sedan v1.6.0): på Android pekar de på tjänstens egen app (`app` i `TJANSTER`, `utlank`), med webbsidan
-som reserv. TV4, SVT och Viaplay slås upp i `film/lankar/*.json`, som `.github/workflows/film-lankar.yml` hämtar på nytt varje måndag.
-
-**Egen version:** höj `FILM_VERSION` i `film/film.js` (`v1.0.0` → `v1.1.0`) vid
-varje ändring i `film/`, och låt `APP_VERSION` vara. Rör ändringen också `js/`
-eller `index.html` (till exempel knappen i TV-popupen) höjs båda. Versionerna
-till och med v1073 delade nummer med dashboarden.
+I `film/` här finns bara det som behövs för att den gamla adressen ska **fungera som förut**, för dem som redan använder den,
+tv-appen och väggplattan. Ta inte bort det: `index.html` laddar sidan från den nya platsen, och `avis.js` med sina två
+bilder tar emot aviseringarna där.
 
 ## Göteborg: `gbg/gbg.html`
 
@@ -127,7 +102,6 @@ En rad som börjar med versionen och sammanfattar vad som ändrats och varför:
 
 - `v765: …` för Gottskär
 - `gbg v1.82.0: …` för Göteborg
-- `film v1.1.0: …` för Film & Serier
 
 Arbeta på en egen gren om inget annat sägs. Pusha till `main` när ägaren ber om
 att ändringen ska bli live.

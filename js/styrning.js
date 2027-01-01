@@ -812,7 +812,9 @@ function filmKnapp(){
 }
 function filmOppna(){
   if(FJ_RAM){rumToast('Inte i förhandsvisningen');return;}
-  var u='film/index.html?fran=dashboard&tema='+(curTheme==='light'?'light':'dark')
+  /* Egen adress sedan v1076, så att Android skiljer appen från Dashboard. Väggplattan stannar
+     på den gamla, annars får den en adressrad (se film/index.html). */
+  var u=(IS_SAMSUNG_TABLET?'film/index.html':'../film/')+'?fran=dashboard&tema='+(curTheme==='light'?'light':'dark')
     +(IS_SAMSUNG_TABLET?'&vagg=1':'')+(isDemo()?'&demo=1':'');
   /* I plattramen på telefonen är dashboarden en iframe – appen ska ha hela skärmen. */
   try{(window.top&&window.top!==window?window.top:window).location.href=new URL(u,location.href).href;}
