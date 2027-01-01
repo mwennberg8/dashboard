@@ -4755,7 +4755,7 @@ body.vaggplatta .hus-tomte .tt-vink{animation:none}
 /* v980: TV:ns fjärrkontroll och Förbrukning & historik i nya stilen. */
 #dlg.zkpop .gtv-k,#dlg.zkpop .gtv-a{background:var(--zk-kort);border-color:transparent;box-shadow:var(--zk-skugga);color:var(--ink)}
 /* v1045: RINGEN – tv-fjärren (gtvHTML i js/styrning.js). */
-#dlg.zkpop.nohead .dlg-body{padding-top:0;max-height:calc(100vh - 130px)}
+#dlg.zkpop.nohead .dlg-body{padding-top:0;max-height:calc(100vh - 114px)}
 .tvf{display:flex;flex-direction:column;gap:18px}
 .tvf-kort{background:var(--zk-kort);box-shadow:var(--zk-skugga);border-radius:20px}
 #dlg.zkpop .tvf .gtv-k{background:none;border:0;box-shadow:none;height:auto}
@@ -4781,10 +4781,15 @@ body.vaggplatta .hus-tomte .tt-vink{animation:none}
 .tvf-ring{position:relative;grid-column:1/4;justify-self:center;width:min(244px,100%);aspect-ratio:1;border-radius:50%;overflow:hidden;background:var(--zk-kort)}
 /* v1052: volymen har samma kant och skugga som ringen, annars flöt den ihop med
    bakgrunden. Mörkt läge behöver en djupare skugga för att det ska synas. Kroppen
-   går ut lite i sidled, så att den inte klipper skuggan och kanten rakt av. */
+   går ut lite i sidled och nedåt, så att den inte klipper skuggan och kanten rakt av. */
 .tvf-ring,.tvf-vol{box-shadow:0 0 0 1px var(--line-soft),0 10px 26px -12px rgba(8,11,17,.75)}
 :root[data-theme="light"] :is(.tvf-ring,.tvf-vol){box-shadow:0 0 0 1px var(--line-soft),0 10px 26px -14px rgba(20,26,38,.45)}
-#dlg.zkpop.nohead .dlg-body{margin-left:-14px;margin-right:-14px;padding-left:14px;padding-right:14px}
+/* v1079: resten av knapparna har samma kant och skugga (Markus ville att de ska
+   synas lika tydligt). Skuggan är lite kortare, för de är lägre och sitter tätare. */
+.tvf{--tvf-lyft:0 0 0 1px var(--line-soft),0 7px 16px -8px rgba(8,11,17,.75)}
+:root[data-theme="light"] .tvf{--tvf-lyft:0 0 0 1px var(--line-soft),0 7px 16px -9px rgba(20,26,38,.45)}
+.tvf :is(.tvf-remsa,.tvf-ambi),#dlg.zkpop .tvf .tvf-appar .gtv-a{box-shadow:var(--tvf-lyft)}
+#dlg.zkpop.nohead .dlg-body{margin-left:-14px;margin-right:-14px;padding-left:14px;padding-right:14px;margin-bottom:-16px;padding-bottom:16px}
 .tvf-vol{display:flex;flex-direction:column;align-items:center;border-radius:30px;overflow:hidden}
 /* v1068: varje knapp är exakt sin halva, så att tryckfärgen fyller den.
    v1078: färgen går i en mjuk båge runt ordet Volym (Markus valde den). Bågen är
@@ -4813,7 +4818,7 @@ body.vaggplatta .hus-tomte .tt-vink{animation:none}
 #dlg.zkpop .tvf .tvf-ok.tryckt{background:color-mix(in srgb,var(--acc) 62%,var(--ink))!important}
 .tvf-fyra{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .tvf-fyra>div{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:11.5px;font-weight:650;color:var(--dim)}
-#dlg.zkpop .tvf .tvf-fyra .gtv-k{flex:none;width:100%;height:52px;border-radius:26px;background:var(--zk-kort);box-shadow:var(--zk-skugga)}
+#dlg.zkpop .tvf .tvf-fyra .gtv-k{flex:none;width:100%;height:52px;border-radius:26px;background:var(--zk-kort);box-shadow:var(--tvf-lyft)}
 #dlg.zkpop .tvf .tvf-fyra .tvf-av{color:var(--hot-t);background:color-mix(in srgb,var(--hot) 15%,transparent)}
 .tvf-remsa{display:flex;height:58px;overflow:hidden}
 #dlg.zkpop .tvf .tvf-remsa .gtv-k{position:relative;border-radius:0}
@@ -4827,7 +4832,7 @@ body.vaggplatta .hus-tomte .tt-vink{animation:none}
 .tvf-ambi b{font-size:13px;font-weight:700;color:var(--dim);min-width:42px;text-align:right;font-variant-numeric:tabular-nums}
 .tvf-appar{display:grid;grid-template-columns:1fr 1fr 1fr 1.2fr;gap:7px}
 #dlg.zkpop .tvf-appar .gtv-a{display:flex;flex-direction:column;align-items:center;gap:6px;height:auto;padding:10px 0 9px;border-radius:16px;font-size:11px;letter-spacing:-.015em;font-weight:680}
-#dlg.zkpop .tvf-appar .gtv-a.nu{box-shadow:inset 0 0 0 2px var(--acc)}
+#dlg.zkpop .tvf .tvf-appar .gtv-a.nu{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc),var(--tvf-lyft)}
 /* Låga skärmar: lite tätare, så att inget hamnar utanför. */
 @media (max-height:790px){.tvf{gap:13px}}
 #dlg.zkpop .cmp-hero{background:var(--zk-kort);border-color:transparent;border-radius:16px;box-shadow:var(--zk-skugga)}
