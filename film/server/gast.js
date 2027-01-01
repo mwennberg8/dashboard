@@ -8,7 +8,7 @@
      UT/gast.json         det inbjudna har skickat, hämtas av brygga.js
 
    POST /synk  Authorization: Bearer <koden i länken>   {rader:{…}}
-     200 {id, rader, falt, mina}   401 okänd kod   403 avstängd   429 för många */
+     200 {id, rader, falt, mina, push}   401 okänd kod   403 avstängd   429 för många */
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
 const { egna, nyare, synlig } = require('./rader.js');
 
@@ -49,7 +49,7 @@ function synk(kod, kropp) {
   /* Listorna Sparade, tjänsterna och tipsen är personliga och lämnas bara till den det gäller. */
   const alla = Object.assign({}, h.rader, gast), rader = {};
   for (const k of Object.keys(alla)) { const v = synlig(k, alla[k], [i.id]); if (v) rader[k] = v; }
-  return [200, { id:i.id, rader, falt:h.falt, mina:h.mina }];
+  return [200, { id:i.id, rader, falt:h.falt, mina:h.mina, push:h.push || '' }];
 }
 
 const server = http.createServer((q, s) => {
