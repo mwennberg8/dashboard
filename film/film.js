@@ -24,7 +24,7 @@
 'use strict';
 /* Appens egen version. Höjs vid varje ändring i film/, i stället för dashboardens
    APP_VERSION. Visas längst ner på sidan Tjänster. */
-const FILM_VERSION = 'v1.8.0';
+const FILM_VERSION = 'v1.9.0';
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
 const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
@@ -52,6 +52,7 @@ const IK = {
   svajp:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7.5" y="4" width="9" height="16" rx="2"/><path d="M4 9 1.8 12 4 15M20 9l2.2 3-2.2 3"/></svg>',
   tarning:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8.8 8.8h.01M15.2 8.8h.01M12 12h.01M8.8 15.2h.01M15.2 15.2h.01" stroke-width="2.6"/></svg>',
   angra:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>',
+  klocka:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16.500V11a6 6 0 0 1 12 0v5.500l1.500 1.500h-15zM10 20.500h4"/></svg>',
   kryss:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>',
   ut:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 16 17 7M9 7h8v8"/></svg>',
   spela:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5Z"/></svg>',
@@ -118,6 +119,7 @@ const mina = () => { const id = jagId(), r = id && seddData()['j.' + id]; return
      'j.x7k2'    : [[tjänster], ändrat]    saknas den gäller de gemensamma (mina ovan)
      'm603.x7k2' : [betyg, ändrat, sedd]   betyg 0 = borttaget
      'sm603.x7k2': [1, ändrat, sparad]     i personens lista Sparade, 0 = borttagen
+     'nab12cd34.x7k2': [[adress, nyckel, hemlighet], ändrat]   en enhet med aviseringar, 0 = av
    Det borttagna ligger kvar så att en annan skärm inte lägger tillbaka det. Slås ihop
    rad för rad, till skillnad från fälten ovan: två telefoner kan sätta betyg samtidigt.
    Betygen från v1042–v1049 hade ingen person (film_sedda_v1, 'm603'). De läses in
@@ -126,7 +128,7 @@ const SEDDSPAR = 'film_sedda_v2', SEDDGAMMAL = 'film_sedda_v1', UTANNAMN = '0';
 /* [allt från båda, om b hade något nyare än a] */
 function slaIhop(a, b) {
   const ut = Object.assign({}, a); let nytt = false;
-  for (const k of Object.keys(b || {})) if (/^(p|j|[srb]?[mt]\d+)\.[a-z0-9]+$/.test(k) && Array.isArray(b[k]) && (!a[k] || b[k][1] > a[k][1])) { ut[k] = b[k]; nytt = true; }
+  for (const k of Object.keys(b || {})) if (/^(p|j|n[a-z0-9]{8}|[srb]?[mt]\d+)\.[a-z0-9]+$/.test(k) && Array.isArray(b[k]) && (!a[k] || b[k][1] > a[k][1])) { ut[k] = b[k]; nytt = true; }
   return [ut, nytt];
 }
 const franGammal = (o) => Object.fromEntries(Object.keys(o || {}).filter((k) => /^[mt]\d+$/.test(k)).map((k) => [k + '.' + UTANNAMN, o[k]]));
@@ -197,7 +199,7 @@ function taOverLista() {
   andraSedda((l, nu) => { g.forEach((k, i) => { if (!har.includes(k) && !betygAv(k, id)) l['s' + k + '.' + id] = [1, nu, nu - 1 - i]; }); });
   satt('lista', []);
 }
-function valjJag(id) { if (DEMO) DEMOJAG = id; else { JAGVAL = id; lsSet('film_jag', id); } }
+function valjJag(id) { if (DEMO) DEMOJAG = id; else { JAGVAL = id; lsSet('film_jag', id); if (AVIS.pa) setTimeout(() => (jagId() ? avisKolla() : avisSkriv(0)), 0); } }
 /* Lägger betygen utan namn på den som använder enheten. */
 function taOverBetyg() {
   const id = jagId(); if (!id) return;
@@ -275,7 +277,7 @@ async function synkaGast(g) {
     if (GAST !== g) return false;
     const ny = !g.id; if (ny) { g.id = d.id; lsSet(GASTSPAR, g); }
     const kvar = osant(d.rader); if (Object.keys(kvar).length) d = await fraga(kvar);
-    GASTDAR = d.rader;
+    GASTDAR = d.rader; sattPushnyckel(d.push);
     let [ihop, nytt] = slaIhop(SEDDA, d.rader); if (nytt) { SEDDA = ihop; lsSet(SEDDSPAR, SEDDA); }
     if (JAGVAL !== g.id) valjJag(g.id);
     for (const [f, v] of Object.entries({ ...d.falt, mina:d.mina })) if (f in FALT && v && JSON.stringify(v) !== JSON.stringify(val(f))) { S[f] = { v, t:Date.now() }; nytt = true; }
@@ -484,6 +486,7 @@ async function synkaNu() {
   if (slaIhop(sdar, skickat)[1]) try { await spara(sv, SEDDSPAR, skickat); } catch (e) { gick = false; }
   const adr = Object.values(alla || {}).find((x) => x && x.name === 'film_adress_v1'), [bv, bdar] = las(BJUDSPAR);
   BJUDADRESS = adr && /^https:\/\/[a-z0-9.-]+\.ts\.net(:\d+)?(\/[\w/-]*)?$/.test(adr.value) ? adr.value : '';
+  const pn = Object.values(alla || {}).find((x) => x && x.name === 'film_push_v1'); sattPushnyckel(pn && pn.value);
   const nyInbj = Object.keys(INBJ).some((id) => !bdar[id] || INBJ[id][1] > bdar[id][1]);
   for (const id of Object.keys(bdar)) if (Array.isArray(bdar[id]) && (!INBJ[id] || bdar[id][1] > INBJ[id][1])) INBJ[id] = bdar[id];
   INBJLAST = true; const hadeAgare = !!INBJ.agare; if (kollaAgare()) nytt = true;
@@ -1199,6 +1202,8 @@ function tipsRad(k) {
   const x = tipsTill(jagId()).find((y) => y.k === k); if (!x) return '';
   return '<div class="tipsnot">' + x.fran.map((y) => '<p><i style="background:' + fargAv(y.id) + '">' + bokstav(y.id) + '</i><span><b>' + esc(namnPa(y.id)) + ' tipsar dig</b>' + (y.text ? '<br>”' + esc(y.text) + '”' : '') + '</span></p>').join('') + '</div>';
 }
+/* Öppnas titeln från en avisering kommer tipset ofta först med synken. */
+function fyllTipsrad() { const e = $('tipsrad'); if (e && !e.firstChild && titelInfo) e.innerHTML = tipsRad(titelInfo.k); }
 /* Rutan där man väljer vem som får tipset. */
 let TIPSA = null;
 function oppnaTips() {
@@ -2096,7 +2101,7 @@ document.addEventListener('keydown', (e) => {
 let forstaSynk = false;
 function hamtaBetyg(minst = 0) {
   if (!forstaSynk || Date.now() - SYNKAD < minst) return;
-  synka().then((nytt) => { if (nytt) { if (!hem.hidden) ritaTips(); if (location.hash === '#slumpa') ritaSlumpa(); if (location.hash === '#sedda') visaSedda(); else if (location.hash === '#minlista') { if (jagId()) visaLista(); } else if (!byterJag) ritaVem(); } });
+  synka().then((nytt) => { if (nytt) { if (!hem.hidden) ritaTips(); fyllTipsrad(); if (location.hash === '#slumpa') ritaSlumpa(); if (location.hash === '#sedda') visaSedda(); else if (location.hash === '#minlista') { if (jagId()) visaLista(); } else if (!byterJag) ritaVem(); } });
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) return; hamtaBetyg(3e4); if (!hem.hidden && HEMMARKE && HEMMARKE !== 'start') visaHem(); });   // ny dag, nya förslag
 let ritaVagar = () => {};
@@ -2180,7 +2185,7 @@ async function visaTitel(typ, id) {
     + '<div class="sida"><h2 class="namn">' + esc(titel) + '</h2>'
     + '<p class="fakta"><span class="betyg" id="betyg">' + (harImdb() ? '' : tmdbBetyg()) + '</span>' + fakta.map((x) => '<span>' + esc(x) + '</span>').join('') + '</p>'
     + (genrer ? '<p class="genrer">' + esc(genrer) + '</p>' : '')
-    + tipsRad(typ[0] + id) + '<div class="delar"><section id="vagar">' + varFinns(e, titel, null, om) + '</section><div>'
+    + '<div id="tipsrad">' + tipsRad(typ[0] + id) + '</div><div class="delar"><section id="vagar">' + varFinns(e, titel, null, om) + '</section><div>'
     + '<section class="mittb" id="mittbetyg">' + betygRad(typ[0] + id) + '</section>'
     + '<section class="del" id="handlingen"' + (t.overview || (trailer && !TVLAGE) ? '' : ' hidden') + '><h3>Handling</h3><p class="text" id="handling">' + esc(t.overview || '') + '</p>'
     + (trailer && !TVLAGE ? '<div class="knappar"><a class="knapp" ' + utlank('https://www.youtube.com/watch?v=' + trailer.key, TJ.youtube.app) + '>' + IK.spela + 'Se trailern</a></div>' : '') + '</section>'
@@ -2228,10 +2233,10 @@ async function visaTjanster() {
   const jag = ++tur; topp('Tjänster', true);
   const harNyckel = DEMO || val('nyckel');
   const vem = '<div class="kort" id="vemkort">' + vemKort() + '</div>', g = gast();
-  ovrig.innerHTML = g ? '<div id="tjval"></div><div id="installkort"></div>' + vem + temaKort() : temaKort() + vem + '<div id="bjudkort"></div><div id="tjval"></div><div id="nycklar"></div><div id="installkort"></div>';
+  ovrig.innerHTML = g ? '<div id="tjval"></div><div id="installkort"></div>' + vem + '<div id="aviskort"></div>' + temaKort() : temaKort() + vem + '<div id="aviskort"></div><div id="bjudkort"></div><div id="tjval"></div><div id="nycklar"></div><div id="installkort"></div>';
   if (TVLAGE) ovrig.innerHTML = '<div id="tjval"></div>';
   if (AGARE && !INBJLAST) hamtaBetyg();
-  ritaInstall(); ritaBjud();
+  ritaInstall(); ritaBjud(); ritaAvis();
   if (!g && !TVLAGE) $('nycklar').innerHTML = DEMO ? '<div class="kort"><h3>Demo</h3><p>Titlarna är påhittade. Koppla till filmdatabasen för att se vad som finns på riktigt.</p><div class="knappar"><button class="knapp pri" data-gor="demoslut">Avsluta demon</button></div></div>'
     : '<div class="kort"><h3>Priser och direktlänkar</h3><p>Valfritt. Med en gratis nyckel från <a class="lank" style="min-height:0" target="_blank" rel="noopener" href="https://developers.movieofthenight.com">Movie of the Night</a> visas priset för att hyra och köpa, och knapparna öppnar rätt titel direkt. Det gäller bland annat Apple TV, Prime Video, Netflix, Disney+, HBO Max och SkyShowtime.</p>'
       + nyckelForm('prisnyckel', val('prisnyckel') ? 'Byt nyckel (en är sparad)' : 'Prisnyckel') + '</div></form></div>'
@@ -2284,7 +2289,7 @@ function visa_() {
   const h = location.hash, m = /^#(film|serie)\/(\d+)$/.exec(h), a = /^#alla\/(\w+)$/.exec(h);
   const hemma = !m && !a && h !== '#minlista' && h !== '#sedda' && h !== '#tjanster' && h !== '#sokning' && h !== '#slumpa' && h !== '#slumpfilter' && h !== '#svajpa' && !(TVLAGE && h === '#installningar');
   if (SENAST === '' && !hem.hidden) hemScroll = scrollY;
-  stangTipsark(); stangSett();
+  stangTipsark(); stangSett(); stangAvis();
   if (h.startsWith('#bjud/')) { visaBjuden(h); return; }
   if (h.startsWith('#tv/')) { visaTvPar(h); return; }
   document.title = APPNAMN;
@@ -2298,7 +2303,7 @@ function visa_() {
   else visaHem();
   scrollTo(0, hemma ? hemScroll : 0);
   SENAST = hemma ? '' : h; if (hemma) stegIn = 0;
-  kalla(); ritaInstall();
+  kalla(); ritaInstall(); if (hemma) avisFraga();
 }
 /* Hur många steg in i appen man är: pilen går bakåt så länge det finns något att
    gå tillbaka till, annars hem. */
@@ -2325,6 +2330,95 @@ function valjTema(k) {
   for (const b of document.querySelectorAll('[data-utseende]')) b.setAttribute('aria-pressed', b.dataset.utseende === k);
 }
 try { matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => temaSatt()); } catch (e) {}
+
+/* ===================== Aviseringar =====================
+   Minidatorn skickar en avisering när någon tipsar en, och när något man sparat kommer till en
+   av ens tjänster (server/avis.js). Här slås de på för enheten: webbläsaren ger en adress att
+   skicka till, och den sparas som en egen rad ('n<enhet>.<person>', se ovan). Meddelandet tas
+   emot av avis.js. Saknas minidatorns nyckel syns ingenting av det här. */
+const AVISSPAR = 'film_avis', PUSHSPAR = 'film_push_v1';
+let AVIS = lsGet(AVISSPAR, null) || {};   // { id: enheten, pa: 1, fragad: 1 }
+let PUSHNYCKEL = lsGet(PUSHSPAR, ''), avisFel = '', avisJobb = false;
+const sparaAvis = (o) => { AVIS = { ...AVIS, ...o }; lsSet(AVISSPAR, AVIS); };
+function sattPushnyckel(n) {
+  if (typeof n !== 'string' || !/^[\w-]{87}$/.test(n) || n === PUSHNYCKEL) return;
+  PUSHNYCKEL = n; lsSet(PUSHSPAR, n); setTimeout(ritaAvis, 0);
+}
+/* Väggplattan och tv:n är allas och ska inte ha några. */
+const avisPlats = () => !DEMO && !TVLAGE && Q.get('vagg') !== '1' && self === top && !!PUSHNYCKEL && !!jagId();
+const avisKan = () => 'serviceWorker' in navigator && 'PushManager' in window && typeof Notification !== 'undefined' && isSecureContext;
+const avisRad = () => 'n' + AVIS.id + '.' + jagId();
+async function avisReg() {
+  const r = await navigator.serviceWorker.register('avis.js', { scope:'./avis/', updateViaCache:'none' });
+  if (!r.active) await new Promise((ja, nej) => {
+    const w = r.installing || r.waiting; setTimeout(() => nej(new Error('tog för lång tid')), 10000);
+    const kolla = () => { if (r.active || w.state === 'activated') ja(); else if (w.state === 'redundant') nej(new Error('gick inte att starta')); }; w.addEventListener('statechange', kolla); kolla();
+  });
+  return r;
+}
+/* Ser till att webbläsaren har en prenumeration för rätt nyckel, och att raden stämmer. ny = gör om den. */
+async function avisTeckna(ny) {
+  const r = await avisReg(), nyckel = Uint8Array.from(atob(PUSHNYCKEL.replace(/-/g, '+').replace(/_/g, '/') + '='), (c) => c.charCodeAt(0));
+  let p = await r.pushManager.getSubscription();
+  const gammal = p && p.options && p.options.applicationServerKey;
+  if (p && (ny || (gammal && String(new Uint8Array(gammal)) !== String(nyckel)))) { await p.unsubscribe(); p = null; }
+  if (!p) p = await r.pushManager.subscribe({ userVisibleOnly:true, applicationServerKey:nyckel });
+  const j = p.toJSON(), v = [j.endpoint, j.keys.p256dh.replace(/=+$/, ''), j.keys.auth.replace(/=+$/, '')];
+  if (!AVIS.id) sparaAvis({ id:[...crypto.getRandomValues(new Uint8Array(8))].map((x) => (x % 36).toString(36)).join('') });
+  avisSkriv(v);
+}
+/* v = adressen eller 0. Har enheten bytt person ska den förra inte få något hit. */
+function avisSkriv(v) {
+  const rad = avisRad(), l = seddData(), andra = Object.keys(l).filter((n) => n.startsWith('n' + AVIS.id + '.') && n !== rad && l[n][0]);
+  if (!andra.length && JSON.stringify((l[rad] || [0])[0]) === JSON.stringify(v)) return;
+  andraSedda((alla, nu) => { const satt_ = (n, x) => { alla[n] = [x, Math.max(nu, alla[n] ? alla[n][1] + 1 : 0)]; }; andra.forEach((n) => satt_(n, 0)); if (jagId()) satt_(rad, v); });
+}
+async function avisPa() {
+  if (avisJobb) return; avisJobb = true; avisFel = ''; let gick = false;
+  try {
+    const lov = await Notification.requestPermission();   // först, medan trycket räknas
+    if (lov === 'granted') { ritaAvis(); await avisTeckna(); sparaAvis({ pa:1 }); gick = true; await synka(); }
+    else if (lov !== 'denied') avisFel = 'Webbläsaren fick inget svar. Försök igen.';
+  } catch (e) { avisFel = 'Det gick inte att slå på aviseringar (' + ((e && e.message) || e) + ').'; }
+  avisJobb = false; sparaAvis({ fragad:1 }); stangAvis(); ritaAvis();
+  toast(gick ? 'Aviseringarna är på. Den första kommer om en liten stund.' : Notification.permission === 'denied' ? 'Aviseringar är blockerade i webbläsaren' : 'Det gick inte att slå på aviseringar');
+}
+async function avisAv() {
+  sparaAvis({ pa:0 }); avisFel = ''; avisSkriv(0); ritaAvis(); toast('Aviseringarna är av');
+  try { const p = await (await avisReg()).pushManager.getSubscription(); if (p) await p.unsubscribe(); } catch (e) {}
+}
+/* Varje gång appen öppnas: webbläsaren kan ha bytt adress, och minidatorn stänger av en som slutat svara. */
+async function avisKolla() {
+  if (!AVIS.pa || avisJobb || !avisPlats() || !avisKan() || SPARLAGE === 'fel') return;
+  avisJobb = true;
+  try {
+    if (Notification.permission !== 'granted') { avisSkriv(0); sparaAvis({ pa:0 }); }
+    else { const r = seddData()[avisRad()]; await avisTeckna(!!r && r[0] === 0); }
+  } catch (e) {} finally { avisJobb = false; ritaAvis(); }
+}
+/* Frågan ställs en gång, på startsidan. Sedan finns valet under Tjänster. */
+function avisFraga() {
+  if (!forstaSynk || hem.hidden || document.hidden || AVIS.fragad || AVIS.pa || !avisPlats() || !avisKan() || Notification.permission === 'denied' || document.querySelector('dialog[open]')) return;
+  let d = $('avisark'); if (!d) { d = document.createElement('dialog'); d.id = 'avisark'; d.className = 'ark'; d.setAttribute('aria-labelledby', 'avisrubrik'); document.body.append(d); d.addEventListener('cancel', () => sparaAvis({ fragad:1 })); }
+  d.innerHTML = '<div><div class="ark-h"><span class="avisik">' + IK.klocka + '</span><div><h2 id="avisrubrik" tabindex="-1">Vill du ha aviseringar?</h2><p>Du får veta när någon tipsar dig, och när något du har sparat kommer till en av dina tjänster.</p></div></div>'
+    + '<button class="knapp pri" data-gor="avispa" style="margin-top:18px">Ja, slå på</button><button class="knapp" data-gor="avisnej">Inte nu</button><p class="avisnot">Du kan ändra dig under Tjänster.</p></div>';
+  d.showModal(); $('avisrubrik').focus({ preventScroll:true });
+}
+const stangAvis = () => { const d = $('avisark'); if (d && d.open) d.close(); };
+function ritaAvis() {
+  const e = $('aviskort'); if (!e) return; if (!avisPlats()) { e.innerHTML = ''; return; }
+  const nekad = avisKan() && Notification.permission === 'denied', pa = !!AVIS.pa && !nekad, kn = (k, t, pri) => '<div class="knappar"><button class="knapp' + (pri ? ' pri' : '') + '" data-gor="' + k + '"' + (avisJobb ? ' disabled' : '') + '>' + t + '</button></div>';
+  e.innerHTML = '<div class="kort"><h3>Aviseringar</h3><p>' + (!avisKan() ? (TELEFON_IOS && !iFonster() ? 'På iPhone fungerar de när appen ligger på hemskärmen. Tryck på Dela, välj Lägg till på hemskärmen och öppna appen därifrån.' : 'Den här webbläsaren kan inte ta emot aviseringar.') + '</p>'
+    : nekad ? 'De är blockerade i webbläsaren. Tryck på ikonen till vänster om adressen, eller håll ner appens ikon och välj appinfo, och tillåt aviseringar. Öppna sedan appen igen.</p>'
+    : pa ? 'På för den här enheten. Du får veta när någon tipsar dig, och när något du har sparat kommer till en av dina tjänster.</p>' + kn('avisav', 'Stäng av')
+    : 'Få veta när någon tipsar dig, och när något du har sparat kommer till en av dina tjänster. Gäller bara den här enheten.</p>' + kn('avispa', 'Slå på', 1))
+    + (avisFel ? '<p class="fel" role="alert">' + esc(avisFel) + '</p>' : '') + '</div>';
+}
+/* Ett tryck på en avisering när appen redan är öppen. */
+if ('serviceWorker' in navigator && !TVLAGE) navigator.serviceWorker.addEventListener('message', (e) => {
+  const h = e.data && e.data.filmGa; if (typeof h !== 'string' || !/^#[\w/]*$/.test(h)) return;
+  if (h !== (location.hash || '#')) { stegIn++; location.hash = h; } hamtaBetyg();
+});
 
 /* ===================== Installation =====================
    Appen ligger under dashboardens adress, och Chromes meny kan därför säga att
@@ -2436,6 +2530,9 @@ document.addEventListener('click', (ev) => {
   else if (d.gor === 'taover') { taOverBetyg(); toast('Betygen är dina nu'); ritaVem(); if (location.hash === '#sedda') visaSedda(); }
   else if (d.gor === 'bortperson') { const id = jagId(); andraSedda((l, nu) => { l['p.' + id] = ['', nu]; }); bytTill(''); }
   else if (d.gor === 'seddrensa') { SF = SEDDTOMT(); ritaSedda(); }
+  else if (d.gor === 'avispa') avisPa();
+  else if (d.gor === 'avisnej') { sparaAvis({ fragad:1 }); stangAvis(); }
+  else if (d.gor === 'avisav') avisAv();
   else if (d.gor === 'installera') installera();
   else if (d.gor === 'installdolj') { lsSet('film_install_dolj', 1); ritaInstall(); }
   else if (d.gor === 'kopiera') kopieraAdress();
@@ -2555,6 +2652,6 @@ function demoPriser(typ, id) {
 /* ===================== Start ===================== */
 try { history.scrollRestoration = 'manual'; } catch (e) {}
 /* Startsidan och listorna ritas om när något nytt kom, en öppen titel bara delvis. */
-function efterSynk(nytt) { forstaSynk = true; if (nytt) { UTBUD = val('nyckel') ? UTBUD : null; HEMMARKE = ''; if (!hem.hidden || location.hash === '#tjanster' || location.hash === '#minlista' || location.hash === '#sedda' || location.hash === '#slumpa') visa_(); else ritaVem(); } }
+function efterSynk(nytt) { forstaSynk = true; if (nytt) { UTBUD = val('nyckel') ? UTBUD : null; HEMMARKE = ''; if (!hem.hidden || location.hash === '#tjanster' || location.hash === '#minlista' || location.hash === '#sedda' || location.hash === '#slumpa') visa_(); else { ritaVem(); fyllTipsrad(); } } avisKolla().then(avisFraga); }
 visa_();
 synka().then(efterSynk);

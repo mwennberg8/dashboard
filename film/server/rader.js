@@ -1,7 +1,10 @@
 'use strict';
 /* Raderna i film_sedda_v2 (se film/film.js) och vad en inbjuden får skriva.
    Används av både gast.js, som tar emot, och brygga.js, som inte litar på gast.js. */
-const RAD = /^(p|j|[srb]?[mt]\d{1,9})\.([a-z0-9]{1,12})$/;
+const RAD = /^(p|j|n[a-z0-9]{8}|[srb]?[mt]\d{1,9})\.([a-z0-9]{1,12})$/;
+/* Hit får en avisering skickas: webbläsarnas egna tjänster. Adressen kommer utifrån, och
+   bryggan står på hemnätet, så inget annat får släppas igenom. */
+const PUSH = /^https:\/\/(fcm\.googleapis\.com|[a-z0-9]+\.google\.com|updates\.push\.services\.mozilla\.com|[a-z0-9-]+\.push\.apple\.com|[a-z0-9.-]+\.notify\.windows\.com)\/[\w\-.~:/?=&%+]{1,900}$/;
 const MAX_RADER = 20000, MAX_TIPS = 20, MAX_HALSNING = 140;
 const heltal = (x) => Number.isSafeInteger(x) && x >= 0;
 
@@ -15,6 +18,11 @@ function rad(nyckel, v, nu) {
   }
   if (m[1] === 'j') {
     return Array.isArray(v[0]) && v[0].length <= 100 && v[0].every((x) => typeof x === 'string' && /^[\w:.+-]{1,40}$/.test(x)) ? [v[0].slice(), t] : null;
+  }
+  /* En enhet som vill ha aviseringar: adress, nyckel och hemlighet från webbläsaren. 0 = avslaget. */
+  if (m[1][0] === 'n') {
+    if (v[0] === 0) return [0, t];
+    return Array.isArray(v[0]) && v[0].length === 3 && v[0].every((x) => typeof x === 'string') && PUSH.test(v[0][0]) && /^[\w-]{87}$/.test(v[0][1]) && /^[\w-]{22}$/.test(v[0][2]) ? [v[0].slice(), t] : null;
   }
   /* Ett tips: vem som får det, när det skickades och en hälsning. */
   if (m[1][0] === 'r') {
@@ -43,7 +51,7 @@ function nyare(a, b) {
   return ut;
 }
 /* Raden som någon av personerna i vilka får se den, eller null. Namn och betyg får alla se.
-   Sparade, tjänster och stängda tips är personens egna. Av andras tips syns bara de
+   Sparade, tjänster, stängda tips och enheter med aviseringar är personens egna. Av andras tips syns bara de
    som är till en själv, inte vilka fler som fick dem. */
 function synlig(k, v, vilka) {
   const m = RAD.exec(k); if (!m || !Array.isArray(v)) return null;
@@ -52,4 +60,4 @@ function synlig(k, v, vilka) {
   const till = v[0].filter((x) => Array.isArray(x) && vilka.includes(x[0]));
   return till.length ? [till, v[1]] : null;
 }
-module.exports = { RAD, egna, nyare, synlig };
+module.exports = { RAD, rad, egna, nyare, synlig };
