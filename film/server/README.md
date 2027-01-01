@@ -1,6 +1,6 @@
 # Film & Serier för inbjudna
 
-Den som bjuds in från sidan Tjänster får en länk med en egen kod. Appen (GitHub
+Den som bjuds in från sidan Inställningar får en länk med en egen kod. Appen (GitHub
 Pages) skickar och hämtar betyg via minidatorn i Gottskär, som lägger dem i Homey.
 
     telefonen -> Tailscale Funnel :8443/film -> rele -> gast -> ut/gast.json
