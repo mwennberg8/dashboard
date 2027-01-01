@@ -87,6 +87,12 @@ den om direkt.
 Delas av båda husen. Den hämtar från nätet först och använder cachen bara
 offline. Ändras listan `SKAL`, höj `CACHE` (`dashboard-v3` → `dashboard-v4`).
 
+## Aviseringarnas tillåtelse (sedan v1077 / gbg v1.121.0)
+
+På Android delar alla våra appar på domänen en tillåtelse, och Chrome tar den från appen som öppnades senast. `avisVakt` i
+`js/sidan.js` och `gbgSwReg` i `gbg/gbg.html` laddar därför `/film/avisvakt.js` från repot `film`, som frågar om den har
+nollställts. Dashboardens egna notiser minns att de är på i `push_pa_v1`.
+
 ## Innan du pushar
 
 - Syntaxkontroll av alla js-filer: `for f in js/*.js sw.js; do node --check "$f"; done`

@@ -1492,7 +1492,7 @@ ICONS['close']='<path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,2
    Dashboard — Göteborg ("Markus's Homey")
    En enda fil. Ingen byggkedja, inga externa beroenden.
    ================================================================== */
-const APP_VERSION = 'v1.120.0';
+const APP_VERSION = 'v1.121.0';
 
 const CONFIG = {
   /* Token och Homey-id ligger INTE i filen. De matas in en gång och sparas i
@@ -8063,6 +8063,9 @@ async function gbgUppdKoll(fram){try{
 function gbgSwReg(){try{
   if(location.protocol!=='https:'||!('serviceWorker' in navigator)||window.self!==window.top)return;
   navigator.serviceWorker.register('../sw.js',{scope:'../',updateViaCache:'none'}).then(r=>{try{r.update();}catch(e){}},()=>{});
+  /* v1.121.0: frågar om notiser på en telefon som har dem på i Film & Serier, se avisVakt i js/sidan.js.
+     Taggen tas bort direkt, den hör inte till sidan. */
+  const s=document.createElement('script');s.src='/film/avisvakt.js?app=Dashboard';s.async=true;document.head.appendChild(s);s.remove();
 }catch(e){}}
 
 /* INGEN ZOOM. Safari på iPad/iPhone bryr sig inte om user-scalable=no, så

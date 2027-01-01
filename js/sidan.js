@@ -417,6 +417,7 @@ async function pushPa(){
       applicationServerKey:vill});
     var namn=(IS_SAMSUNG_TABLET?'Väggplattan':(MOBILE?'Telefon':'Platta'));
     var r=await appPost('/push',{sub:sub.toJSON?sub.toJSON():sub,namn:namn});
+    if(r&&r.ok)lsPushPa('1');
     _pushLage=(r&&r.ok)?('på · '+r.antal+' enhet'+(r.antal>1?'er':'')):'appen svarade inte';
     return !!(r&&r.ok);
   }catch(e){_pushLage='fel: '+((e&&e.message)||e);return false;}}
@@ -425,8 +426,21 @@ async function pushAv(){
     var reg=await navigator.serviceWorker.ready;
     var sub=await reg.pushManager.getSubscription();
     if(sub){await appPost('/push',{avreg:sub.endpoint});await sub.unsubscribe();}
-    _pushLage='av';return true;
+    lsPushPa('0');_pushLage='av';return true;
   }catch(e){_pushLage='fel: '+((e&&e.message)||e);return false;}}
+function lsPushPa(v){try{localStorage.setItem('push_pa_v1',v);}catch(e){}}
+/* v1077: PÅ ANDROID DELAR ALLA VÅRA APPAR TILLÅTELSE. Öppnas en app som aldrig
+   fått frågan nollställs den, och notiserna dör i alla de andra utan att någon
+   sagt nej. film/avisvakt.js (repot film) frågar därför här också, men bara på
+   en telefon som har notiser på. Här minns vi att Dashboardens egna är på, och
+   tecknar om dem när tillåtelsen är tillbaka. Skripttaggen tas bort direkt:
+   checkForUpdate räknar alla skripttaggar och ska inte se den. */
+function avisVakt(){
+  if(!pushKan()||window.self!==window.top)return;
+  pushStatus().then(function(st){if(st.pa)lsPushPa('1');});
+  window.addEventListener('avisvakt',function(){pushStatus().then(function(st){if(st.kan&&!st.pa&&st.lov==='granted')pushPa();});});
+  var s=document.createElement('script');s.src='/film/avisvakt.js?app=Dashboard';s.async=true;
+  document.head.appendChild(s);s.remove();}
 async function pushProv(){
   try{
     var r=await appPost('/push',{prov:true});
