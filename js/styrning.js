@@ -764,7 +764,7 @@ function gtvHTML(){
     +'</div>'
     +'<div class="tvf-vol tvf-kort">'
       +'<button class="gtv-k" onclick="tvVol(\''+TV_DEV+'\',true)" aria-label="Höj volymen" title="Höj volymen"><span class="tvf-pm">+</span></button>'
-      +'<span>Volym</span>'
+      +'<span><svg width="0" height="0" viewBox="0 0 74 34" preserveAspectRatio="none" aria-hidden="true"><path d="M0 17C10 17 12 0 29 0H45C62 0 64 17 74 17C64 17 62 34 45 34H29C12 34 10 17 0 17Z"/></svg>Volym</span>'
       +'<button class="gtv-k" onclick="tvVol(\''+TV_DEV+'\',false)" aria-label="Sänk volymen" title="Sänk volymen"><span class="tvf-pm">−</span></button>'
     +'</div></div>';
   h+='<div class="tvf-fyra">'
