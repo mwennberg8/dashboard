@@ -968,7 +968,15 @@ function tileTap(g,i){if(_lp.fired){_lp.fired=false;return;}const cfg=visadeRuto
   else if(cfg.device===DEV.pooltemp&&cfg.cap==='measure_temperature')openDetail('pool');
   else openSensorDetail(cfg);}
 
-function openSensorDetail(cfg){const d=DATA[cfg.device],m=computeMetric(cfg);_tapCfg=null;
+function openSensorDetail(cfg){const d=DATA[cfg.device],m=computeMetric(cfg);_tapCfg=null;_popupRebuild=null;_dlgWhich=null;
+  /* v1087: perioderna under grafen och historiken som hämtas ritar om popupen
+     genom _grafOmRita. Den sattes aldrig här, så knapparna såg döda ut. */
+  _grafOmRita=function(){const b=$('dlg-body');if(b)b.innerHTML=sensorDetailHTML(cfg);};
+  const body=sensorDetailHTML(cfg);
+  const dlg=$('dlg');if(dlg&&dlg.classList){dlg.classList.remove('wide');dlg.classList.remove('edit');}
+  setT('dlg-title',(d&&d.name)||m.label);setIcon('dlg-ic',m.icon);const bd=$('dlg-body');if(bd)bd.innerHTML=body;
+  const back=$('dlg-back');if(back&&back.classList)back.classList.add('open');dlgTop();dlgAga();}
+function sensorDetailHTML(cfg){const d=DATA[cfg.device],m=computeMetric(cfg);
   /* v980: NYA STILEN. Värdet stort överst, grafen i ett kort under och
      enhetens övriga mätvärden som rutor under Fler värden. Färgen efter vad
      som mäts. */
@@ -979,10 +987,7 @@ function openSensorDetail(cfg){const d=DATA[cfg.device],m=computeMetric(cfg);_ta
   if(d&&d.capabilitiesObj)Object.keys(d.capabilitiesObj).forEach(c=>{if(c===cfg.cap)return;const v=d.capabilitiesObj[c].value;if(typeof v==='number')body+=dRow(capLabel(c),num(v,inferDec(c))+(inferUnit(c)?' '+inferUnit(c):''));});
   if(body)body=dSec('Fler värden')+body;
   if(cfg.graph!==false){const gv=metricVizHTML(cfg,true);if(gv)body=metricVizIsBars(cfg)?(body+gv):(gv+body);}
-  body=topp+body;
-  const dlg=$('dlg');if(dlg&&dlg.classList){dlg.classList.remove('wide');dlg.classList.remove('edit');}
-  setT('dlg-title',(d&&d.name)||m.label);setIcon('dlg-ic',m.icon);const bd=$('dlg-body');if(bd)bd.innerHTML=body;
-  const back=$('dlg-back');if(back&&back.classList)back.classList.add('open');dlgTop();}
+  return topp+body;}
 
 /* enheter / capabilities för avancerat läge */
 function hasNum(d){return d&&d.capabilitiesObj&&Object.keys(d.capabilitiesObj).some(c=>typeof d.capabilitiesObj[c].value==='number');}

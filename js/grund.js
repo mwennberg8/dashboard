@@ -367,7 +367,7 @@ async function seedHistory(res,tvinga){if(seeded&&!tvinga)return;seeded=true;res
     grid:[DEV.pulse,['energy_power','measure_power']],pool:[DEV.pooltemp,['measure_temperature']],hum:[DEV.outdoor,['measure_humidity']],press:[DEV.vader,['measure_pressure']],battpow:[BATT_MB,['netto']],
     wind:[DEV.windMs,['measure_wind_strength']],gust:[DEV.windMs,['measure_gust_strength']],winddir:[DEV.windNet,['measure_wind_angle']],rain:[DEV.rain,['measure_rain.24h']],
     t_vard:[DEV.vard,['measure_temperature']],t_uterum:[DEV.uterum,['measure_temperature']],
-    t_poolrum:[DEV.poolrum,['measure_temperature']],t_kallare:[DEV.kallare,['measure_temperature']],
+    t_poolrum:[DEV.poolrum,['measure_temperature']],t_kallare:[DEV.kallare,['measure_temperature']],h_kallare:[DEV.kallare,['measure_humidity']],t_hall:[DEV.hall,['measure_temperature']],
     t_snickarboa:[DEV.snickarboa,['measure_temperature']],t_breveden:[DEV.attefall,['measure_temperature']],
     h_uterum:[DEV.uterum,['measure_humidity']],co2_uterum:[DEV.uterum,['measure_co2']],h_snickarboa:[DEV.snickarboa,['measure_humidity']],h_poolrum:[DEV.poolrum,['measure_humidity']],h_kok:[DEV.vader,['measure_humidity']],
     t_batt:[BATT_MODBUS,['measure_temperature.battery']],
@@ -382,7 +382,7 @@ async function seedHistory(res,tvinga){if(seeded&&!tvinga)return;seeded=true;res
       if(pn.length)HIST[k]=histMerge(HIST[k],pn,Date.now()-CONFIG.HISTORY_HOURS*3600*1000);continue;}
     const lg=SEED_EXAKT[k]?exaktLogg(logs,want[k][0],want[k][1]):findLog(logs,want[k][0],want[k][1]);if(!lg)continue;
     /* v1014: bilen laddar över midnatt – 'today' tappade början. Dygnet har samma femminutersvärden. */
-    const e=await homeyGet('/api/manager/insights/log/'+lg.uri+'/'+lg.id+'/entry?resolution='+((k==='laddw'&&res==='today')?'last24Hours':res));
+    const e=await homeyGet('/api/manager/insights/log/'+lg.uri+'/'+lg.id+'/entry?resolution='+((SEED_DYGN[k]&&res==='today')?'last24Hours':res));
     let pts=parseEntries(e);
     /* Vindloggen ligger i km/h i Homey. Allt annat i dashboarden är m/s. */
     if(k==='wind'||k==='gust')pts=pts.map(p=>({t:p.t,v:p.v/3.6}));

@@ -225,7 +225,7 @@ const DEV={tibber:'291ba3e3-c5e2-4542-bad8-a67a5ecc8611',solar:'b47e45d7-9485-4e
   laddbox:'760b8980-64e5-4321-a03c-8f15cf7864bc',
   vard:'1a3527b2-8e53-4551-9d36-f92793f2256a',uterum:'824908de-f6ef-408c-9228-8107511938f6',
   poolrum:'261bb3cf-1d26-4aba-8f36-f5858b40cc20',kallare:'cca5669a-e0d0-4d34-ad92-dbccb16abad2',
-  snickarboa:'ec4c2247-6ce7-4c32-a7d2-959a246faabf',attefall:'26fb1e7c-ffaf-4892-b5c5-dc53cf7eaa0e',
+  snickarboa:'ec4c2247-6ce7-4c32-a7d2-959a246faabf',hall:'a171c378-11c1-42c1-b602-457b0d0d8a77',attefall:'26fb1e7c-ffaf-4892-b5c5-dc53cf7eaa0e',
   /* v958: bergvärmepumpen (egen app se.markus.ivt). target_temperature.pool är
      poolens börvärde, som appen skriver via Boschs moln. */
   bvp:'6a68ad7b-eb54-4d18-8378-60595bc6ae14'};
@@ -284,7 +284,16 @@ ZK.breveden={zon:'04a44634-aa34-41ed-87c0-d1ab5ce4bedd',sensor:function(){return
   ser:{t:'t_breveden'},gr:{tLagLarm:3,tLagVarn:8,tHogVarn:28,tHogLarm:32,hHog:null,hLag:null}};
 var ZK_CO2_VARN=1000,ZK_CO2_LARM=1400,ZK_BATT=15;
 /* v959: rummets färgton i popupen (rubrikens ikon och skimret överst). */
-var ZK_ACC={poolrum:'cyan',vardagsrum:'gold',kok:'ok',uterum:'blue',snickarboa:'brown',breveden:'violet'};
+/* v1087: KÄLLAREN OCH HALLEN har samma popup som de andra rummen, men bara från
+   husbildens temperaturer. De räknas inte upp (enumerable:false): det som går
+   igenom ZK – varningarna, Notiser och morgonnotisen – ska inte få nya rum. */
+Object.defineProperty(ZK,'kallare',{enumerable:false,value:{zon:'37782dac-6d40-40a2-a0a4-17a0dd05003a',sensor:function(){return DEV.kallare;},lab:'Källare',ic:'stairs',
+  ser:{t:'t_kallare',h:'h_kallare'},
+  gr:{tLagLarm:5,tLagVarn:10,tHogVarn:28,tHogLarm:32,hHog:75,hLag:null,tLagLarmTxt:'mycket kallt'}}});
+Object.defineProperty(ZK,'hall',{enumerable:false,value:{zon:'478cfd92-6475-4214-80d9-27125e39863a',sensor:function(){return DEV.hall;},lab:'Hall',ic:'door',
+  ser:{t:'t_hall'},
+  gr:{tLagLarm:12,tLagVarn:17,tHogVarn:26,tHogLarm:30,hHog:null,hLag:null,tLagLarmTxt:'mycket kallt'}}});
+var ZK_ACC={kallare:'blue',hall:'gold',poolrum:'cyan',vardagsrum:'gold',kok:'ok',uterum:'blue',snickarboa:'brown',breveden:'violet'};
 
 let DATA={},ZONES={},SOURCE='demo',seeded=false,zonesDone=false,BASE='',_gid=0,lastUpdate=0,curTheme='',lastInsight=0,_refreshTimer=null,_suppressClick=false,_online=false;
 /* v847: Göteborgs Homey-id (flyttat från installningar.js – ämnesfilerna har bara funktioner). */
@@ -444,6 +453,7 @@ const TRACK=[['price',()=>capLive(DEV.tibber,'measure_price_total')],['solar',()
   ['wind',()=>vindMs(true)],['gust',()=>byMs(true)],['winddir',()=>capLive(DEV.windNet,'measure_wind_angle')],['rain',()=>capLive(DEV.rain,'measure_rain.24h')],['t_uterum',()=>capLive(DEV.uterum,'measure_temperature')],
   ['h_uterum',()=>capLive(DEV.uterum,'measure_humidity')],['co2_uterum',()=>capLive(DEV.uterum,'measure_co2')],['h_snickarboa',()=>capLive(DEV.snickarboa,'measure_humidity')],['h_poolrum',()=>capLive(DEV.poolrum,'measure_humidity')],['h_kok',()=>capLive(DEV.vader,'measure_humidity')],
   ['t_poolrum',()=>capLive(DEV.poolrum,'measure_temperature')],['t_kallare',()=>capLive(DEV.kallare,'measure_temperature')],
+  ['h_kallare',()=>capLive(DEV.kallare,'measure_humidity')],['t_hall',()=>capLive(DEV.hall,'measure_temperature')],   /* v1087 */
   ['t_snickarboa',()=>capLive(DEV.snickarboa,'measure_temperature')],['t_breveden',()=>capLive(DEV.attefall,'measure_temperature')],
   /* Batteriets celltemperatur från modbus. Utetemperaturen samlades redan in
      som t_ute för väderrutan — samma serie används nu även i temperaturrutan
@@ -475,7 +485,8 @@ var TRACK_DEV={price:[()=>DEV.tibber,'measure_price_total'],solar:[()=>DEV.solar
   wind:[()=>DEV.windMs,'measure_wind_strength'],gust:[()=>DEV.windMs,'measure_gust_strength'],
   winddir:[()=>DEV.windNet,'measure_wind_angle'],rain:[()=>DEV.rain,'measure_rain.24h'],
   t_uterum:[()=>DEV.uterum,'measure_temperature'],t_poolrum:[()=>DEV.poolrum,'measure_temperature'],
-  t_kallare:[()=>DEV.kallare,'measure_temperature'],
+  t_kallare:[()=>DEV.kallare,'measure_temperature'],h_kallare:[()=>DEV.kallare,'measure_humidity'],
+  t_hall:[()=>DEV.hall,'measure_temperature'],
   t_snickarboa:[()=>DEV.snickarboa,'measure_temperature'],
   t_breveden:[()=>DEV.attefall,'measure_temperature'],
   /* v736: rumsrutornas fukt och CO₂. */
@@ -516,6 +527,8 @@ try{document.addEventListener('visibilitychange',function(){
    solen eller nätet, och billaddaren syntes inte. energy_power är den riktiga:
    2026-10-03 visar den 13 kW kl 10:30–11:50 när bilen laddade. Exakt namn,
    energy_power i första hand — samma som de långa perioderna redan gör. */
+/* v1087: serier som hämtar hela dygnet direkt, inte bara sedan midnatt. */
+var SEED_DYGN={laddw:1,t_kallare:1,h_kallare:1,t_hall:1};
 var SEED_EXAKT={solar:1,house:1,grid:1,battpow:1,laddw:1,fas1:1,fas2:1,fas3:1,
   bvp_w:1,bvp_fram:1,bvp_ret:1,bvp_vv:1,bvp_kbin:1,bvp_kbut:1};   /* v967: framledning får inte träffa framledning_bor, varmvatten inte varmvatten_topp */   /* v929: L1 får inte träffa L10 o.d. */
 
@@ -1733,6 +1746,8 @@ var LANG_KALLA={
   t_uterum:   function(){return [DEV.uterum,['measure_temperature']];},
   t_poolrum:  function(){return [DEV.poolrum,['measure_temperature']];},
   t_kallare:  function(){return [DEV.kallare,['measure_temperature']];},
+  h_kallare:  function(){return [DEV.kallare,['measure_humidity']];},
+  t_hall:     function(){return [DEV.hall,['measure_temperature']];},
   t_snickarboa:function(){return [DEV.snickarboa,['measure_temperature']];},
   t_breveden: function(){return [DEV.attefall,['measure_temperature']];},
   h_uterum:   function(){return [DEV.uterum,['measure_humidity']];},
@@ -1802,6 +1817,7 @@ var TEMPS=[
   {k:'uterum',    lab:'Uterum',     c:'sun',    ser:function(c){return histV('t_uterum',c);},     val:function(){return cap(DEV.uterum,'measure_temperature');}},
   {k:'poolrum',   lab:'Poolrum',    c:'cyan',   ser:function(c){return histV('t_poolrum',c);},    val:function(){return cap(DEV.poolrum,'measure_temperature');}},
   {k:'kallare',   lab:'Källare',    c:'blue',   ser:function(c){return histV('t_kallare',c);},    val:function(){return cap(DEV.kallare,'measure_temperature');}},
+  {k:'hall',      lab:'Hall',       c:'#d98fb0', ser:function(c){return histV('t_hall',c);},      val:function(){return cap(DEV.hall,'measure_temperature');}},   /* v1087 */
   {k:'snickarboa',lab:'Snickarboa', c:'green',  ser:function(c){return histV('t_snickarboa',c);}, val:function(){return cap(DEV.snickarboa,'measure_temperature');}},
   {k:'breveden',  lab:'Breveden',   c:'violet', ser:function(c){return histV('t_breveden',c);},   val:function(){return cap(DEV.attefall,'measure_temperature');}},
   /* Ute ligger sist bland de mätta rummen eftersom den nästan alltid är
@@ -2868,7 +2884,7 @@ var _beType='dev',_beIcon=null,_beLabel=null,_beDev=null,_beAct=null,_beFlow=nul
 var _beIdx=null;
 
 /* ===== konfiguration (kugghjulet uppe till höger, sedan v675) ===== */
-const APP_VERSION='v1086';
+const APP_VERSION='v1087';
 const CFG_DEF={paNu:true,wxRubrik:true,wxRubrikPl:false,theme:'auto',scenario:0,glowmul:0.2,glowsharp:0.25,sharpV:2,night:0,nclock:'on',nclockOffset:0,krcOp:0.42,battkwh:24,showspot:true,sync:true,autoreload:true,
   priceGreen:0.20,priceRed:0.80,priceMoms:0,prisPaslag:0,shareLayout:true,
   /* Nollvärdena är de inställningar som visat sig fungera på plattan, inte
@@ -3031,6 +3047,7 @@ const DEMO={
 "7341ddc1-905c-49a7-a1a1-3355c110cca4":{name:"F\u00f6nster 3",class:"light",zone:"9eb2975d-49ea-4033-8db0-105a3e982117",capabilitiesObj:{"onoff":{value:false}}},
 "79f8a819-97ca-4724-872c-63f9349f97c0":{name:"G\u00e4strum",class:"light",zone:"98deb58e-be42-497a-bc32-d0e1ef61b2c1",capabilitiesObj:{"onoff":{value:false}}},
 "7cc59323-b19d-4986-88a3-01702cc16dcc":{name:"Hallampa",class:"light",zone:"478cfd92-6475-4214-80d9-27125e39863a",capabilitiesObj:{"onoff":{value:true},"dim":{value:1}}},
+"a171c378-11c1-42c1-b602-457b0d0d8a77":{name:"Hall verisure",class:"sensor",zone:"478cfd92-6475-4214-80d9-27125e39863a",capabilitiesObj:{"measure_temperature":{value:21.1}}},
 "824908de-f6ef-408c-9228-8107511938f6":{name:"Uterum",class:"sensor",zone:"5a349f9e-a371-44ec-bb9a-fbb8c555f9a3",capabilitiesObj:{"measure_temperature":{value:23.7},"measure_humidity":{value:46},"measure_co2":{value:428},"measure_battery":{value:100}}},
 "9142a33c-06fe-4ac2-b374-02ec7c024e8b":{name:"F\u00f6nster 1",class:"light",zone:"9eb2975d-49ea-4033-8db0-105a3e982117",capabilitiesObj:{"onoff":{value:false}}},
 "9587cbcd-4c57-4313-9390-8319ce1c052d":{name:"C40",class:"car",zone:"9919ee1e-ffbc-480b-bc4b-77fb047e9e68",capabilitiesObj:{"locked":{value:true},"range_battery":{value:320},"measure_battery":{value:76},"ev_charging_state":{value:"plugged_out"},"location_human":{value:"Mandolingatan, Gothenburg"}}},
@@ -3635,11 +3652,11 @@ var HUS_TEMP_KNAPP={x:946,y:880,s:72,luft:16};
 /* v1002: ett tryck på en etikett öppnar platsens popup (husTempOppna i
    huset.js): pop = nyckeln i openDetail (rummen med egen rumspopup och
    batteriet). Utan pop öppnas zonens rumspopup (openRum), och utan zon
-   givarens egen popup (Källare). */
+   givarens egen popup. */
 var HUS_TEMP=[
   {namn:'Kök',x:338,y:492,zon:'2ab5a003-0120-4c01-80f2-a237dcf4ba14',pop:'kok'},   /* v955: rakt ovanför vardagsrummet, i rad med hall och källare */
-  {namn:'Källare',x:628,y:492,enh:['kallare']},   /* v955: i linje med hallen */
-  {namn:'Hall',x:497,y:492,zon:'478cfd92-6475-4214-80d9-27125e39863a'},   /* v955: mitt för entrétrappan */
+  {namn:'Källare',x:628,y:492,enh:['kallare'],pop:'kallare'},   /* v955: i linje med hallen */
+  {namn:'Hall',x:497,y:492,enh:['hall'],zon:'478cfd92-6475-4214-80d9-27125e39863a',pop:'hall'},   /* v955: mitt för entrétrappan */
   {namn:'Lekrum',x:640,y:560,zon:'b044ba53-b4f4-4a2c-b139-6ef1ab37ac64'},
   {namn:'Vardagsrum',x:338,y:655,enh:['vard'],zon:'9eb2975d-49ea-4033-8db0-105a3e982117',pop:'vardagsrum'},
   {namn:'Kontor',x:600,y:690,zon:'1815c884-af06-4d53-a2c1-6f4c77e9eb4e'},
