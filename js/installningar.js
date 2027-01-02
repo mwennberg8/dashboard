@@ -1666,7 +1666,7 @@ function cfgStartsidaHTML(){
   h+='<div class="cfg-sec">Rutor och rader</div>';
   h+=cfgVal('Vädret på startsidan','cfgWxRubrik',wxRubrik()?'on':'off',[['on','I rubriken'],['off','Eget kort']]);
   h+=cfgPaAv('Spotpris-ruta','cfgSpot',CFG.showspot!==false,'Visa','Dölj');
-  h+=cfgVal('På nu-raden (knappar i rutornas popuper)','cfgPaNu',CFG.paNu!==false?'on':'off',[['on','På'],['off','Av – knappavsnittet']]);
+  h+=cfgVal('Rutorna som kort (knappar i popuperna)','cfgPaNu',CFG.paNu!==false?'on':'off',[['on','På'],['off','Av – knappavsnittet']]);
   h+='<div class="cfg-sec">Köpt/sålt-rutan</div>';
   h+=krcOpRow();
   return h;}
