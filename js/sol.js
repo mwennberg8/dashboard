@@ -2189,7 +2189,15 @@ function yspann(lo,hi){
   if(spann>=golv)return {lo:lo,hi:hi};
   return {lo:mitt-golv/2,hi:mitt+golv/2};
 }
+/* v1087: serien som redan spelas in för samma givare och mätvärde (TRACK_DEV),
+   annars tom. Den inlärda serien börjar från noll på varje skärm. */
+function sensorSerie(key){const m=/^c:([^:]+):(.+)$/.exec(key||'');if(!m)return [];
+  for(const k in TRACK_DEV){let d=null;try{d=TRACK_DEV[k][0]();}catch(e){}
+    if(d===m[1]&&TRACK_DEV[k][1]===m[2])return HIST[k]||[];}
+  return [];}
 function histSVG(key,cfg,cid){const e=learnGet()[key];let pts=e&&e.s?e.s.slice():[];
+  const sp=sensorSerie(key);
+  if(sp.length>=4)pts=pts.filter(q=>q[0]<sp[0].t).concat(sp.map(q=>[q.t,q.v]));
   /* Lång period: Insights timvärden + det som lärts in efter dem. Inlärda
      serier lagras som [t,v]-par. */
   if(cid&&grafLang(cid)){const l=histV(key,cid,[]);
