@@ -1927,10 +1927,10 @@ function energiSerier(kalla,cid){
 
    Appen skriver fortfarande rubrik, ingress och tre saker. Allt grafiskt ritas
    här av data som dashboarden redan har:
-     morgon – natten 20–08 (HIST t_ute, batt, laddw), rummen i natt (notNatt),
-              elen igår, nu-raden och IDAG som tidslinje (pris, sol, väder)
-     kväll  – dagen 08–20 (samma serier plus solen), rummen idag, elen idag,
-              nu-raden, I NATT (batteriplanen, billigaste timmen, kallast) och
+     morgon – natten 20–08 (HIST t_ute, batt, laddw), elen igår, rummen i natt
+              (husbilden) och IDAG som tidslinje (nu, pris, sol, väder)
+     kväll  – dagen 08–20 (samma serier plus solen), elen idag, rummen idag,
+              I NATT (nu, batteriplanen, billigaste timmen, kallast) och
               IMORGON (morgondagens pris, sol och väder)
    De tre sakerna läggs på den händelse de handlar om och blir dess
    förklaring; en sak som inte passar någonstans står först i tidslinjen.
@@ -1960,7 +1960,7 @@ function nmPeriodData(t0,t1,dag){
     var mn=101,mnI=0;for(var i=0;i<=mxI;i++)if(b[i].v<=mn){mn=b[i].v;mnI=i;}
     if(mx-mn>=8){
       var st=mnI;while(st<mxI&&b[st+1].v<=mn+0.5)st++;
-      D.hand.push({t:b[st].t,farg:'#a3be8c',txt:'Batteriet laddar från '+Math.round(mn)+' %'});
+      D.hand.push({t:b[st].t,farg:'#a3be8c',txt:'Batteriet laddar från '+Math.round(mn)+'\u00a0%'});
       D.hand.push({t:b[mxI].t,farg:'#a3be8c',txt:mx>=97?'Batteriet fullt':('Batteriet '+Math.round(mx)+' %')});
     }
   }
@@ -2061,40 +2061,88 @@ function nmElHTML(n,kv){
   return '<div class="nm-ruta nm-el" onclick="openDetail(\'cost\')"><div><div class="nm-rt" style="--c:var(--violet)">'+icon('coins')+'<span>'+namn+'</span></div>'
     +'<div class="nm-stor">'+num(ig.kr,0)+' <small>kr</small></div>'+(not?('<div class="nm-not">'+esc(not.trim())+'</div>'):'')+'</div><div class="nm-el-g">'+s+'</div></div>';}
 
-/* Rummen mot sina egna gränser: natten 20–08 (morgon) eller idag 08 till nu
+/* Ett rums temperatur i fönstret: natten 20–08 (morgon) eller idag 08 till nu
    (kväll). Fönstret räknas här och inte med notNatt, som byter till kvällens
    natt efter 21 – då blev morgonnotisen utan rum. */
 function nmRumPeriod(k,kv){
-  var Z=ZK[k],t8=dayStart()+8*3600000,a=kv?nmSer(Z.ser.t,t8,Date.now()):nmSer(Z.ser.t,t8-12*3600000,t8);
+  var Z=ZK[k],t8=dayStart()+8*3600000,t0=kv?t8:t8-12*3600000,t1=kv?Math.max(t8+1,Math.min(Date.now(),t8+12*3600000)):t8;
+  var a=nmSer(Z.ser.t,t0,t1);
   if(a.length<3)return null;
-  var R={min:Infinity,max:-Infinity};a.forEach(function(p){if(p.v<R.min)R.min=p.v;if(p.v>R.max)R.max=p.v;});
-  return R;}
+  var mn=a[0],mx=a[0];a.forEach(function(p){if(p.v<mn.v)mn=p;if(p.v>mx.v)mx=p;});
+  return {min:mn.v,max:mx.v,minP:mn,maxP:mx,a:a,t0:t0,t1:t0+12*3600000};}
+/* Färgen för en temperatur, glidande mellan stegen i NM_TEMPFARG: blått är
+   kallt, grönt svalt, gult lagom och orange varmt. */
+function nmTempFarg(v){
+  var S=NM_TEMPFARG,i=0;if(v<=S[0][0])i=-1;else while(i<S.length-1&&v>S[i+1][0])i++;
+  var c=i<0?S[0][1]:i>=S.length-1?S[S.length-1][1]:S[i][1].map(function(x,n){
+    return Math.round(x+(S[i+1][1][n]-x)*(v-S[i][0])/(S[i+1][0]-S[i][0]));});
+  return 'rgb('+c.join(',')+')';}
+/* Rummets kurva i etiketten, i sin egen skala (minst 2° hög), med en punkt där
+   temperaturen var som lägst eller högst. */
+function nmRumKurva(R,P,farg){
+  var B=56,H=15,mid=(R.min+R.max)/2,sp=Math.max(2,R.max-R.min);
+  var x=function(p){return 3+(p.t-R.t0)/(R.t1-R.t0)*(B-6);},y=function(p){return H/2-(p.v-mid)/sp*(H-6);};
+  return '<svg viewBox="0 0 '+B+' '+H+'" width="'+B+'" height="'+H+'" aria-hidden="true"><path d="'
+    +R.a.map(function(p,i){return (i?'L':'M')+x(p).toFixed(1)+','+y(p).toFixed(1);}).join(' ')
+    +'" fill="none" stroke="'+farg+'" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>'
+    +'<circle cx="'+x(P).toFixed(1)+'" cy="'+y(P).toFixed(1)+'" r="2.6" fill="#fff"/></svg>';}
+/* v1081: RUMMEN I HUSBILDEN (Markus 2027-01-02: bättre bild än staplarna).
+   Huset ovanifrån, samma bild som på startsidan. Varje rum lyser i färgen för
+   sin temperatur och har en etikett med nattens lägsta (↓) eller dagens högsta
+   (↑) och kurvan för perioden. Är ett rum utanför sin gräns får etiketten en
+   ram, och ett för kallt rum visar det lägsta även på kvällen. Platserna står
+   i NM_HUS i start.js. */
 function nmRumHTML(kv){
-  var rader=[],kalla=[];
-  Object.keys(ZK).forEach(function(k){
-    var Z=ZK[k];if(!Z||!Z.ser||typeof Z.ser.t!=='string'||!Z.gr)return;
-    var R=null;try{R=nmRumPeriod(k,kv);}catch(e){}
-    if(!R||!isFinite(R.min)||!isFinite(R.max))return;
-    var g=Z.gr,lo=(g.tLagLarm!=null?g.tLagLarm:0)-2,hi=(g.tHogVarn!=null?g.tHogVarn:30)+2;
-    var a=Math.max(0,Math.min(100,(R.min-lo)/(hi-lo)*100)),b=Math.max(0,Math.min(100,(R.max-lo)/(hi-lo)*100));
-    var c=(g.tLagLarm!=null&&R.min<=g.tLagLarm)?'hot':((g.tLagVarn!=null&&R.min<=g.tLagVarn)||(g.tHogVarn!=null&&R.max>=g.tHogVarn))?'warm':(ZK_ACC[k]||'ok');
-    if(c==='hot'||c==='warm')kalla.push(Z.lab);
-    rader.push('<div class="nm-rk" style="--c:var(--'+c+')" onclick="event.stopPropagation();openDetail(\''+k+'\')"><span>'+esc(Z.lab)+'<b>'
-      +num(R.min,1)+'–'+num(R.max,1)+'°</b></span><span class="nm-sp"><i style="left:'+a.toFixed(1)+'%;width:'+Math.max(4,b-a).toFixed(1)+'%"></i></span></div>');});
-  if(!rader.length)return '';
-  var not=kalla.length?(kalla.join(' och ')+' utanför gränsen.'):'Alla inom gränsen.';
-  return '<div class="nm-ruta"><div class="nm-rt" style="--c:var(--cyan)">'+icon('thermometer')+'<span>Rummen '+(kv?'idag':'i natt')+'</span></div>'
-    +'<div class="nm-not" style="margin:3px 0 6px">'+esc(not)+'</div><div class="nm-rum">'+rader.join('')+'</div></div>';}
+  var lappar='',sken='',klipp='',kalla=[],sv=null;
+  Object.keys(NM_HUS).forEach(function(k){
+    var Z=ZK[k],M=NM_HUS[k],R=null;if(!Z||!Z.ser||!Z.gr)return;
+    try{R=nmRumPeriod(k,kv);}catch(e){}
+    if(!R)return;
+    var g=Z.gr,larm=g.tLagLarm!=null&&R.min<=g.tLagLarm,kallt=larm||(g.tLagVarn!=null&&R.min<=g.tLagVarn),
+      varmt=g.tHogVarn!=null&&R.max>=g.tHogVarn;
+    if(kallt||varmt)kalla.push(Z.lab);
+    if(!sv||R.max-R.min>sv.d)sv={d:R.max-R.min,lab:Z.lab};
+    var lag=kallt||(!varmt&&!kv),P=lag?R.minP:R.maxP,farg=nmTempFarg(P.v);
+    klipp+='<clipPath id="nm-tk-'+k+'">'+M.tak.map(function(t){return t.p?('<polygon points="'+t.p+'"/>')
+      :('<rect x="'+t.r[0]+'" y="'+t.r[1]+'" width="'+t.r[2]+'" height="'+t.r[3]+'"/>');}).join('')+'</clipPath>'
+      +'<radialGradient id="nm-tg-'+k+'"><stop offset="0" stop-color="'+farg+'" stop-opacity=".95"/><stop offset=".55" stop-color="'+farg+'" stop-opacity=".55"/><stop offset="1" stop-color="'+farg+'" stop-opacity="0"/></radialGradient>';
+    sken+='<g clip-path="url(#nm-tk-'+k+')"><ellipse cx="'+M.sken[0]+'" cy="'+M.sken[1]+'" rx="'+M.sken[2]+'" ry="'+M.sken[3]+'" fill="url(#nm-tg-'+k+')"/></g>';
+    lappar+='<span class="nm-rl'+(larm?' larm':(kallt||varmt)?' varn':'')+'" role="button" tabindex="0" style="left:'+(M.x/NM_HUS_B*100).toFixed(1)+'%;top:'
+      +((M.y-NM_HUS_Y)/NM_HUS_H*100).toFixed(1)+'%" aria-label="'+esc(Z.lab+' '+(lag?'lägst ':'högst ')+nmGr(P.v)+' kl '+battKlAv(P.t))+'" onclick="openDetail(\''+k+'\')">'
+      +'<em>'+esc(Z.lab)+'</em><b style="color:'+farg+'"><i>'+(lag?'↓':'↑')+'</i>'+esc(nmGr(P.v))+'</b>'+nmRumKurva(R,P,farg)+'</span>';});
+  if(!lappar)return '';
+  var bild='bild/hus-'+husBildNamn(),vb='0 '+NM_HUS_Y+' '+NM_HUS_B+' '+NM_HUS_H;
+  var not=(kalla.length?(kalla.join(' och ')+' utanför gränsen.'):'Alla inom gränsen.')
+    +(sv&&sv.d>=1?(' '+sv.lab+' svängde mest, '+num(sv.d,1)+'°.'):'');
+  return '<div class="nm-ruta nm-rum"><div class="nm-rt" style="--c:var(--cyan)">'+icon('thermometer')+'<span>Rummen '+(kv?'idag':'i natt')+'</span></div>'
+    +'<div class="nm-not">'+esc(not)+'</div>'
+    +'<div class="nm-hus'+(kv?' kv':'')+'" style="aspect-ratio:'+NM_HUS_B+'/'+NM_HUS_H+'">'
+    +'<svg viewBox="'+vb+'" aria-hidden="true"><defs>'+klipp+'</defs>'
+    +(kv?('<image class="nm-hd" href="'+bild+'.webp" width="1040" height="1120"/>'):'')
+    +'<image class="nm-hn" href="'+bild+'-natt.webp" width="1040" height="1120"/>'+sken+'</svg>'+lappar+'</div>'
+    +'<div class="nm-hf">'+(kv?'↑ dagens högsta · kurvan går 08–20':'↓ nattens lägsta · kurvan går 20–08')+'</div></div>';}
 
-/* Nu-raden: samma värden som startsidan, när sidan öppnas. */
-function nmNuHTML(){
-  var c=function(v,f){return (v==null||!isFinite(v))?null:f(v);};
-  var ute=c(cap(DEV.outdoor,'measure_temperature'),nmGr),bat=null;try{bat=c(battVal('soc'),function(v){return Math.round(v)+' %';});}catch(e){}
-  var pris=c(elprisNow(),nmKr),pool=c(cap(DEV.pooltemp,'measure_temperature'),nmGr);
-  var f=[['Ute',ute,'weather'],['Batteri',bat,'batt'],['Pris',pris,'cost'],['Pool',pool,'pool']].filter(function(x){return x[1];});
-  if(!f.length)return '';
-  return '<div class="nm-nu"><div class="nm-klo"><small>Nu</small>'+battKlAv(Date.now())+'</div><div class="nm-nuv">'
-    +f.map(function(x){return '<span onclick="openDetail(\''+x[2]+'\')">'+x[0]+'<b>'+esc(x[1])+'</b></span>';}).join('')+'</div></div>';}
+/* NU I TIDSLINJEN (v1081): läget när notisen skickades, på sin plats i
+   tidslinjen – 08:00 på morgonen, 20:00 på kvällen. Värdena är de som gällde
+   då (HIST och prisserien), så att klockslag och siffror hör ihop även när
+   sidan öppnas senare. En timme senare heter raden inte längre "Nu". */
+function nmNuHandelse(at){
+  var nyss=Math.abs(Date.now()-at)<15*60000;
+  var da=function(k,live){
+    var b=null;nmSer(k,at-45*60000,at+45*60000).forEach(function(p){if(!b||Math.abs(p.t-at)<Math.abs(b.t-at))b=p;});
+    if(nyss||!b){var v=null;try{v=live();}catch(e){}
+      if(v!=null&&isFinite(v)&&(nyss||Math.abs(Date.now()-at)<3600000))return +v;}
+    return b?b.v:null;};
+  var h=(at-dayStart())/3600000,pris=null;
+  try{(prisVisas(0)||[]).forEach(function(p){if(p[0]<=h+0.001&&p[0]<24&&p[1]!=null&&isFinite(p[1]))pris=p[1];});}catch(e){}
+  if(pris==null&&nyss)try{pris=elprisNow();}catch(e){}
+  var ute=da('t_ute',function(){return cap(DEV.outdoor,'measure_temperature');}),bat=da('batt',function(){return battVal('soc');}),
+    pool=da('pool',function(){return cap(DEV.pooltemp,'measure_temperature');});
+  var f=[['Ute',ute==null?null:nmGr(ute),'weather'],['Batteri',bat==null?null:Math.round(bat)+' %','batt'],
+    ['Pris',pris==null||!isFinite(pris)?null:nmKr(pris),'cost'],['Pool',pool==null?null:nmGr(pool),'pool']].filter(function(x){return x[1];});
+  if(!f.length)return null;
+  return {h:h-0.02,slut:h,typ:'nu',tid:battKlAv(at),farg:'gold',rub:Date.now()-at<3600000?'Nu':'När notisen kom',
+    egen:'<div class="nm-nu">'+f.map(function(x){return '<span onclick="event.stopPropagation();openDetail(\''+x[2]+'\')">'+x[0]+'<b>'+esc(x[1])+'</b></span>';}).join('')+'</div>'};}
 
 /* Ett dygns elpris som staplar, med dygnets lägsta och högsta. nuH ger
    nu-linjen och dämpar det som varit; null (imorgon) ritar allt i full färg. */
@@ -2122,11 +2170,18 @@ function nmSolGraf(tim,upp,ned,nuH,pk){
   var mx=Math.max.apply(null,tim)||1,pts=[];
   for(var q=upp;q<=ned+0.001;q+=0.1){var k=Math.floor(q),f=q-k,v=(tim[k]||0)*(1-f)+(tim[k+1]||0)*f;pts.push([8+(q-upp)/(ned-upp)*(Wd-16),H-v/mx*(H-18)]);}
   if(pts.length>2)s+='<path d="M8,'+H+' L'+pts.map(function(p){return p[0].toFixed(1)+','+p[1].toFixed(1);}).join(' L')+' L'+(Wd-8)+','+H+'Z" style="fill:var(--solar)" opacity=".22"/>';
+  /* v1081: toppen märks ut i kurvan, eftersom raden står vid soluppgången. */
+  if(pk!=null&&pk>=upp&&pk<=ned&&pts.length>2){var px=8+(pk-upp)/(ned-upp)*(Wd-16),py=H-tim[pk]/mx*(H-18);
+    s+=(nuH!=null?('<circle cx="'+px.toFixed(1)+'" cy="'+py.toFixed(1)+'" r="2.6" style="fill:var(--ink)"/>'):'')
+      +'<text x="'+Math.max(40,Math.min(Wd-40,px)).toFixed(1)+'" y="'+(py+15).toFixed(1)+'" text-anchor="middle" font-size="10.5" font-weight="850" style="fill:var(--ink)">'+esc(num(tim[pk],1))+' kW kl '+nmHH(pk)+'</text>';}
   var var_h=(nuH!=null)?nuH:(pk!=null?pk+0.5:(upp+ned)/2);
   var f2=Math.max(0,Math.min(1,(var_h-upp)/(ned-upp))),a=Math.PI*(1-f2),sx=cx+r*Math.cos(a),sy=H-ry*Math.sin(a);
   if(nuH!=null&&f2>0)s+='<path d="M8,'+H+' A'+r+','+ry+' 0 0 1 '+sx.toFixed(1)+','+sy.toFixed(1)+'" fill="none" style="stroke:var(--solar)" stroke-width="3" stroke-linecap="round"/>';
   var uppe=nuH==null||(nuH>=upp&&nuH<=ned);
-  s+='<circle cx="'+sx.toFixed(1)+'" cy="'+sy.toFixed(1)+'" r="13" style="fill:var(--solar)" opacity="'+(uppe?.2:.08)+'"/><circle cx="'+sx.toFixed(1)+'" cy="'+sy.toFixed(1)+'" r="8" style="fill:var(--solar)" opacity="'+(uppe?1:.45)+'"/>';
+  /* Före uppgången och efter nedgången: en halv sol i horisonten, ovanför klockslagen. */
+  var halv=function(r0){return 'd="M'+(sx-r0).toFixed(1)+','+H+' A'+r0+','+r0+' 0 0 1 '+(sx+r0).toFixed(1)+','+H+'Z" style="fill:var(--solar)"';};
+  s+=uppe?('<circle cx="'+sx.toFixed(1)+'" cy="'+sy.toFixed(1)+'" r="13" style="fill:var(--solar)" opacity=".2"/><circle cx="'+sx.toFixed(1)+'" cy="'+sy.toFixed(1)+'" r="8" style="fill:var(--solar)"/>')
+    :('<path '+halv(12)+' opacity=".2"/><path '+halv(7)+' opacity=".7"/>');
   s+='<line x1="0" y1="'+H+'" x2="'+Wd+'" y2="'+H+'" style="stroke:var(--line)"/>';
   s+='<text x="2" y="'+(H+12)+'" font-size="9.5" font-weight="700" style="fill:var(--faint)">↑ '+hm(upp)+'</text><text x="'+(Wd-2)+'" y="'+(H+12)+'" text-anchor="end" font-size="9.5" font-weight="700" style="fill:var(--faint)">'+hm(ned)+' ↓</text>';
   return s+'</svg>';}
@@ -2149,8 +2204,9 @@ function nmDygnHandelser(off){
     var tim=e.timmar.map(function(w){return (w&&isFinite(w))?w/1000:0;}),tot=tim.reduce(function(a,b){return a+b;},0),pk=0;
     tim.forEach(function(v,i){if(v>tim[pk])pk=i;});
     var syns=tim[pk]>=0.05;
-    H.push({h:bas+(syns?pk:sc.sunrise),slut:bas+(syns?pk+1:sc.sunset),typ:'sol',tid:syns?(nmHH(pk)+':00'):hm(sc.sunrise),farg:'solar',
-      rub:syns?('Soltopp '+num(tim[pk],1)+' kW'):'Nästan ingen sol',sub:'ca '+num(tot,tot<10?1:0)+' kWh '+(off?'imorgon':'idag'),
+    /* v1081: raden står där prognosens kurva börjar, vid soluppgången, och inte vid toppen. */
+    H.push({h:bas+sc.sunrise,slut:bas+sc.sunset,typ:'sol',tid:hm(sc.sunrise),farg:'solar',
+      rub:syns?('Solen går upp, topp '+num(tim[pk],1)+' kW'):'Solen går upp, nästan ingen el',sub:'ca '+num(tot,tot<10?1:0)+' kWh '+(off?'imorgon':'idag'),
       graf:nmSolGraf(tim,sc.sunrise,sc.sunset,nuH,syns?pk:null),klick:'sun'});
   }
   if(typeof FORECAST!=='undefined'&&FORECAST&&FORECAST.length){
@@ -2232,8 +2288,8 @@ function nmTidslinjeHTML(band,tre){
       var e=a.h,app=e.app,forklaring=app?notMinus(((app.text||'').trim())||app.fet||''):(e.rad||'');
       var inne='<b>'+esc(e.rub)+'</b>'+(e.sub?(' · '+esc(e.sub)):'')
         +(forklaring?('<small>'+dagTal(esc(forklaring))+'</small>'):'')
-        +(e.graf?('<div class="nm-inne">'+e.graf+'</div>'):'');
-      h+=rad(e.tid,e.farg,L,inne,b.dampa&&e.slut<=nuH&&e.typ!=='vader',e.klick);});
+        +(e.graf?('<div class="nm-inne">'+e.graf+'</div>'):'')+(e.egen||'');
+      h+=rad(e.tid,e.farg,L,inne,b.dampa&&e.slut<=nuH&&e.typ!=='vader'&&e.typ!=='nu',e.klick);});
     h+='</div>';});
   return h;}
 
@@ -2248,16 +2304,16 @@ function nmHTML(n){
       +esc(tg.siffra.enhet||'')+(tg.siffra.text?(' – '+esc(tg.siffra.text)):'')+'</span></div>';
   }
   h+=nmPeriodHTML(kv);
-  /* Elen och rummen som två breda rutor: rummen är upp till sex rader och
-     skulle annars lämna ett hål bredvid elen. */
+  /* Elen och rummen som två breda rutor under varandra. */
   var el=nmElHTML(n,kv),rum=nmRumHTML(kv);
   if(el||rum)h+='<div class="nm-par">'+el+rum+'</div>';
-  h+=nmNuHTML();
   var tre=(tg.tre||[]).filter(function(x){return x&&(x.fet||x.text);});
   var guld='color-mix(in srgb,var(--gold) 55%,transparent)',bla='color-mix(in srgb,var(--blue) 50%,transparent)';
   var band=kv
     ?[{namn:'I natt',ik:'moon',linje:bla,ovrFarg:'blue',h:nmNattFram()},{namn:'Imorgon',ik:'sun',linje:guld,h:nmDygnHandelser(1)}]
     :[{namn:'Idag',ik:'sun',linje:guld,dampa:true,h:nmDygnHandelser(0)}];
+  var nu=null;try{nu=nmNuHandelse(+new Date(n.at));}catch(e){}
+  if(nu)band[0].h.push(nu);
   h+=nmTidslinjeHTML(band,tre);
   if(tg.reserv||/\s\*$/.test(String(n.text||'')))h+='<div class="dn-res" title="Skriven utan AI">*</div>';
   return h+'</section>';}

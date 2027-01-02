@@ -1985,8 +1985,8 @@ body.mobile #rum-toast,body.mobile .sync-note{bottom:calc(78px + env(safe-area-i
 .kr-omslag .nt-rub{font-size:26px}
 /* v1003: MORGONSIDAN MED GRAFIK (nmHTML i js/notiser.js). Natten i en mörk
    ruta med händelserna numrerade i grafen, elen igår och rummen bredvid
-   varandra, en nu-rad och dagen som en tidslinje där varje händelse har sin
-   egen lilla graf. Natten är mörk i båda temana. */
+   varandra och dagen som en tidslinje där varje händelse har sin egen lilla
+   graf. Natten är mörk i båda temana. */
 .nm .nt-ing{margin-bottom:14px}
 .nm-band{display:flex;align-items:center;gap:7px;margin:4px 0 8px;font-size:11px;font-weight:800;letter-spacing:.08em;
   text-transform:uppercase;color:var(--faint)}
@@ -2004,7 +2004,6 @@ body.mobile #rum-toast,body.mobile .sync-note{bottom:calc(78px + env(safe-area-i
 .nm-par{display:grid;grid-template-columns:1fr;gap:8px;margin-top:8px}
 .nm-el{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:12px;align-items:center}
 .nm-el .nm-g{margin-top:0}
-.nm-rum{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
 .nm-ruta{background:var(--panel-a);border:1px solid var(--line);border-radius:20px;padding:12px 12px 10px;min-width:0;cursor:pointer}
 .nm-rt{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--faint)}
 .nm-rt .ic{width:14px;height:14px;color:var(--c,var(--faint))}
@@ -2012,19 +2011,33 @@ body.mobile #rum-toast,body.mobile .sync-note{bottom:calc(78px + env(safe-area-i
 .nm-stor small{font-size:13px;font-weight:700;color:var(--faint);letter-spacing:0}
 .nm-not{font-size:12px;line-height:1.35;color:var(--dim);margin-top:5px}
 .nm-g{display:block;margin-top:6px}
-.nm-rk{font-size:11.5px;margin:4px 0 7px;cursor:pointer}
-.nm-rk>span:first-child{display:flex;justify-content:space-between;gap:6px;color:var(--dim);font-weight:650}
-.nm-rk b{font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
-.nm-sp{display:block;position:relative;height:6px;border-radius:4px;background:var(--inset);margin-top:3px}
-.nm-sp i{position:absolute;top:0;bottom:0;border-radius:4px;background:var(--c)}
-.nm-nu{display:flex;align-items:center;gap:10px;margin:14px 0;padding:10px 12px;border-radius:16px;
+/* v1081: rummen i husbilden. Etiketterna är mörka i båda temana, för de ligger
+   på bilden; kvällens bild följer temat som på startsidan. */
+.nm-rum{cursor:default}
+.nm-hus{container-type:inline-size;position:relative;margin:9px auto 0;max-width:520px;border-radius:15px;overflow:hidden;background:#25304a}
+.nm-hus>svg{display:block;width:100%;height:100%}
+.nm-hd{display:none}
+:root[data-theme="light"] .nm-hus.kv .nm-hd{display:inline}
+:root[data-theme="light"] .nm-hus.kv .nm-hn{display:none}
+.nm-rl{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;padding:3px 6px 2px;
+  border-radius:10px;background:rgba(18,24,38,.78);border:1px solid rgba(236,239,244,.14);line-height:1.1;white-space:nowrap;
+  cursor:pointer;-webkit-tap-highlight-color:transparent}
+.nm-rl:active{transform:translate(-50%,-50%) scale(.95)}
+.nm-rl em{font-style:normal;font-size:9.5px;font-weight:700;color:#c3ccda}
+.nm-rl b{font-size:15px;font-weight:850;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.nm-rl b i{font-style:normal;font-size:11px;margin-right:2px;opacity:.85}
+.nm-rl svg{display:block}
+@container (max-width:335px){.nm-rl{padding:2px 5px 1px;line-height:1}.nm-rl em{font-size:9px}.nm-rl b{font-size:13.5px}.nm-rl svg{height:12px}}
+.nm-rl.varn{border:2px solid #ebcb8b}
+.nm-rl.larm{border:2px solid #e0616b}
+.nm-hf{font-size:11px;color:var(--faint);margin-top:7px;text-align:center}
+/* v1081: nu-rutan är en rad i tidslinjen, vid klockslaget då notisen skickades. */
+.nm-nu{display:flex;justify-content:space-around;gap:4px;margin-top:8px;padding:9px 8px;border-radius:16px;text-align:center;
+  font-size:10.5px;color:var(--faint);font-weight:700;
   background:linear-gradient(120deg,color-mix(in srgb,var(--gold) 20%,var(--panel-a)),color-mix(in srgb,var(--cyan) 10%,var(--panel-a)));
   border:1px solid color-mix(in srgb,var(--gold) 35%,transparent)}
-.nm-klo{font-size:22px;font-weight:900;letter-spacing:-.02em;color:var(--ink);font-variant-numeric:tabular-nums}
-.nm-klo small{display:block;font-size:10px;letter-spacing:.09em;text-transform:uppercase;color:color-mix(in srgb,var(--gold) 80%,var(--ink));font-weight:850}
-.nm-nuv{flex:1;display:flex;justify-content:space-around;gap:4px;text-align:center;font-size:10.5px;color:var(--faint);font-weight:700}
-.nm-nuv span{cursor:pointer}
-.nm-nuv b{display:block;font-size:15px;color:var(--ink);font-weight:850;white-space:nowrap}
+.nm-nu span{cursor:pointer}
+.nm-nu b{display:block;font-size:15px;color:var(--ink);font-weight:850;white-space:nowrap}
 .nm-tls{margin-top:2px}
 .nm-tl{display:grid;grid-template-columns:44px 22px minmax(0,1fr);align-items:start;min-height:34px}
 .nm-tl[onclick]{cursor:pointer}
