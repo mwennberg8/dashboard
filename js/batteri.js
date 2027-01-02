@@ -183,28 +183,29 @@ function paNuLista(){
    nu-raden, som låg över rutorna och tryckte ner dem. Samma källor: batteriets
    läge och bokningar, bokad disk, bilens bokade start, och varningarna (läget
    stämmer inte med effekten, EX40 offline). Det som bara är igång syns redan i
-   fälten. Ger {ic, txt, cls, pop, titel} per sak. */
+   fälten. Ger {ic, ord, txt, cls, pop, titel} per sak. ord ("Bokad") står
+   framför bara när allt får plats på raden (v1086, husBokRita). */
 function husBokLista(){
   var ut=[],b=null;
   try{b=battHusBok();}catch(e){}
-  if(b&&b.txt)ut.push({ic:battIcon(cap(DEV.battery,'measure_battery')),txt:b.txt,cls:b.cls,pop:'batt',titel:'Batteriet: '+b.txt});
-  try{if(!diskKor()&&diskBokad())ut.push({ic:'fork-knife',txt:diskNar(),cls:'gul',pop:'dish',titel:'Disk bokad '+diskNar()});}catch(e){}
-  try{var bk=bilBokad();if(bk&&!bilDrar())ut.push({ic:'car-profile',txt:husKl(bk),cls:'gul',pop:'cars',titel:'Bilen bokad '+bilKlText(bk)});}catch(e){}
+  if(b&&b.txt)ut.push({ic:battIcon(cap(DEV.battery,'measure_battery')),ord:b.ord,txt:b.txt,cls:b.cls,pop:'batt',titel:'Batteriet: '+(b.ord?b.ord+' ':'')+b.txt});
+  try{if(!diskKor()&&diskBokad())ut.push({ic:'fork-knife',ord:'Bokad',txt:diskNar(),cls:'gul',pop:'dish',titel:'Disk bokad '+diskNar()});}catch(e){}
+  try{var bk=bilBokad();if(bk&&!bilDrar())ut.push({ic:'car-profile',ord:'Bokad',txt:husKl(bk),cls:'gul',pop:'cars',titel:'Bilen bokad '+bilKlText(bk)});}catch(e){}
   try{if(bilOffline(DEV.car2)){var nm=(DATA[DEV.car2]&&DATA[DEV.car2].name)||'Bilen';
     ut.push({ic:'warning',txt:nm+' offline',cls:'varn',pop:'cars',titel:nm+' '+bilOfflineText(DEV.car2)});}}catch(e){}
   return ut;
 }
-/* Batteriets del: {txt, cls}, eller null när inget är bokat. */
+/* Batteriets del: {ord, txt, cls}, eller null när inget är bokat. */
 function battHusBok(){
   var nu=Date.now(),R=_regel||{},L=regelLage()||{},lage=battHusLage(L),sp=battSparaLage(),bs=battStartAktiv();
   var start=(R.start>nu)?R.start:((bs&&bs>nu)?bs:0);
   var till=function(ms){return Number(ms)>=SPARA_TV_MS?'tills vidare':'till '+husKl(ms);};
-  if(L.varn)return {txt:lage==='spara'?'ska spara':'ska ladda',cls:'varn'};
-  if(start)return {txt:'laddas '+husKl(start),cls:'gul'};
-  if(lage==='spara'&&sp.aktiv&&sp.till)return {txt:till(sp.till),cls:'bla'};
-  if(lage==='fullt'&&R.stopp>nu)return {txt:till(R.stopp),cls:'bla'};
-  if(lage==='ladda'&&R.stopp>nu)return {txt:Number(R.stopp)>=SPARA_TV_MS?'sparas sen':'spar '+till(R.stopp),cls:'bla'};
-  if(R.spara>nu)return {txt:'sparas '+husKl(R.spara),cls:'bla'};
+  if(L.varn)return {txt:lage==='spara'?'Ska spara':'Ska ladda',cls:'varn'};
+  if(start)return {txt:'Laddas '+husKl(start),cls:'gul'};
+  if(lage==='spara'&&sp.aktiv&&sp.till)return {ord:'Sparar',txt:till(sp.till),cls:'bla'};
+  if(lage==='fullt'&&R.stopp>nu)return {ord:'Sparar',txt:till(R.stopp),cls:'bla'};
+  if(lage==='ladda'&&R.stopp>nu)return {txt:Number(R.stopp)>=SPARA_TV_MS?'Sparas sen':'Spar '+till(R.stopp),cls:'bla'};
+  if(R.spara>nu)return {txt:'Sparas '+husKl(R.spara),cls:'bla'};
   return null;
 }
 /* Läget, med Ladda på även när registret är oklart (precis efter start). */
