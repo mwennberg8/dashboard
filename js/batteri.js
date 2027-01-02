@@ -179,6 +179,39 @@ function paNuLista(){
     });}catch(e){}
   return ut;
 }
+/* v1084: BATTERIETS RAD I HUSBILDEN (Markus). Det som stod i På nu-raden står
+   nu i batterifältet: vad batteriet gör på första raden, och under den i färg
+   det som är bokat eller varför. Fältet är ca 60 px brett på telefonen, så
+   texterna är korta; hela meningen står i popupen (battLageKort).
+   w: + = laddar ur (som i husVarden). Ger {u, rad, cls}. */
+function battHusRad(w){
+  var ut={u:w==null?'':(w>50?'laddar ur':w<-50?'laddar':'vilar'),rad:'',cls:''};
+  try{
+    var nu=Date.now(),R=_regel||{},L=regelLage()||{},lage=L.lage,sp=battSparaLage(),bs=battStartAktiv();
+    var start=(R.start>nu)?R.start:((bs&&bs>nu)?bs:0);
+    if((lage==='oklart'||lage==null)&&!L.varn&&(battMaxMark()===1||battLaddLage()===true))lage='ladda';
+    var till=function(ms){return Number(ms)>=SPARA_TV_MS?'tills vidare':'till '+husKl(ms);};
+    var satt=function(rad,cls){ut.rad=rad;ut.cls=cls;return ut;};
+    /* Läget och effekten stämmer inte: effekten står kvar, läget blir varningen. */
+    if(L.varn)return satt(lage==='spara'?'ska spara':'ska ladda','varn');
+    if(lage==='spara'||lage==='fullt')ut.u='sparar';
+    else if(lage==='ladda')ut.u='laddar';
+    if(start)return satt((lage==='spara'?'laddas ':'bokad ')+husKl(start),'gul');
+    if(lage==='spara'&&sp.aktiv&&sp.till)return satt(till(sp.till),'bla');
+    if(lage==='fullt'&&R.stopp>nu)return satt(till(R.stopp),'bla');
+    if(lage==='ladda'&&R.stopp>nu)return satt(Number(R.stopp)>=SPARA_TV_MS?'sparas sen':'spar '+till(R.stopp),'bla');
+    if(R.spara>nu)return satt('sparas '+husKl(R.spara),'bla');
+    /* Inget bokat: varför, om det inte är prisplanen. */
+    var o=(lage==='spara'||lage==='ladda'||lage==='fullt')?battOrsak(lage):'';
+    if(/bilen går först/.test(o))return satt('bilen först','');
+    if(o&&o.length<=12)return satt(o,'');
+    if(!o&&battKalla(lage)==='manuellt')return satt('manuellt','');
+  }catch(e){}
+  return ut;
+}
+/* Klockslag i husbilden: "17:00", med veckodag bara när det är mer än ett dygn
+   bort ("tis 17:00") – "imorgon" får inte plats. */
+function husKl(ms){return (ms-Date.now()>=86400000?avlDagKl(ms).slice(0,3)+' ':'')+avlKl(ms);}
 function paNuRita(){
   var el=$('panu');if(!el)return;
   /* Egen klass på body — "panu" är radens klass, och .panu{display:none}
@@ -189,6 +222,10 @@ function paNuRita(){
      Här och inte bara vid start: knapparna kan komma senare via synken. */
   try{rutorPaNu();}catch(e){}
   try{regelHamta(false);}catch(e){}
+  /* v1084: med husbilden står bokningarna i den (battHusRad, bilrutan) och raden
+     visas inte. index-backup.html har ingen husbild och behåller raden.
+     paNuLista lever vidare: notisvyns Just nu tar varningarna därifrån. */
+  if($('huspanel')){el.innerHTML='';el.classList.add('panu-tomt');return;}
   var L=paNuLista();
   /* v696: ingenting igång → raden göms helt, så luften ovanför korten blir
      densamma som under dem (rutnätets egen kantluft). */
@@ -347,6 +384,7 @@ function regelHamta(tvinga){
     /* v751: På nu ritas om direkt när bokningarna kommit, inte först vid nästa
        uppdatering 15 s senare. */
     try{paNuRita();}catch(e){}
+    try{husRita();}catch(e){}   /* v1084: bokningarna står i husbilden */
     if(_dlgWhich==='batt'&&typeof _grafOmRita==='function'){try{_grafOmRita();}catch(e){}}
     /* Prisgrafens batteriprognos använder bokningarna — rita om när de kommit. */
     else if(_dlgWhich==='cost'){try{var b=$('dlg-body');if(b&&_popupRebuild)b.innerHTML=_popupRebuild();}catch(e){}}
@@ -559,7 +597,9 @@ function battLageKort(){
   var L=null;try{L=regelLage();}catch(e){}
   if(!L||L.lage==null)return (L&&L.txt)||'–';
   var m={ladda:'Laddar från nätet',spara:'Sparar',normal:'Normal drift',fullt:'Fullt',egen:'Egenförbrukning'};
-  return (m[L.lage]||L.txt)+(battAutoPa()?' · auto':'');
+  /* v1084: orsaken (bilen, bokning …) eller "manuellt" – stod förut bara i På nu-raden. */
+  var o='';try{o=battOrsak(L.lage)||(battKalla(L.lage)==='manuellt'?'manuellt':'');if(L.lage==='fullt'&&/^fullt/.test(o))o='';}catch(e){}
+  return (m[L.lage]||L.txt)+(o?' · '+o:'')+(battAutoPa()?' · auto':'');
 }
 function battSparaTryck(){_spFran=0;_spTill=0;_spVal='fran';
   /* v1001: en bokning gjord på tidslinjen visas där – handtagen läggs på den. */
