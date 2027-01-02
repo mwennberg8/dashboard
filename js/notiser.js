@@ -984,6 +984,7 @@ function notOppna(p){
   if(!_kronPost[p]){
     renderNotiser();
     kronPost(p).then(function(){renderNotiser();});
+    try{nmFyllPa(p);}catch(e){}   /* v1083 */
     return;
   }
   renderNotiser();}
@@ -1952,10 +1953,12 @@ function nmTxt(t){return esc(notMinus(String(t||'').trim()).replace(/[\s\u00a0]+
    förklaring i hela meningar. */
 function nmDel(ik,farg,namn,inne){
   return inne?('<div class="nm-del"><h3 class="nm-h" style="--c:var(--'+farg+')">'+icon(ik)+'<span>'+esc(namn)+'</span></h3>'+inne+'</div>'):'';}
+/* v1083: o.fler = fler händelser vid samma klockslag. De delar punkten. */
 function nmRad(o){
-  return '<div class="nm-tl'+(o.forbi?' forbi':'')+(o.nr?' nr':'')+(o.nu?' nu':'')+'" style="--c:var(--'+o.farg+')"'+(o.klick?(' onclick="openDetail(\''+o.klick+'\')"'):'')+'>'
-    +'<div class="nm-tt">'+esc(o.tid||'')+'</div><div class="nm-tlin"><span>'+(o.nr||'')+'</span></div><div class="nm-tk"><b>'+esc(o.rub)+'</b>'
-    +(o.text||[]).filter(Boolean).map(function(t){return '<p>'+t+'</p>';}).join('')+(o.kort?('<div class="nm-kort">'+o.kort+'</div>'):'')+'</div></div>';}
+  var bit=function(x){return '<div class="nm-bit'+(x.forbi?' forbi':'')+'"'+(x.klick?(' onclick="openDetail(\''+x.klick+'\')"'):'')+'>'+(x.rub?('<b>'+esc(x.rub)+'</b>'):'')
+    +(x.text||[]).filter(Boolean).map(function(t){return '<p>'+t+'</p>';}).join('')+(x.kort?('<div class="nm-kort">'+x.kort+'</div>'):'')+'</div>';};
+  return '<div class="nm-tl'+(o.forbi&&!o.fler?' forbi':'')+(o.nr?' nr':'')+(o.nu?' nu':'')+'" style="--c:var(--'+o.farg+')">'
+    +'<div class="nm-tt">'+esc(o.tid||'')+'</div><div class="nm-tlin"><span>'+(o.nr||'')+'</span></div><div class="nm-tk">'+[o].concat(o.fler||[]).map(bit).join('')+'</div></div>';}
 /* Fyra värden i rad: [överst, värde, ikon, underst, popup]. */
 function nmFyra(f){
   return '<div class="nm-fyra">'+f.map(function(x){return '<span'+(x[4]?(' onclick="event.stopPropagation();openDetail(\''+x[4]+'\')"'):'')+'>'
@@ -2156,7 +2159,7 @@ function nmRumHTML(kv,extra){
 /* NU I TIDSLINJEN (v1081): läget när notisen skickades, på sin plats i
    tidslinjen – 08:00 på morgonen, 20:00 på kvällen. Värdena är de som gällde
    då (HIST och prisserien), så att klockslag och siffror hör ihop även när
-   sidan öppnas senare. En timme senare heter raden inte längre "Nu". */
+   sidan öppnas senare. Ingen egen rubrik (v1083). */
 function nmNuHandelse(at){
   var nyss=Math.abs(Date.now()-at)<15*60000;
   var da=function(k,live){
@@ -2166,14 +2169,15 @@ function nmNuHandelse(at){
     return b?b.v:null;};
   /* Notisen kommer någon minut efter heltimmen: raden visar hela fem minuter. */
   var tid=Math.floor(at/300000)*300000,h=(tid-dayStart())/3600000,pris=null;
-  try{(prisVisas(0)||[]).forEach(function(p){if(p[0]<=h+0.001&&p[0]<24&&p[1]!=null&&isFinite(p[1]))pris=p[1];});}catch(e){}
+  /* Timmens pris, samma tal som i grafen. Kvarten just då kunde vara billigare än "Billigast". */
+  try{nmTimpris(0).forEach(function(p){if(p[0]===Math.floor(h+0.001))pris=p[1];});}catch(e){}
   if(pris==null&&nyss)try{pris=elprisNow();}catch(e){}
   var ute=da('t_ute',function(){return cap(DEV.outdoor,'measure_temperature');}),bat=da('batt',function(){return battVal('soc');}),
     pool=da('pool',function(){return cap(DEV.pooltemp,'measure_temperature');});
   var f=[['Ute',ute==null?null:nmGr(ute),'weather'],['Batteri',bat==null?null:Math.round(bat)+' %','batt'],
     ['Pris',pris==null||!isFinite(pris)?null:nmKr(pris),'cost'],['Pool',pool==null?null:nmGr(pool),'pool']].filter(function(x){return x[1];});
   if(!f.length)return null;
-  return {h:h-0.02,slut:h,typ:'nu',tid:battKlAv(tid),farg:'gold',rub:Date.now()-at<3600000?'Nu':'När notisen kom',
+  return {h:h-0.02,slut:h,typ:'nu',tid:battKlAv(tid),farg:'gold',
     graf:nmFyra(f.map(function(x){return [x[0],x[1],null,null,x[2]];}))};}
 
 /* Ett dygns elpris som en stapel per timme, med lägst och högst utskrivet. nuH
@@ -2316,10 +2320,35 @@ function nmFordela(band,tre,kv){
 function nmTidslinjeHTML(band){
   var nuH=nmNuH();
   return band.map(function(b){
-    return nmDel(b.ik,b.farg,b.namn,b.h.length?('<div class="nm-tls">'+b.h.slice().sort(function(a,c){return a.h-c.h;}).map(function(e){
-      return nmRad({tid:e.tid,farg:e.farg,rub:e.rub,nu:e.typ==='nu',klick:e.klick,kort:e.graf,
+    var rader=[];
+    b.h.slice().sort(function(a,c){return a.h-c.h;}).forEach(function(e){
+      var r={tid:e.tid,farg:e.farg,rub:e.rub,nu:e.typ==='nu',klick:e.klick,kort:e.graf,
         text:[e.sub?esc(e.sub):''].concat(e.app?e.app.map(nmSak):[e.rad?esc(e.rad):'']),
-        forbi:b.dampa&&e.slut<=nuH&&e.typ!=='vader'&&e.typ!=='nu'});}).join('')+'</div>'):'');}).join('');}
+        forbi:b.dampa&&e.slut<=nuH&&e.typ!=='vader'&&e.typ!=='nu'},f=rader[rader.length-1];
+      /* Ett klockslag är en punkt. Läget (nu) har ingen egen rubrik och läggs
+         därför sist, under händelsen vid samma klockslag. */
+      if(!f||f.tid!==r.tid){rader.push(r);return;}
+      var alla=[f].concat(f.fler||[],[r]);delete f.fler;
+      alla=alla.filter(function(x){return !x.nu;}).concat(alla.filter(function(x){return x.nu;}));
+      r=alla[0];r.fler=alla.slice(1);rader[rader.length-1]=r;});
+    return nmDel(b.ik,b.farg,b.namn,rader.length?('<div class="nm-tls">'+rader.map(nmRad).join('')+'</div>'):'');}).join('');}
+
+/* v1083: EN ÖPPEN NOTIS FYLLS PÅ. Öppnas notisen direkt efter start har
+   solprognosen, priserna och kurvorna ofta inte hunnit fram, och då saknades
+   de för gott. Sidan hämtar solprognosen och ritar om sig de första sekunderna
+   så länge samma notis är öppen. */
+function nmFyllPa(id){
+  clearTimeout(_nmFyll);
+  var steg=[0,1500,4000,8000,15000,30000],i=0,t0=Date.now();
+  var n=function(){var x=(_dag&&_dag.notiser||[]).filter(function(y){return y.id===id;})[0];return _notOppen===id&&nmDagens(x)?x:null;};
+  var rita=function(){var el=$('not-body');if(!el||!n()||_tlOppen)return;
+    var h=notDetaljHTML(id);if(h!==_nmSenast){_nmSenast=h;el.innerHTML=h;}};
+  var nasta=function(){
+    if(!n())return;
+    if(!_prog&&appKan())progHamta().then(function(j){if(j)rita();});
+    if(i)rita();
+    if(++i<steg.length)_nmFyll=setTimeout(nasta,Math.max(0,t0+steg[i]-Date.now()));};
+  nasta();}
 
 function nmHTML(n){
   var kv=n.nar==='kvall',tg=n.tidning,rub=String(n.rubrik||''),del=rub.split(' · '),dag=del.length>1?del[1]:'',at=+new Date(n.at);
@@ -2340,7 +2369,7 @@ function nmHTML(n){
   }else band=[{namn:'Idag',ik:'sun',farg:'gold',dampa:true,h:nmPrisPa(nmDygnHandelser(0,(at-dayStart())/3600000))}];
   var F=nmFordela(band,tre,kv),nu=null;
   try{nu=nmNuHandelse(at);}catch(e){}
-  if(!nu&&F.nu.length)nu={h:(at-dayStart())/3600000-0.02,slut:0,typ:'nu',tid:battKlAv(at),farg:'gold',rub:'Nu'};
+  if(!nu&&F.nu.length)nu={h:(at-dayStart())/3600000-0.02,slut:0,typ:'nu',tid:battKlAv(Math.floor(at/300000)*300000),farg:'gold'};
   if(nu){nu.app=F.nu;band[0].h.push(nu);}
   var period=nmPeriodHTML(kv,F.natt),rum=nmRumHTML(kv,F.rum);
   /* Saknas avsnittet som en sak hör till får saken stå under Nu i stället. */
