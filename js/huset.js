@@ -764,19 +764,20 @@ function husBokRita(el){
   var r=el._bok;
   if(!r){r=document.createElement('div');r.className='hus-bok';karta.appendChild(r);el._bok=r;}
   var h=husBokLista().map(function(x){return '<button type="button" class="hb '+x.cls+'" title="'+esc(x.titel)+'" aria-label="'+esc(x.titel)
-    +'" onclick="openDetail(\''+x.pop+'\')">'+icon(x.ic)+'<span>'+esc(x.txt)+'</span></button>';}).join('');
+    +'" onclick="openDetail(\''+x.pop+'\')">'+icon(x.ic)+'<span>'+(x.ord?'<span class="hb-ord">'+esc(x.ord)+' </span>':'')+esc(x.txt)+'</span></button>';}).join('');
   if(r._h!==h){r._h=h;r.innerHTML=h;}
   r.hidden=!h;
   var H=karta.clientHeight,ruta=el._falt&&el._falt.el,ner=20;
   if(husElBotten()&&ruta&&H&&ruta.offsetHeight)ner=1120-ruta.offsetTop/H*1120+HUS_TEMP_KNAPP.luft;
   var v=(ner/1120*100).toFixed(2)+'%';if(r.style.bottom!==v)r.style.bottom=v;
   r.classList.toggle('horn',!husElBotten());
-  /* Ryms inte allt på en rad dras luften ihop, och räcker inte det blir varje
-     sak en egen pille, i två rader. */
-  r.classList.remove('tat','rader');
-  var f=r.firstElementChild,l=r.lastElementChild,brutet=function(){return f&&l&&l.offsetTop>f.offsetTop+4;};
-  if(brutet())r.classList.add('tat');
-  if(brutet()){r.classList.remove('tat');r.classList.add('rader');}
+  /* Första varianten som ryms på en rad: med orden ("Bokad 19:15"), med mindre
+     luft, bara klockslagen, och de med mindre luft. Ryms inget blir varje sak en
+     egen pille, i två rader. */
+  var f=r.firstElementChild,l=r.lastElementChild;
+  ['','tat','kort','kort tat','rader'].some(function(k){
+    r.classList.remove('tat','kort','rader');k.split(' ').forEach(function(c){if(c)r.classList.add(c);});
+    return !(f&&l&&l.offsetTop>f.offsetTop+4);});
 }
 
 /* v953: TEMPERATURLAGRET. Termometerknappen (HUS_TEMP_KNAPP) tänder och släcker
