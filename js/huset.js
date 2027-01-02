@@ -742,24 +742,41 @@ function husRita(){
     husFyll(el._falt.sol,'Sol',v.sol,(sd!=null&&isFinite(sd))?('idag '+num(sd,1)+' kWh'):'');}
   else husFyllLiten(el._falt.sol,'sol',v.sol,'');
   /* Batteriet: effekten och laddnivån; riktningen syns på ledningen. */
-  if(iRuta(el._falt.batt)){var bl=battHusRad(v.batt),fyra=!husElBotten();
-    /* v1084: bokningen på en egen rad. I hörnrutan finns bara en rad – då går den före. */
-    husFyll(el._falt.batt,'Batteri'+(v.soc==null?'':' '+Math.round(v.soc)+' %'),v.batt,(fyra&&bl.rad)?'':bl.u);
-    if(bl.rad)el._falt.batt.insertAdjacentHTML('beforeend','<span class="u bok'+(bl.cls?' '+bl.cls:'')+'">'+esc((fyra&&bl.u==='sparar'&&/^till/.test(bl.rad)?'sparar ':'')+bl.rad)+'</span>');
-    var hr=el._falt.batt.parentNode;if(hr)hr.classList.toggle('har-bok',!!bl.rad&&!fyra);}
+  if(iRuta(el._falt.batt))
+    husFyll(el._falt.batt,'Batteri'+(v.soc==null?'':' '+Math.round(v.soc)+' %'),v.batt,battHusTxt(v.batt));
   else husFyllLiten(el._falt.batt,'batt',v.batt,v.soc==null?'':Math.round(v.soc)+' %',v.soc);
   el._falt.batt.title=v.batt==null?'Batteri':(v.batt>50?'Batteriet laddar ur':v.batt<-50?'Batteriet laddar':'Batteriet vilar');
   /* Bilrutan syns när en bil laddar eller bara är inkopplad (då 0 W, tonad). */
   try{husVaderFyll(el._falt.vader);}catch(e){}
   try{husBilarUppd();}catch(e){}
-  /* v1084: bokad laddning visas i stället för 0 W, även innan kabeln sitter i. */
-  var laddar=v.bil>=50,bk=0;try{bk=laddar?0:bilBokad();}catch(e){}
+  var laddar=v.bil>=50;
   husFyllLiten(el._falt.bil,'bil',laddar?v.bil:0,'',null);
-  el._falt.bil.classList.toggle('bokad',!!bk);
-  if(bk){el._falt.bil.classList.remove('noll');
-    el._falt.bil.querySelector('.v').innerHTML='<small>bokad</small> '+esc(husKl(bk));}
-  el._falt.bil.title=v.bilNamn+(laddar?' laddar':bk?' bokad '+bilKlText(bk):' inkopplad')+(v.bilSoc!=null?' · '+Math.round(v.bilSoc)+' %':'');
-  el._falt.bil.hidden=!(laddar||v.inkopplad||bk);
+  el._falt.bil.title=v.bilNamn+(laddar?' laddar':' inkopplad')+(v.bilSoc!=null?' · '+Math.round(v.bilSoc)+' %':'');
+  el._falt.bil.hidden=!(laddar||v.inkopplad);
+  try{husBokRita(el);}catch(e){}   /* v1085 */
+}
+/* v1085: RADEN MED BOKAT OCH PÅ GÅNG (husBokLista). Ligger i bilden ovanför
+   elrutan, i höjd med termometerknappen, och tar ingen plats från rutorna
+   under. Är elrutan i hörnet står raden längst ner till vänster. Ritas bara om
+   när något ändrats, så att ett tryck inte tappas. */
+function husBokRita(el){
+  var karta=$('hus-karta');if(!karta)return;
+  var r=el._bok;
+  if(!r){r=document.createElement('div');r.className='hus-bok';karta.appendChild(r);el._bok=r;}
+  var h=husBokLista().map(function(x){return '<button type="button" class="hb '+x.cls+'" title="'+esc(x.titel)+'" aria-label="'+esc(x.titel)
+    +'" onclick="openDetail(\''+x.pop+'\')">'+icon(x.ic)+'<span>'+esc(x.txt)+'</span></button>';}).join('');
+  if(r._h!==h){r._h=h;r.innerHTML=h;}
+  r.hidden=!h;
+  var H=karta.clientHeight,ruta=el._falt&&el._falt.el,ner=20;
+  if(husElBotten()&&ruta&&H&&ruta.offsetHeight)ner=1120-ruta.offsetTop/H*1120+HUS_TEMP_KNAPP.luft;
+  var v=(ner/1120*100).toFixed(2)+'%';if(r.style.bottom!==v)r.style.bottom=v;
+  r.classList.toggle('horn',!husElBotten());
+  /* Ryms inte allt på en rad dras luften ihop, och räcker inte det blir varje
+     sak en egen pille, i två rader. */
+  r.classList.remove('tat','rader');
+  var f=r.firstElementChild,l=r.lastElementChild,brutet=function(){return f&&l&&l.offsetTop>f.offsetTop+4;};
+  if(brutet())r.classList.add('tat');
+  if(brutet()){r.classList.remove('tat');r.classList.add('rader');}
 }
 
 /* v953: TEMPERATURLAGRET. Termometerknappen (HUS_TEMP_KNAPP) tänder och släcker

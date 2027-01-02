@@ -179,35 +179,45 @@ function paNuLista(){
     });}catch(e){}
   return ut;
 }
-/* v1084: BATTERIETS RAD I HUSBILDEN (Markus). Det som stod i På nu-raden står
-   nu i batterifältet: vad batteriet gör på första raden, och under den i färg
-   det som är bokat eller varför. Fältet är ca 60 px brett på telefonen, så
-   texterna är korta; hela meningen står i popupen (battLageKort).
-   w: + = laddar ur (som i husVarden). Ger {u, rad, cls}. */
-function battHusRad(w){
-  var ut={u:w==null?'':(w>50?'laddar ur':w<-50?'laddar':'vilar'),rad:'',cls:''};
-  try{
-    var nu=Date.now(),R=_regel||{},L=regelLage()||{},lage=L.lage,sp=battSparaLage(),bs=battStartAktiv();
-    var start=(R.start>nu)?R.start:((bs&&bs>nu)?bs:0);
-    if((lage==='oklart'||lage==null)&&!L.varn&&(battMaxMark()===1||battLaddLage()===true))lage='ladda';
-    var till=function(ms){return Number(ms)>=SPARA_TV_MS?'tills vidare':'till '+husKl(ms);};
-    var satt=function(rad,cls){ut.rad=rad;ut.cls=cls;return ut;};
-    /* Läget och effekten stämmer inte: effekten står kvar, läget blir varningen. */
-    if(L.varn)return satt(lage==='spara'?'ska spara':'ska ladda','varn');
-    if(lage==='spara'||lage==='fullt')ut.u='sparar';
-    else if(lage==='ladda')ut.u='laddar';
-    if(start)return satt((lage==='spara'?'laddas ':'bokad ')+husKl(start),'gul');
-    if(lage==='spara'&&sp.aktiv&&sp.till)return satt(till(sp.till),'bla');
-    if(lage==='fullt'&&R.stopp>nu)return satt(till(R.stopp),'bla');
-    if(lage==='ladda'&&R.stopp>nu)return satt(Number(R.stopp)>=SPARA_TV_MS?'sparas sen':'spar '+till(R.stopp),'bla');
-    if(R.spara>nu)return satt('sparas '+husKl(R.spara),'bla');
-    /* Inget bokat: varför, om det inte är prisplanen. */
-    var o=(lage==='spara'||lage==='ladda'||lage==='fullt')?battOrsak(lage):'';
-    if(/bilen går först/.test(o))return satt('bilen först','');
-    if(o&&o.length<=12)return satt(o,'');
-    if(!o&&battKalla(lage)==='manuellt')return satt('manuellt','');
-  }catch(e){}
+/* v1085: BOKAT OCH PÅ GÅNG – raden i husbilden (Markus, skiss B). Ersätter På
+   nu-raden, som låg över rutorna och tryckte ner dem. Samma källor: batteriets
+   läge och bokningar, bokad disk, bilens bokade start, och varningarna (läget
+   stämmer inte med effekten, EX40 offline). Det som bara är igång syns redan i
+   fälten. Ger {ic, txt, cls, pop, titel} per sak. */
+function husBokLista(){
+  var ut=[],b=null;
+  try{b=battHusBok();}catch(e){}
+  if(b&&b.txt)ut.push({ic:battIcon(cap(DEV.battery,'measure_battery')),txt:b.txt,cls:b.cls,pop:'batt',titel:'Batteriet: '+b.txt});
+  try{if(!diskKor()&&diskBokad())ut.push({ic:'fork-knife',txt:diskNar(),cls:'gul',pop:'dish',titel:'Disk bokad '+diskNar()});}catch(e){}
+  try{var bk=bilBokad();if(bk&&!bilDrar())ut.push({ic:'car-profile',txt:husKl(bk),cls:'gul',pop:'cars',titel:'Bilen bokad '+bilKlText(bk)});}catch(e){}
+  try{if(bilOffline(DEV.car2)){var nm=(DATA[DEV.car2]&&DATA[DEV.car2].name)||'Bilen';
+    ut.push({ic:'warning',txt:nm+' offline',cls:'varn',pop:'cars',titel:nm+' '+bilOfflineText(DEV.car2)});}}catch(e){}
   return ut;
+}
+/* Batteriets del: {txt, cls}, eller null när inget är bokat. */
+function battHusBok(){
+  var nu=Date.now(),R=_regel||{},L=regelLage()||{},lage=battHusLage(L),sp=battSparaLage(),bs=battStartAktiv();
+  var start=(R.start>nu)?R.start:((bs&&bs>nu)?bs:0);
+  var till=function(ms){return Number(ms)>=SPARA_TV_MS?'tills vidare':'till '+husKl(ms);};
+  if(L.varn)return {txt:lage==='spara'?'ska spara':'ska ladda',cls:'varn'};
+  if(start)return {txt:'laddas '+husKl(start),cls:'gul'};
+  if(lage==='spara'&&sp.aktiv&&sp.till)return {txt:till(sp.till),cls:'bla'};
+  if(lage==='fullt'&&R.stopp>nu)return {txt:till(R.stopp),cls:'bla'};
+  if(lage==='ladda'&&R.stopp>nu)return {txt:Number(R.stopp)>=SPARA_TV_MS?'sparas sen':'spar '+till(R.stopp),cls:'bla'};
+  if(R.spara>nu)return {txt:'sparas '+husKl(R.spara),cls:'bla'};
+  return null;
+}
+/* Läget, med Ladda på även när registret är oklart (precis efter start). */
+function battHusLage(L){
+  if((L.lage==='oklart'||L.lage==null)&&!L.varn&&(battMaxMark()===1||battLaddLage()===true))return 'ladda';
+  return L.lage;
+}
+/* Underraden i batterifältet. w: + = laddar ur (som i husVarden). */
+function battHusTxt(w){
+  if(w==null)return '';
+  try{var L=regelLage()||{},l=battHusLage(L);
+    if(!L.varn&&(l==='spara'||l==='fullt')&&w<=50)return 'sparar';}catch(e){}
+  return w>50?'laddar ur':w<-50?'laddar':'vilar';
 }
 /* Klockslag i husbilden: "17:00", med veckodag bara när det är mer än ett dygn
    bort ("tis 17:00") – "imorgon" får inte plats. */
@@ -222,7 +232,7 @@ function paNuRita(){
      Här och inte bara vid start: knapparna kan komma senare via synken. */
   try{rutorPaNu();}catch(e){}
   try{regelHamta(false);}catch(e){}
-  /* v1084: med husbilden står bokningarna i den (battHusRad, bilrutan) och raden
+  /* v1084: med husbilden står bokningarna i den (husBokLista) och raden
      visas inte. index-backup.html har ingen husbild och behåller raden.
      paNuLista lever vidare: notisvyns Just nu tar varningarna därifrån. */
   if($('huspanel')){el.innerHTML='';el.classList.add('panu-tomt');return;}
