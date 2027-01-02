@@ -2868,7 +2868,7 @@ var _beType='dev',_beIcon=null,_beLabel=null,_beDev=null,_beAct=null,_beFlow=nul
 var _beIdx=null;
 
 /* ===== konfiguration (kugghjulet uppe till höger, sedan v675) ===== */
-const APP_VERSION='v1081';
+const APP_VERSION='v1082';
 const CFG_DEF={paNu:true,wxRubrik:true,wxRubrikPl:false,theme:'auto',scenario:0,glowmul:0.2,glowsharp:0.25,sharpV:2,night:0,nclock:'on',nclockOffset:0,krcOp:0.42,battkwh:24,showspot:true,sync:true,autoreload:true,
   priceGreen:0.20,priceRed:0.80,priceMoms:0,prisPaslag:0,shareLayout:true,
   /* Nollvärdena är de inställningar som visat sig fungera på plattan, inte
@@ -3677,16 +3677,16 @@ var HUS_TAK_LAG=[
 ];
 /* v1081: RUMMEN I MORGON- OCH KVÄLLSNOTISEN (nmRumHTML i notiser.js). Samma
    bild som husbilden, beskuren till höjden NM_HUS_Y … NM_HUS_Y + NM_HUS_H.
-   x, y = etikettens mitt, tak = ytan som lyser, sken = [x, y, rx, ry]. Köket
+   Bredden är NM_HUS_X … NM_HUS_X + NM_HUS_B. x, y = etikettens mitt, tak = ytan som lyser, sken = [x, y, rx, ry]. Köket
    och vardagsrummet delar stora husets tak. */
-var NM_HUS_B=1040,NM_HUS_Y=40,NM_HUS_H=860;
+var NM_HUS_X=8,NM_HUS_B=920,NM_HUS_Y=70,NM_HUS_H=820;
 var NM_HUS={
-  snickarboa:{x:122,y:410,tak:[HUS_TAK[5]],sken:[108,430,150,140]},
-  breveden:{x:760,y:190,tak:[HUS_TAK[3]],sken:[760,195,130,160]},
+  snickarboa:{x:120,y:410,tak:[HUS_TAK[5]],sken:[108,430,150,140]},
+  breveden:{x:760,y:200,tak:[HUS_TAK[3]],sken:[760,195,130,160]},
   kok:{x:366,y:490,tak:[{r:[233,445,469,135]}],sken:[366,510,230,130]},
   vardagsrum:{x:366,y:644,tak:[{r:[233,580,252,157]}],sken:[366,658,210,130]},
   poolrum:{x:800,y:560,tak:[{r:[702,367,198,374]}],sken:[800,560,170,240]},
-  uterum:{x:262,y:802,tak:[HUS_TAK[1],HUS_TAK[2]],sken:[255,790,200,130]}
+  uterum:{x:256,y:806,tak:[HUS_TAK[1],HUS_TAK[2]],sken:[255,790,200,130]}
 };
 /* Temperaturens färg i notisens husbild: [grader, [r, g, b]]. */
 var NM_TEMPFARG=[[0,[120,150,255]],[8,[104,186,240]],[15,[112,208,190]],[20,[196,214,120]],[24,[245,196,92]],[30,[245,136,80]]];
