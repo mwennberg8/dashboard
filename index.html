@@ -2030,7 +2030,9 @@ body.mobile #rum-toast,body.mobile .sync-note{bottom:calc(78px + env(safe-area-i
 /* Raderna: nattens numrerade händelser och tidslinjen har samma rutnät. */
 .nm-kort+.nm-tls{margin-top:12px}
 .nm-tl{display:grid;grid-template-columns:42px 22px minmax(0,1fr);column-gap:4px;align-items:start}
-.nm-tl[onclick]{cursor:pointer}
+.nm-bit[onclick]{cursor:pointer}
+.nm-bit+.nm-bit{margin-top:10px}
+.nm-tk .nm-bit>.nm-kort:first-child{margin-top:0}
 .nm-tt{font-size:13px;line-height:20px;font-weight:700;color:var(--dim);font-variant-numeric:tabular-nums;white-space:nowrap}
 .nm-tlin{position:relative;align-self:stretch;display:flex;justify-content:center}
 .nm-tlin:before{content:"";position:absolute;top:0;bottom:0;width:2px;background:var(--line)}
@@ -2044,12 +2046,12 @@ body.mobile #rum-toast,body.mobile .sync-note{bottom:calc(78px + env(safe-area-i
 .nm-tk{padding:0 0 18px 4px;min-width:0}
 .nm-tl.nr .nm-tk{padding-bottom:9px}
 .nm-tl:last-child .nm-tk{padding-bottom:0}
-.nm-tk>b{display:block;font-size:15px;line-height:20px;font-weight:800;color:var(--ink)}
-.nm-tl.nr .nm-tk>b{font-weight:650}
+.nm-bit>b{display:block;font-size:15px;line-height:20px;font-weight:800;color:var(--ink)}
+.nm-tl.nr .nm-bit>b{font-weight:650}
 .nm-tk p{margin:2px 0 0;font-size:14px;line-height:1.42;color:var(--dim)}
 .nm-tk p b{font-weight:750;color:var(--ink)}
 .nm-tk .nm-kort{margin-top:8px}
-.nm-tl.forbi .nm-tt,.nm-tl.forbi .nm-tk>b,.nm-tl.forbi .nm-tk>p{opacity:.6}
+.nm-tl.forbi .nm-tt,.nm-bit.forbi>b,.nm-bit.forbi>p{opacity:.6}
 /* Fyra värden i rad: Nu och vädret. */
 .nm-fyra{display:flex;justify-content:space-between;gap:4px;text-align:center;font-size:12px;line-height:1.35;color:var(--dim);font-weight:650}
 .nm-fyra span{flex:1 1 auto;min-width:0;white-space:nowrap}

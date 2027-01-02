@@ -1632,7 +1632,7 @@ var _dag=null,_dagAt=0,_dagFel=null;
 var _stilSkickad=false;
 
 /* ---- vyn ---- */
-var _notOppen=null;
+var _notOppen=null,_nmFyll=0,_nmSenast='';   /* _nmFyll, _nmSenast: nmFyllPa (v1083) */
 /* Allt förklarande på ETT ställe, bakom i-knappen. Förut låg fem stycken
    löptext utspridda under tabellerna, och kortet gick inte att läsa av med
    blicken. Texten är också omskriven för att hänga ihop: vad det är, hur det
@@ -2868,7 +2868,7 @@ var _beType='dev',_beIcon=null,_beLabel=null,_beDev=null,_beAct=null,_beFlow=nul
 var _beIdx=null;
 
 /* ===== konfiguration (kugghjulet uppe till höger, sedan v675) ===== */
-const APP_VERSION='v1082';
+const APP_VERSION='v1083';
 const CFG_DEF={paNu:true,wxRubrik:true,wxRubrikPl:false,theme:'auto',scenario:0,glowmul:0.2,glowsharp:0.25,sharpV:2,night:0,nclock:'on',nclockOffset:0,krcOp:0.42,battkwh:24,showspot:true,sync:true,autoreload:true,
   priceGreen:0.20,priceRed:0.80,priceMoms:0,prisPaslag:0,shareLayout:true,
   /* Nollvärdena är de inställningar som visat sig fungera på plattan, inte
